@@ -1,0 +1,99 @@
+#if PostgresNIO && !os(Windows)
+    import ISO_9075_Call_Level_Interface
+    import ISO_9075_Foundation
+    import PostgreSQL
+    @testable import PostgreSQL_Test_Support
+    import ISO_9945_Kernel_Process
+    import SQL
+    import Synchronization
+    import Testing
+
+    let seeds = Mutex(0)
+
+    @Suite(
+        .postgreSQL { database in
+            seeds.withLock { $0 += 1 }
+            _ = try await database.writeWithoutTransaction { connection in
+                _ = try connection.execute(#"CREATE TABLE "seeded" ("id" INTEGER PRIMARY KEY)"#)
+                _ = try connection.execute(#"INSERT INTO "seeded" VALUES (1), (2)"#)
+            }
+        }
+    )
+    struct `Live test databases` {
+        static func count(on database: PostgreSQL.Database) async throws -> Int64 {
+            let values = try await database.read { connection in
+                try connection.fetchAll(#"SELECT count(*) FROM "seeded""#) { row throws(ISO.`9075`.Error) in try row.value(at: 0) }
+            }
+            guard case .int(let count) = values.first else { return -1 }
+            return count
+        }
+
+        /// The names of the server's databases, read over a connection of its own.
+        static func names() async throws -> Set<String> {
+            var configuration = PostgreSQL.Configuration.test
+            configuration.database = "postgres"
+            configuration.poolSize = 1
+            let server = try PostgreSQL.Database(configuration: configuration)
+            let values = try await server.read { connection in
+                try connection.fetchAll("SELECT datname FROM pg_database") { row throws(ISO.`9075`.Error) in try row.value(at: 0) }
+            }
+            await server.close()
+            return Set(values.compactMap { value in if case .text(let name) = value { name } else { nil } })
+        }
+    }
+
+    extension `Live test databases` {
+        @Suite struct `Each test` {
+            @Test(arguments: 0..<4)
+            func `gets the seeded rows in a database of its own`(_ index: Int) async throws {
+                let database = PostgreSQL.TestDatabase.database
+                #expect(try await `Live test databases`.count(on: database) == 2)
+                _ = try await database.writeWithoutTransaction { connection in
+                    try connection.execute(#"INSERT INTO "seeded" VALUES (3)"#)
+                }
+                #expect(try await `Live test databases`.count(on: database) == 3)
+                #expect(PostgreSQL.TestDatabase.Name.owner(of: database.configuration.database) != nil)
+                #expect(database.configuration.database != PostgreSQL.TestDatabase.template?.name)
+            }
+        }
+
+        @Suite struct `The seed` {
+            @Test func `ran once for every suite under the one that carries the trait`() async throws {
+                #expect(try await `Live test databases`.count(on: PostgreSQL.TestDatabase.database) == 2)
+                #expect(seeds.withLock { $0 } == 1)
+            }
+        }
+
+        @Test func `a test may drop its database, and its scope then finds nothing to drop`() async throws {
+            let name = PostgreSQL.TestDatabase.database.configuration.database
+            #expect(try await Self.names().contains(name))
+            try await PostgreSQL.TestDatabase.drop()
+            #expect(!(try await Self.names().contains(name)))
+        }
+
+        @Test func `the sweep drops the test databases of processes that are gone, and no other`() async throws {
+            let orphan = ISO.`9075`.Identifier("scratch_p\(Int32.max)_0")
+            let other = ISO.`9075`.Identifier("scratchpad_\(UInt32.random(in: .min ... .max))")
+            let administration = try await PostgreSQL.TestDatabase.Administration(configuration: .test)
+            try await administration.create(orphan, from: nil)
+            try await administration.create(other, from: nil)
+            try await administration.sweep()
+            let names = try await Self.names()
+            #expect(!names.contains(orphan.name))
+            #expect(names.contains(other.name))
+            #expect(names.contains(PostgreSQL.TestDatabase.database.configuration.database))
+            try await administration.drop(other)
+            await administration.close()
+        }
+    }
+
+    @Suite struct `Test database names` {
+        @Test func `a name is orphaned only when it is a test database's and its process is gone`() {
+            let current = ISO.`9945`.Kernel.Process.ID.current.rawValue
+            #expect(PostgreSQL.TestDatabase.Name.isOrphaned("scratch_p\(Int32.max)_0"))
+            #expect(!PostgreSQL.TestDatabase.Name.isOrphaned("scratch_p\(current)_0"))
+            #expect(!PostgreSQL.TestDatabase.Name.isOrphaned("swift_postgresql_4e6842fc266c7249"))
+            #expect(!PostgreSQL.TestDatabase.Name.isOrphaned("scratch_px_0"))
+        }
+    }
+#endif

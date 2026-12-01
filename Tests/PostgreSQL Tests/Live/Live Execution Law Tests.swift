@@ -1,0 +1,26 @@
+#if PostgresNIO && !os(Windows)
+    import ISO_9075_Call_Level_Interface
+    import PostgreSQL
+    import PostgreSQL_Test_Support
+    import SQL_Test_Support
+    import Testing
+
+    extension PostgreSQL.Database {
+        @Suite struct Test {
+            @Suite(.postgreSQL(configuration: .test, setUp: []))
+            struct Integration {}
+        }
+    }
+
+    extension PostgreSQL.Database.Test.Integration {
+        @Test func `swift-sql's statements run on PostgreSQL as the laws expect`() async throws {
+            #expect(try await Laws.violations(of: PostgreSQL.TestDatabase.database) == [])
+        }
+
+        @Test func `PostgreSQL reads a schema as the Information Schema describes it, as SQLite does`() async throws {
+            let database = PostgreSQL.TestDatabase.database
+            for statement in Laws.describing { _ = try await database.execute(statement) }
+            #expect(Laws.violations(of: try await database.schema(), snapshot: Laws.described) == [])
+        }
+    }
+#endif
