@@ -38,7 +38,7 @@ let package = Package(
             traits: [.trait(name: "Tagged", condition: .when(traits: ["Tagged"]))]
         ),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
-        .package(url: "https://github.com/rule-codes/async-semaphore", branch: "main"),
+        .package(url: "https://github.com/rule-codes/async", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9945", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9075", branch: "main"),
         .package(url: "https://github.com/rule-codes/executors", branch: "main"),
@@ -93,7 +93,7 @@ let package = Package(
                 .product(name: "SQL Test Support", package: "sql"),
                 .product(name: "ISO 9075 Foundation", package: "iso-9075"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
-                .product(name: "Async Semaphore", package: "async-semaphore", condition: postgresNIO),
+                .product(name: "Async Semaphore", package: "async", condition: postgresNIO),
                 .product(name: "ISO 9945 Kernel Process", package: "iso-9945", condition: postgresNIO),
                 .product(name: "NIOCore", package: "swift-nio", condition: postgresNIO),
                 .product(name: "NIOPosix", package: "swift-nio", condition: postgresNIO),
