@@ -20,10 +20,10 @@
             private let state: Board
 
             /// Starts a proxy on this machine's loopback addresses, 127.0.0.1 and ::1 where there is one, on one free
-            /// port, in front of the server `target` names.
+            /// port, in front of the server `target` names, over its Unix-domain socket when it names one.
             public init(to target: PostgreSQL.Configuration) async throws {
                 let state = Board()
-                let upstream = (host: target.host, port: target.port)
+                let upstream = (host: target.host, port: target.port, socket: target.socket)
                 let bootstrap = ServerBootstrap(group: MultiThreadedEventLoopGroup.singleton)
                     .serverChannelOption(.socketOption(.so_reuseaddr), value: 1)
                     .childChannelOption(.autoRead, value: false)
@@ -81,7 +81,7 @@
 
         private static func accept(
             _ client: any Channel,
-            upstream: (host: String, port: Int),
+            upstream: (host: String, port: Int, socket: String?),
             state: Board
         ) -> EventLoopFuture<Void> {
             let fault = state.lock.withLock { $0.fault }
@@ -101,11 +101,16 @@
                     state.links.append(link)
                     state.forwarded += 1
                 }
-                let server = ClientBootstrap(group: client.eventLoop)
+                let bootstrap = ClientBootstrap(group: client.eventLoop)
                     .channelInitializer { server in
                         server.pipeline.addHandler(Relay(link: link, toward: client, isClient: false))
                     }
-                    .connect(host: upstream.host, port: upstream.port)
+                let server =
+                    if let socket = upstream.socket {
+                        bootstrap.connect(unixDomainSocketPath: socket)
+                    } else {
+                        bootstrap.connect(host: upstream.host, port: upstream.port)
+                    }
                 return server.flatMap { server in
                     link.attach(server)
                     return client.pipeline.addHandler(Relay(link: link, toward: server)).flatMap {
