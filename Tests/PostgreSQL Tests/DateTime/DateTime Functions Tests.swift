@@ -30,8 +30,8 @@ import Time
     }
 
     @Test func `extract types epoch and second as Double`() throws {
-        let epoch: some QueryExpression<Double> = timestamp.extract(.epoch)
-        let second: some QueryExpression<Double> = timestamp.extract(.second)
+        let epoch: some SQL.QueryExpression<Double> = timestamp.extract(.epoch)
+        let second: some SQL.QueryExpression<Double> = timestamp.extract(.second)
         #expect(try PostgreSQL().render(epoch.queryFragment).sql == #"EXTRACT(EPOCH FROM "events"."timestamp")"#)
         #expect(try PostgreSQL().render(second.queryFragment).sql == #"EXTRACT(SECOND FROM "events"."timestamp")"#)
     }

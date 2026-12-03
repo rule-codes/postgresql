@@ -18,9 +18,9 @@ extension PostgreSQL {
 
         /// `CREATE FUNCTION … RETURNS trigger LANGUAGE plpgsql` with `body` dollar-quoted, under `$function$` or, when
         /// the body contains that, the first of `$function_1$`, `$function_2$`, … it doesn't contain.
-        public func create(orReplace: Bool = true, body: String) -> SQLQueryExpression<()> {
+        public func create(orReplace: Bool = true, body: String) -> SQL.Expression<()> {
             let tag = Self.tag(for: body)
-            return SQLQueryExpression(
+            return SQL.Expression(
                 "CREATE \(raw: orReplace ? "OR REPLACE " : "")FUNCTION \(reference)() RETURNS trigger LANGUAGE plpgsql AS \(raw: tag)\n\(raw: body)\n\(raw: tag)"
             )
         }
@@ -36,8 +36,8 @@ extension PostgreSQL {
             return tag
         }
 
-        public func drop(ifExists: Bool = false, cascade: Bool = false) -> SQLQueryExpression<()> {
-            SQLQueryExpression(
+        public func drop(ifExists: Bool = false, cascade: Bool = false) -> SQL.Expression<()> {
+            SQL.Expression(
                 "DROP FUNCTION \(raw: ifExists ? "IF EXISTS " : "")\(reference)()\(raw: cascade ? " CASCADE" : "")"
             )
         }

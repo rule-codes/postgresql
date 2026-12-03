@@ -11,7 +11,7 @@
             let core: PostgreSQL.Connection.Core
             let name: ISO.`9075`.Identifier
             let batch: Int
-            let decode: (inout QueryRowDecoder<PostgreSQL.Row>) throws(QueryDecodingError) -> Element
+            let decode: (inout SQL.QueryRowDecoder<PostgreSQL.Row>) throws(SQL.QueryDecodingError) -> Element
             var buffer: [PostgreSQL.Row] = []
             var isOpen: Bool
             var isExhausted = false
@@ -21,7 +21,7 @@
                 _ statement: ISO.`9075`.Fragment,
                 on connection: borrowing PostgreSQL.Connection,
                 batch: Int,
-                decode: @escaping (inout QueryRowDecoder<PostgreSQL.Row>) throws(QueryDecodingError) -> Element
+                decode: @escaping (inout SQL.QueryRowDecoder<PostgreSQL.Row>) throws(SQL.QueryDecodingError) -> Element
             ) throws(ISO.`9075`.Error) {
                 precondition(batch > 0, "A cursor fetches at least one row per batch")
                 self.core = connection.core
@@ -40,7 +40,7 @@
                     isExhausted = buffer.count < batch
                 }
                 guard !buffer.isEmpty else { return nil }
-                var decoder = QueryRowDecoder(row: buffer.removeFirst())
+                var decoder = SQL.QueryRowDecoder(row: buffer.removeFirst())
                 do {
                     return try decode(&decoder)
                 } catch {

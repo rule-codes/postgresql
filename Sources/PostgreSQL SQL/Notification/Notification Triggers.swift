@@ -1,12 +1,12 @@
 public import SQL
 
 extension PostgreSQL.Notification.Channel {
-    public func function<On: Table>(on table: On.Type) -> PostgreSQL.Function
+    public func function<On: SQL.Table>(on table: On.Type) -> PostgreSQL.Function
     where Payload == PostgreSQL.Notification.Change<On> {
         PostgreSQL.Function("\(On.tableName)_\(name)_notify", schema: On.schemaName)
     }
 
-    public func trigger<On: Table>(
+    public func trigger<On: SQL.Table>(
         on table: On.Type,
         _ events: [PostgreSQL.Trigger<On>.Event] = [.insert, .update, .delete],
         timing: PostgreSQL.Trigger<On>.Timing = .after
@@ -15,12 +15,12 @@ extension PostgreSQL.Notification.Channel {
         PostgreSQL.Trigger("\(On.tableName)_\(name)_trigger", timing, events, executing: function(on: table))
     }
 
-    public func setUp<On: Table>(
+    public func setUp<On: SQL.Table>(
         on table: On.Type,
         _ events: [PostgreSQL.Trigger<On>.Event] = [.insert, .update, .delete],
         timing: PostgreSQL.Trigger<On>.Timing = .after,
         includingOld: Bool = false
-    ) -> [SQLQueryExpression<()>]
+    ) -> [SQL.Expression<()>]
     where Payload == PostgreSQL.Notification.Change<On> {
         let notifying = trigger(on: table, events, timing: timing)
         return [
@@ -30,7 +30,7 @@ extension PostgreSQL.Notification.Channel {
         ]
     }
 
-    public func tearDown<On: Table>(on table: On.Type) -> [SQLQueryExpression<()>]
+    public func tearDown<On: SQL.Table>(on table: On.Type) -> [SQL.Expression<()>]
     where Payload == PostgreSQL.Notification.Change<On> {
         [
             trigger(on: table).drop(ifExists: true),

@@ -4,14 +4,14 @@ internal import ISO_9075_Foundation
 public import SQL
 
 extension PostgreSQL.Notification.Channel {
-    public init<On: Table>(changes name: String) where Payload == PostgreSQL.Notification.Change<On>, On.QueryOutput == On {
+    public init<On: SQL.Table>(changes name: String) where Payload == PostgreSQL.Notification.Change<On>, On.QueryOutput == On {
         self.init(
             name: name,
             encode: { change in
                 "json_build_object('operation', \(bind: change.operation.rawValue), 'new', \(PostgreSQL.Notification.Change<On>.json(change.new)), 'old', \(PostgreSQL.Notification.Change<On>.json(change.old)))::text"
             },
             decode: { payload throws(ISO.`9075`.Error) in
-                do throws(QueryDecodingError) {
+                do throws(SQL.QueryDecodingError) {
                     return try PostgreSQL.Notification.Change<On>(json: payload)
                 } catch {
                     throw .decoding("\(error) in a notification on \(name)")
@@ -21,13 +21,13 @@ extension PostgreSQL.Notification.Channel {
     }
 }
 
-extension PostgreSQL.Notification.Change where Row: Table, Row.QueryOutput == Row {
-    init(json text: String) throws(QueryDecodingError) {
+extension PostgreSQL.Notification.Change where Row: SQL.Table, Row.QueryOutput == Row {
+    init(json text: String) throws(SQL.QueryDecodingError) {
         let object = try PostgreSQL.JSON.object(text)
         guard let operation = (object["operation"] as? String).flatMap(PostgreSQL.Notification.Operation.init(rawValue:)) else {
             throw .dataCorrupted("\(text) names no operation")
         }
-        func row(_ key: String) throws(QueryDecodingError) -> Row? {
+        func row(_ key: String) throws(SQL.QueryDecodingError) -> Row? {
             guard let fields = object[key] as? [String: Any] else { return nil }
             var decoder = PostgreSQL.JSON.Row(fields, as: Row.self)
             return try Row(decoder: &decoder)

@@ -1,7 +1,7 @@
 public import SQL
 
 extension PostgreSQL.DateTime {
-    public struct Field<Value: QueryBindable>: Sendable {
+    public struct Field<Value: SQL.QueryBindable>: Sendable {
         let name: String
 
         private init(_ name: String) {

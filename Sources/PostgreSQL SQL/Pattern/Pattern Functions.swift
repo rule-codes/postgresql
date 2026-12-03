@@ -1,49 +1,49 @@
 internal import ISO_9075_Foundation
 public import SQL
 
-extension QueryExpression where QueryValue == String {
+extension SQL.QueryExpression where QueryValue == String {
     public func ilike(
         _ pattern: some StringProtocol,
         escape: Character? = nil
-    ) -> some QueryExpression<Bool> {
+    ) -> some SQL.QueryExpression<Bool> {
         matching("ILIKE", pattern, escape: escape)
     }
 
     public func similarTo(
         _ pattern: some StringProtocol,
         escape: Character? = nil
-    ) -> some QueryExpression<Bool> {
+    ) -> some SQL.QueryExpression<Bool> {
         matching("SIMILAR TO", pattern, escape: escape)
     }
 
     public func notSimilarTo(
         _ pattern: some StringProtocol,
         escape: Character? = nil
-    ) -> some QueryExpression<Bool> {
+    ) -> some SQL.QueryExpression<Bool> {
         matching("NOT SIMILAR TO", pattern, escape: escape)
     }
 
-    public func regexMatch(_ pattern: some StringProtocol) -> some QueryExpression<Bool> {
+    public func regexMatch(_ pattern: some StringProtocol) -> some SQL.QueryExpression<Bool> {
         matching("~", pattern)
     }
 
-    public func regexMatchCaseInsensitive(_ pattern: some StringProtocol) -> some QueryExpression<Bool> {
+    public func regexMatchCaseInsensitive(_ pattern: some StringProtocol) -> some SQL.QueryExpression<Bool> {
         matching("~*", pattern)
     }
 
-    public func regexNotMatch(_ pattern: some StringProtocol) -> some QueryExpression<Bool> {
+    public func regexNotMatch(_ pattern: some StringProtocol) -> some SQL.QueryExpression<Bool> {
         matching("!~", pattern)
     }
 
-    public func regexNotMatchCaseInsensitive(_ pattern: some StringProtocol) -> some QueryExpression<Bool> {
+    public func regexNotMatchCaseInsensitive(_ pattern: some StringProtocol) -> some SQL.QueryExpression<Bool> {
         matching("!~*", pattern)
     }
 
     public func regexpLike(
         _ pattern: some StringProtocol,
         flags: String? = nil
-    ) -> some QueryExpression<Bool> {
-        SQLQueryExpression(
+    ) -> some SQL.QueryExpression<Bool> {
+        SQL.Expression(
             regexp("regexp_like", [String(pattern).queryFragment], [flags?.queryFragment], defaults: [""]),
             as: Bool.self
         )
@@ -53,8 +53,8 @@ extension QueryExpression where QueryValue == String {
         _ pattern: some StringProtocol,
         start: Int? = nil,
         flags: String? = nil
-    ) -> some QueryExpression<Int> {
-        SQLQueryExpression(
+    ) -> some SQL.QueryExpression<Int> {
+        SQL.Expression(
             regexp(
                 "regexp_count",
                 [String(pattern).queryFragment],
@@ -70,8 +70,8 @@ extension QueryExpression where QueryValue == String {
         start: Int? = nil,
         occurrence: Int? = nil,
         flags: String? = nil
-    ) -> some QueryExpression<Int> {
-        SQLQueryExpression(
+    ) -> some SQL.QueryExpression<Int> {
+        SQL.Expression(
             regexp(
                 "regexp_instr",
                 [String(pattern).queryFragment],
@@ -93,8 +93,8 @@ extension QueryExpression where QueryValue == String {
         start: Int? = nil,
         occurrence: Int? = nil,
         flags: String? = nil
-    ) -> some QueryExpression<String> {
-        SQLQueryExpression(
+    ) -> some SQL.QueryExpression<String> {
+        SQL.Expression(
             regexp(
                 "regexp_replace",
                 [String(pattern).queryFragment, String(replacement).queryFragment],
@@ -116,8 +116,8 @@ extension QueryExpression where QueryValue == String {
         start: Int? = nil,
         occurrence: Int? = nil,
         flags: String? = nil
-    ) -> some QueryExpression<String?> {
-        SQLQueryExpression(
+    ) -> some SQL.QueryExpression<String?> {
+        SQL.Expression(
             regexp(
                 "regexp_substr",
                 [String(pattern).queryFragment],
@@ -136,9 +136,9 @@ extension QueryExpression where QueryValue == String {
         _ operator: String,
         _ pattern: some StringProtocol,
         escape: Character? = nil
-    ) -> SQLQueryExpression<Bool> {
+    ) -> SQL.Expression<Bool> {
         let clause: ISO.`9075`.Fragment = escape.map { " ESCAPE \(bind: String($0))" } ?? ""
-        return SQLQueryExpression(
+        return SQL.Expression(
             "(\(self) \(raw: `operator`) \(bind: String(pattern))\(clause))",
             as: Bool.self
         )

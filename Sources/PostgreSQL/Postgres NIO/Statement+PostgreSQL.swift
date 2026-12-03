@@ -8,7 +8,7 @@
         public func cursor<Value>(
             _ statement: ISO.`9075`.Fragment,
             batch: Int,
-            decoding: @escaping (inout QueryRowDecoder<PostgreSQL.Row>) throws(QueryDecodingError) -> Value
+            decoding: @escaping (inout SQL.QueryRowDecoder<PostgreSQL.Row>) throws(SQL.QueryDecodingError) -> Value
         ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<Value> {
             try PostgreSQL.Cursor(statement, on: self, batch: batch, decode: decoding)
         }
@@ -19,31 +19,31 @@
         public func fetchCursor(
             _ connection: borrowing PostgreSQL.Connection,
             batch: Int
-        ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<QueryValue.QueryOutput> where QueryValue: QueryRepresentable {
-            try connection.cursor(query, batch: batch) { decoder throws(QueryDecodingError) in
+        ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<QueryValue.QueryOutput> where QueryValue: SQL.QueryRepresentable {
+            try connection.cursor(query, batch: batch) { decoder throws(SQL.QueryDecodingError) in
                 try QueryValue(decoder: &decoder).queryOutput
             }
         }
 
         @_lifetime(borrow connection)
-        public func fetchCursor<each Value: QueryRepresentable>(
+        public func fetchCursor<each Value: SQL.QueryRepresentable>(
             _ connection: borrowing PostgreSQL.Connection,
             batch: Int
         ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<(repeat (each Value).QueryOutput)>
         where QueryValue == (repeat each Value) {
-            try connection.cursor(query, batch: batch) { decoder throws(QueryDecodingError) in
+            try connection.cursor(query, batch: batch) { decoder throws(SQL.QueryDecodingError) in
                 try decoder.decodeColumns((repeat each Value).self)
             }
         }
     }
 
-    extension SelectStatement where QueryValue == (), Joins == () {
+    extension SQL.SelectStatement where QueryValue == (), Joins == () {
         @_lifetime(borrow connection)
         public func fetchCursor(
             _ connection: borrowing PostgreSQL.Connection,
             batch: Int
         ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<From.QueryOutput> {
-            try connection.cursor(query, batch: batch) { decoder throws(QueryDecodingError) in
+            try connection.cursor(query, batch: batch) { decoder throws(SQL.QueryDecodingError) in
                 try From(decoder: &decoder).queryOutput
             }
         }

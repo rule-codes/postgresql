@@ -25,8 +25,8 @@ import Time
     }
 
     @Test func `extraction from a UUID column`() throws {
-        let version: some QueryExpression<Int?> = UUIDFixtures.User.columns.id.extractVersion()
-        let timestamp: some QueryExpression<Time.Instant?> = UUIDFixtures.User.columns.id.extractTimestamp()
+        let version: some SQL.QueryExpression<Int?> = UUIDFixtures.User.columns.id.extractVersion()
+        let timestamp: some SQL.QueryExpression<Time.Instant?> = UUIDFixtures.User.columns.id.extractTimestamp()
         #expect(try PostgreSQL().render(version.queryFragment).sql == #"uuid_extract_version("users"."id")"#)
         #expect(try PostgreSQL().render(timestamp.queryFragment).sql == #"uuid_extract_timestamp("users"."id")"#)
     }

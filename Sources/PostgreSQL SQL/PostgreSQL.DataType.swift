@@ -5,7 +5,7 @@ public import SQL
 public import Time
 
 extension PostgreSQL {
-    public protocol DataType: QueryBindable {
+    public protocol DataType: SQL.QueryBindable {
         static var typeName: String { get }
         static var valueKind: ISO.`9075`.Value.Kind { get }
     }
@@ -99,31 +99,31 @@ extension PostgreSQL.DataType where Self: RawRepresentable, RawValue: PostgreSQL
     public static var valueKind: ISO.`9075`.Value.Kind { RawValue.valueKind }
 }
 
-extension QueryExpression where QueryValue: QueryBindable {
+extension SQL.QueryExpression where QueryValue: SQL.QueryBindable {
     public func cast<Other: PostgreSQL.DataType>(
         as _: Other.Type = Other.self
-    ) -> some QueryExpression<Other> {
-        SQLQueryExpression("CAST(\(self) AS \(raw: Other.typeName))", as: Other.self)
+    ) -> some SQL.QueryExpression<Other> {
+        SQL.Expression("CAST(\(self) AS \(raw: Other.typeName))", as: Other.self)
     }
 }
 
-extension QueryExpression where QueryValue: QueryBindable & _OptionalProtocol {
+extension SQL.QueryExpression where QueryValue: SQL.QueryBindable & _OptionalProtocol {
     public func cast<Other: _OptionalPromotable & PostgreSQL.DataType>(
         as _: Other.Type = Other.self
-    ) -> some QueryExpression<Other._Optionalized>
+    ) -> some SQL.QueryExpression<Other._Optionalized>
     where Other._Optionalized: PostgreSQL.DataType {
-        SQLQueryExpression("CAST(\(self) AS \(raw: Other.typeName))", as: Other._Optionalized.self)
+        SQL.Expression("CAST(\(self) AS \(raw: Other.typeName))", as: Other._Optionalized.self)
     }
 }
 
-extension QueryExpression where QueryValue == Int {
-    public func cast() -> some QueryExpression<Double> {
+extension SQL.QueryExpression where QueryValue == Int {
+    public func cast() -> some SQL.QueryExpression<Double> {
         cast(as: Double.self)
     }
 }
 
-extension QueryExpression where QueryValue == Int? {
-    public func cast() -> some QueryExpression<Double?> {
+extension SQL.QueryExpression where QueryValue == Int? {
+    public func cast() -> some SQL.QueryExpression<Double?> {
         cast(as: Double.self)
     }
 }

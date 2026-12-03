@@ -8,7 +8,7 @@ import Testing
     let product = SubqueryFixtures.Product.columns
 
     @Test func `equality against any row of a subquery`() throws {
-        let subquery = SQLQueryExpression("SELECT id FROM featured", as: Int.self)
+        let subquery = SQL.Expression("SELECT id FROM featured", as: Int.self)
         let rendering = try PostgreSQL().render(product.id.eq(.any(subquery)).queryFragment)
         #expect(
             rendering
@@ -20,7 +20,7 @@ import Testing
     }
 
     @Test func `each comparison renders its operator`() throws {
-        let subquery = SQLQueryExpression("SELECT price FROM competitors", as: Double.self)
+        let subquery = SQL.Expression("SELECT price FROM competitors", as: Double.self)
         #expect(
             try PostgreSQL().render(product.price.neq(.any(subquery)).queryFragment).sql
                 == #"("shop_products"."price") <> ANY (SELECT price FROM competitors)"#
@@ -64,7 +64,7 @@ import Testing
     }
 
     @Test func `a quantified comparison filters a query`() throws {
-        let subquery = SQLQueryExpression("SELECT id FROM banned", as: Int.self)
+        let subquery = SQL.Expression("SELECT id FROM banned", as: Int.self)
         let rendering = try PostgreSQL().render(
             SubqueryFixtures.Product.where { $0.id.neq(.all(subquery)) }.query
         )

@@ -1,84 +1,84 @@
 internal import ISO_9075_Foundation
 public import SQL
 
-extension QueryExpression where QueryValue: PostgreSQL.TextSearch.Document {
-    public func matches(_ query: some QueryExpression<PostgreSQL.TextSearch.Query>) -> some QueryExpression<Bool> {
-        SQLQueryExpression("(\(self) @@ \(query))", as: Bool.self)
+extension SQL.QueryExpression where QueryValue: PostgreSQL.TextSearch.Document {
+    public func matches(_ query: some SQL.QueryExpression<PostgreSQL.TextSearch.Query>) -> some SQL.QueryExpression<Bool> {
+        SQL.Expression("(\(self) @@ \(query))", as: Bool.self)
     }
 
     public func rank(
-        _ query: some QueryExpression<PostgreSQL.TextSearch.Query>,
+        _ query: some SQL.QueryExpression<PostgreSQL.TextSearch.Query>,
         normalization: PostgreSQL.TextSearch.Normalization = []
-    ) -> some QueryExpression<Double> {
-        SQLQueryExpression("ts_rank(\(self), \(query), \(raw: normalization.rawValue))", as: Double.self)
+    ) -> some SQL.QueryExpression<Double> {
+        SQL.Expression("ts_rank(\(self), \(query), \(raw: normalization.rawValue))", as: Double.self)
     }
 
     public func coverDensityRank(
-        _ query: some QueryExpression<PostgreSQL.TextSearch.Query>,
+        _ query: some SQL.QueryExpression<PostgreSQL.TextSearch.Query>,
         normalization: PostgreSQL.TextSearch.Normalization = []
-    ) -> some QueryExpression<Double> {
-        SQLQueryExpression("ts_rank_cd(\(self), \(query), \(raw: normalization.rawValue))", as: Double.self)
+    ) -> some SQL.QueryExpression<Double> {
+        SQL.Expression("ts_rank_cd(\(self), \(query), \(raw: normalization.rawValue))", as: Double.self)
     }
 
-    public func weighted(_ weight: PostgreSQL.TextSearch.Weight) -> some QueryExpression<QueryValue> {
-        SQLQueryExpression("setweight(\(self), \(text: weight.rawValue))", as: QueryValue.self)
+    public func weighted(_ weight: PostgreSQL.TextSearch.Weight) -> some SQL.QueryExpression<QueryValue> {
+        SQL.Expression("setweight(\(self), \(text: weight.rawValue))", as: QueryValue.self)
     }
 
-    public func stripped() -> some QueryExpression<QueryValue> {
-        SQLQueryExpression("strip(\(self))", as: QueryValue.self)
+    public func stripped() -> some SQL.QueryExpression<QueryValue> {
+        SQL.Expression("strip(\(self))", as: QueryValue.self)
     }
 
-    public func lexemeCount() -> some QueryExpression<Int?> {
-        SQLQueryExpression("length(\(self))", as: Int?.self)
+    public func lexemeCount() -> some SQL.QueryExpression<Int?> {
+        SQL.Expression("length(\(self))", as: Int?.self)
     }
 
     public func concatenated(
-        with other: some QueryExpression<some PostgreSQL.TextSearch.Document>
-    ) -> some QueryExpression<QueryValue> {
-        SQLQueryExpression("(\(self) || \(other))", as: QueryValue.self)
+        with other: some SQL.QueryExpression<some PostgreSQL.TextSearch.Document>
+    ) -> some SQL.QueryExpression<QueryValue> {
+        SQL.Expression("(\(self) || \(other))", as: QueryValue.self)
     }
 }
 
-extension QueryExpression where QueryValue == PostgreSQL.TextSearch.Query {
-    public func and(_ other: some QueryExpression<PostgreSQL.TextSearch.Query>) -> some QueryExpression<PostgreSQL.TextSearch.Query> {
-        SQLQueryExpression("(\(self) && \(other))", as: PostgreSQL.TextSearch.Query.self)
+extension SQL.QueryExpression where QueryValue == PostgreSQL.TextSearch.Query {
+    public func and(_ other: some SQL.QueryExpression<PostgreSQL.TextSearch.Query>) -> some SQL.QueryExpression<PostgreSQL.TextSearch.Query> {
+        SQL.Expression("(\(self) && \(other))", as: PostgreSQL.TextSearch.Query.self)
     }
 
-    public func or(_ other: some QueryExpression<PostgreSQL.TextSearch.Query>) -> some QueryExpression<PostgreSQL.TextSearch.Query> {
-        SQLQueryExpression("(\(self) || \(other))", as: PostgreSQL.TextSearch.Query.self)
+    public func or(_ other: some SQL.QueryExpression<PostgreSQL.TextSearch.Query>) -> some SQL.QueryExpression<PostgreSQL.TextSearch.Query> {
+        SQL.Expression("(\(self) || \(other))", as: PostgreSQL.TextSearch.Query.self)
     }
 
-    public func negated() -> some QueryExpression<PostgreSQL.TextSearch.Query> {
-        SQLQueryExpression("(!! \(self))", as: PostgreSQL.TextSearch.Query.self)
+    public func negated() -> some SQL.QueryExpression<PostgreSQL.TextSearch.Query> {
+        SQL.Expression("(!! \(self))", as: PostgreSQL.TextSearch.Query.self)
     }
 
     public func followed(
-        by other: some QueryExpression<PostgreSQL.TextSearch.Query>,
+        by other: some SQL.QueryExpression<PostgreSQL.TextSearch.Query>,
         distance: Int = 1
-    ) -> some QueryExpression<PostgreSQL.TextSearch.Query> {
+    ) -> some SQL.QueryExpression<PostgreSQL.TextSearch.Query> {
         precondition(distance >= 0, "a phrase distance must not be negative, got \(distance)")
-        return SQLQueryExpression("tsquery_phrase(\(self), \(other), \(raw: distance))", as: PostgreSQL.TextSearch.Query.self)
+        return SQL.Expression("tsquery_phrase(\(self), \(other), \(raw: distance))", as: PostgreSQL.TextSearch.Query.self)
     }
 }
 
-extension QueryExpression where QueryValue: _OptionalPromotable<String?> {
+extension SQL.QueryExpression where QueryValue: _OptionalPromotable<String?> {
     public func matches(
-        _ query: some QueryExpression<PostgreSQL.TextSearch.Query>,
+        _ query: some SQL.QueryExpression<PostgreSQL.TextSearch.Query>,
         configuration: PostgreSQL.TextSearch.Configuration
-    ) -> some QueryExpression<Bool> {
-        SQLQueryExpression(
+    ) -> some SQL.QueryExpression<Bool> {
+        SQL.Expression(
             "(to_tsvector(\(configuration.queryFragment), \(self)) @@ \(query))",
             as: Bool.self
         )
     }
 
     public func headline(
-        _ query: some QueryExpression<PostgreSQL.TextSearch.Query>,
+        _ query: some SQL.QueryExpression<PostgreSQL.TextSearch.Query>,
         options: PostgreSQL.TextSearch.Headline = PostgreSQL.TextSearch.Headline(),
         configuration: PostgreSQL.TextSearch.Configuration
-    ) -> some QueryExpression<QueryValue> {
+    ) -> some SQL.QueryExpression<QueryValue> {
         let options: ISO.`9075`.Fragment = options.text.map { ", \(bind: $0)" } ?? ""
-        return SQLQueryExpression(
+        return SQL.Expression(
             "ts_headline(\(configuration.queryFragment), \(self), \(query)\(options))",
             as: QueryValue.self
         )

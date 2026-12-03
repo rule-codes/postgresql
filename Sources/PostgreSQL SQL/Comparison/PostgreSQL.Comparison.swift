@@ -7,46 +7,46 @@ extension PostgreSQL {
 
 extension PostgreSQL.Comparison {
     public static func greatest<Value>(
-        _ first: some QueryExpression<Value>,
-        _ second: some QueryExpression<Value>,
-        _ others: any QueryExpression<Value>...
-    ) -> some QueryExpression<Value> {
-        SQLQueryExpression(
+        _ first: some SQL.QueryExpression<Value>,
+        _ second: some SQL.QueryExpression<Value>,
+        _ others: any SQL.QueryExpression<Value>...
+    ) -> some SQL.QueryExpression<Value> {
+        SQL.Expression(
             "greatest(\(([first.queryFragment, second.queryFragment] + others.map(\.queryFragment)).joined(separator: ", ")))",
             as: Value.self
         )
     }
 
     public static func least<Value>(
-        _ first: some QueryExpression<Value>,
-        _ second: some QueryExpression<Value>,
-        _ others: any QueryExpression<Value>...
-    ) -> some QueryExpression<Value> {
-        SQLQueryExpression(
+        _ first: some SQL.QueryExpression<Value>,
+        _ second: some SQL.QueryExpression<Value>,
+        _ others: any SQL.QueryExpression<Value>...
+    ) -> some SQL.QueryExpression<Value> {
+        SQL.Expression(
             "least(\(([first.queryFragment, second.queryFragment] + others.map(\.queryFragment)).joined(separator: ", ")))",
             as: Value.self
         )
     }
 
-    public static func numNulls<each Value: QueryExpression>(
+    public static func numNulls<each Value: SQL.QueryExpression>(
         _ values: repeat each Value
-    ) -> some QueryExpression<Int> {
-        SQLQueryExpression(
+    ) -> some SQL.QueryExpression<Int> {
+        SQL.Expression(
             "num_nulls(\(arguments(repeat each values).joined(separator: ", ")))",
             as: Int.self
         )
     }
 
-    public static func numNonNulls<each Value: QueryExpression>(
+    public static func numNonNulls<each Value: SQL.QueryExpression>(
         _ values: repeat each Value
-    ) -> some QueryExpression<Int> {
-        SQLQueryExpression(
+    ) -> some SQL.QueryExpression<Int> {
+        SQL.Expression(
             "num_nonnulls(\(arguments(repeat each values).joined(separator: ", ")))",
             as: Int.self
         )
     }
 
-    private static func arguments<each Argument: QueryExpression>(
+    private static func arguments<each Argument: SQL.QueryExpression>(
         _ arguments: repeat each Argument
     ) -> [ISO.`9075`.Fragment] {
         var fragments: [ISO.`9075`.Fragment] = []

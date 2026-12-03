@@ -1,8 +1,8 @@
 public import SQL
 
 extension PostgreSQL {
-    public protocol ArrayRepresentable: QueryBindable {
-        associatedtype Element: QueryBindable & QueryDecodable
+    public protocol ArrayRepresentable: SQL.QueryBindable {
+        associatedtype Element: SQL.QueryBindable & SQL.QueryDecodable
     }
 }
 

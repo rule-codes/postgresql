@@ -2,7 +2,7 @@ public import ISO_9075_Foundation
 public import SQL
 
 extension PostgreSQL.Window {
-    public struct Function<QueryValue>: QueryExpression, Sendable {
+    public struct Function<QueryValue>: SQL.QueryExpression, Sendable {
         let call: ISO.`9075`.Fragment
         let window: ISO.`9075`.Fragment
 
@@ -15,7 +15,7 @@ extension PostgreSQL.Window {
             self.window = window
         }
 
-        public init(aggregate: some QueryExpression<QueryValue>) {
+        public init(aggregate: some SQL.QueryExpression<QueryValue>) {
             self.init(call: aggregate.queryFragment, window: "()")
         }
 
@@ -37,7 +37,7 @@ extension PostgreSQL.Window {
     }
 }
 
-extension Select {
+extension SQL.Select {
     public func window(
         _ name: String,
         _ specify: (PostgreSQL.Window.Specification) -> PostgreSQL.Window.Specification

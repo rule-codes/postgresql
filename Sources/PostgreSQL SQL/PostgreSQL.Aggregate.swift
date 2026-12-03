@@ -2,7 +2,7 @@ public import ISO_9075_Foundation
 public import SQL
 
 extension PostgreSQL {
-    public struct Aggregate<QueryValue>: QueryExpression, Sendable {
+    public struct Aggregate<QueryValue>: SQL.QueryExpression, Sendable {
         let name: String
         let isDistinct: Bool
         let arguments: [ISO.`9075`.Fragment]

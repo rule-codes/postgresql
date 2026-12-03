@@ -21,17 +21,17 @@ enum CoreFixtures {
         var isCompact: Bool
     }
 
-    struct Text: QueryDecoder {
+    struct Text: SQL.QueryDecoder {
         var text: String?
 
-        mutating func decode(_ columnType: [Byte].Type) throws(QueryDecodingError) -> [Byte]? { text.map { $0.utf8.map(Byte.init(bitPattern:)) } }
-        mutating func decode(_ columnType: Double.Type) throws(QueryDecodingError) -> Double? { text.flatMap(Double.init) }
-        mutating func decode(_ columnType: Int64.Type) throws(QueryDecodingError) -> Int64? { text.flatMap { Int64($0) } }
-        mutating func decode(_ columnType: UInt64.Type) throws(QueryDecodingError) -> UInt64? { text.flatMap { UInt64($0) } }
-        mutating func decode(_ columnType: String.Type) throws(QueryDecodingError) -> String? { text }
-        mutating func decode(_ columnType: Bool.Type) throws(QueryDecodingError) -> Bool? { text.map { $0 == "t" } }
-        mutating func decode(_ columnType: Time.Instant.Type) throws(QueryDecodingError) -> Time.Instant? { nil }
-        mutating func decode(_ columnType: IETF.RFC.`4122`.UUID.Type) throws(QueryDecodingError) -> IETF.RFC.`4122`.UUID? { nil }
+        mutating func decode(_ columnType: [Byte].Type) throws(SQL.QueryDecodingError) -> [Byte]? { text.map { $0.utf8.map(Byte.init(bitPattern:)) } }
+        mutating func decode(_ columnType: Double.Type) throws(SQL.QueryDecodingError) -> Double? { text.flatMap(Double.init) }
+        mutating func decode(_ columnType: Int64.Type) throws(SQL.QueryDecodingError) -> Int64? { text.flatMap { Int64($0) } }
+        mutating func decode(_ columnType: UInt64.Type) throws(SQL.QueryDecodingError) -> UInt64? { text.flatMap { UInt64($0) } }
+        mutating func decode(_ columnType: String.Type) throws(SQL.QueryDecodingError) -> String? { text }
+        mutating func decode(_ columnType: Bool.Type) throws(SQL.QueryDecodingError) -> Bool? { text.map { $0 == "t" } }
+        mutating func decode(_ columnType: Time.Instant.Type) throws(SQL.QueryDecodingError) -> Time.Instant? { nil }
+        mutating func decode(_ columnType: IETF.RFC.`4122`.UUID.Type) throws(SQL.QueryDecodingError) -> IETF.RFC.`4122`.UUID? { nil }
     }
 }
 
@@ -150,14 +150,14 @@ enum CoreFixtures {
 
     @Test func `reject a multidimensional array`() throws {
         var decoder = CoreFixtures.Text(text: "{{1,2},{3,4}}")
-        #expect(throws: QueryDecodingError.self) {
+        #expect(throws: SQL.QueryDecodingError.self) {
             try PostgreSQL.Array<Int>(decoder: &decoder)
         }
     }
 
     @Test func `reject a null element for a non-optional element type`() throws {
         var decoder = CoreFixtures.Text(text: "{1,NULL}")
-        #expect(throws: QueryDecodingError.missingRequiredColumn) {
+        #expect(throws: SQL.QueryDecodingError.missingRequiredColumn) {
             try PostgreSQL.Array<Int>(decoder: &decoder)
         }
     }
@@ -184,7 +184,7 @@ enum CoreFixtures {
 
     @Test func `reports malformed JSON as corrupted data`() throws {
         var decoder = CoreFixtures.Text(text: "{")
-        #expect(throws: QueryDecodingError.self) {
+        #expect(throws: SQL.QueryDecodingError.self) {
             try PostgreSQL.JSONB<CoreFixtures.Settings>(decoder: &decoder)
         }
     }

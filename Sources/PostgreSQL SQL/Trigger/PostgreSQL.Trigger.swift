@@ -2,7 +2,7 @@ internal import ISO_9075_Foundation
 public import SQL
 
 extension PostgreSQL {
-    public struct Trigger<On: Table>: Sendable, Hashable {
+    public struct Trigger<On: SQL.Table>: Sendable, Hashable {
         public let name: String
         public let timing: Timing
         public let events: [Event]
@@ -25,14 +25,14 @@ extension PostgreSQL {
             self.function = function
         }
 
-        public func create(orReplace: Bool = false) -> SQLQueryExpression<()> {
-            SQLQueryExpression(
+        public func create(orReplace: Bool = false) -> SQL.Expression<()> {
+            SQL.Expression(
                 "CREATE \(raw: orReplace ? "OR REPLACE " : "")TRIGGER \(quote: name) \(raw: timing.rawValue) \(events.map(\.queryFragment).joined(separator: " OR ")) ON \(On.self) FOR EACH \(raw: level.rawValue) EXECUTE FUNCTION \(function.reference)()"
             )
         }
 
-        public func drop(ifExists: Bool = false, cascade: Bool = false) -> SQLQueryExpression<()> {
-            SQLQueryExpression(
+        public func drop(ifExists: Bool = false, cascade: Bool = false) -> SQL.Expression<()> {
+            SQL.Expression(
                 "DROP TRIGGER \(raw: ifExists ? "IF EXISTS " : "")\(quote: name) ON \(On.self)\(raw: cascade ? " CASCADE" : "")"
             )
         }

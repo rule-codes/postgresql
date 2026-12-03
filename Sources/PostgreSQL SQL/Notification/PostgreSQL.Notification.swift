@@ -6,7 +6,7 @@ extension PostgreSQL {
 }
 
 extension PostgreSQL.Notification {
-    public static func unlistenAll() -> SQLQueryExpression<()> {
-        SQLQueryExpression("UNLISTEN *")
+    public static func unlistenAll() -> SQL.Expression<()> {
+        SQL.Expression("UNLISTEN *")
     }
 }

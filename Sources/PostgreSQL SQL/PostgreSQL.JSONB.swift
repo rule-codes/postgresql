@@ -5,7 +5,7 @@ public import SQL
 internal import Time
 
 extension PostgreSQL {
-    public struct JSONB<Value: Codable>: QueryRepresentable {
+    public struct JSONB<Value: Codable>: SQL.QueryRepresentable {
         public var queryOutput: Value
 
         public init(queryOutput: Value) {
@@ -20,7 +20,7 @@ extension PostgreSQL.JSONB: Hashable where Value: Hashable {}
 
 extension PostgreSQL.JSONB: Sendable where Value: Sendable {}
 
-extension PostgreSQL.JSONB: QueryBindable {
+extension PostgreSQL.JSONB: SQL.QueryBindable {
     public var queryBinding: ISO.`9075`.Value {
         do {
             return .json(try Self.encoder.encode(queryOutput).map(Byte.init(bitPattern:)))
@@ -30,14 +30,14 @@ extension PostgreSQL.JSONB: QueryBindable {
     }
 }
 
-extension PostgreSQL.JSONB: QueryDecodable {
-    public init(decoder: inout some QueryDecoder & ~Escapable) throws(QueryDecodingError) {
+extension PostgreSQL.JSONB: SQL.QueryDecodable {
+    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
         try self.init(text: try String(decoder: &decoder))
     }
 }
 
 extension PostgreSQL.JSONB {
-    init(text: String) throws(QueryDecodingError) {
+    init(text: String) throws(SQL.QueryDecodingError) {
         do {
             self.init(queryOutput: try Self.decoder.decode(Value.self, from: Data(text.utf8)))
         } catch {

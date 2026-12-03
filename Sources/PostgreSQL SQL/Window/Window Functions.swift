@@ -1,7 +1,7 @@
 internal import ISO_9075_Foundation
 public import SQL
 
-extension QueryExpression where QueryValue: QueryBindable {
+extension SQL.QueryExpression where QueryValue: SQL.QueryBindable {
     public func lag(
         offset: Int = 1,
         default defaultValue: QueryValue? = nil

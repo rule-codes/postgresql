@@ -27,7 +27,7 @@ enum JSONBFixtures {
 
     static let escapePath = [#"a"b"#, #"c\d"#]
 
-    static func queryValue<Value>(of _: some QueryExpression<Value>) -> Value.Type {
+    static func queryValue<Value>(of _: some SQL.QueryExpression<Value>) -> Value.Type {
         Value.self
     }
 }

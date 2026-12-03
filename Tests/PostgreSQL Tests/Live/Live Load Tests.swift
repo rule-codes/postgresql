@@ -3,6 +3,7 @@
     import ISO_9075_Foundation
     import PostgreSQL
     import PostgreSQL_Test_Support
+    import SQL
     import SQL_Migrations
     import Synchronization
     import Testing
@@ -168,7 +169,7 @@
 
         @Test func `the migrator runs from empty, and a second run applies nothing`() async throws {
             let runs = Atomic<Int>(0)
-            var migrator = Migrator<PostgreSQL.Database>()
+            var migrator = SQL.Migrator<PostgreSQL.Database>()
             migrator.register("Create makers") { connection throws(ISO.`9075`.Error) in
                 runs.add(1, ordering: .relaxed)
                 _ = try connection.execute(#"CREATE TABLE "makers" ("id" BIGINT PRIMARY KEY, "name" TEXT NOT NULL)"#)

@@ -7,21 +7,21 @@ extension PostgreSQL {
 }
 
 extension PostgreSQL.JSON {
-    public static func buildArray<each Value: QueryExpression>(
+    public static func buildArray<each Value: SQL.QueryExpression>(
         _ values: repeat each Value,
         format: Format = .jsonb
-    ) -> some QueryExpression<[Byte]> {
-        SQLQueryExpression(
+    ) -> some SQL.QueryExpression<[Byte]> {
+        SQL.Expression(
             "\(raw: format.rawValue)_build_array(\(fragments(repeat each values).joined(separator: ", ")))",
             as: [Byte].self
         )
     }
 
-    public static func buildObject<each Value: QueryExpression>(
+    public static func buildObject<each Value: SQL.QueryExpression>(
         _ pairs: repeat (String, each Value),
         format: Format = .jsonb
-    ) -> some QueryExpression<[Byte]> {
-        SQLQueryExpression(
+    ) -> some SQL.QueryExpression<[Byte]> {
+        SQL.Expression(
             "\(raw: format.rawValue)_build_object(\(members(repeat each pairs).joined(separator: ", ")))",
             as: [Byte].self
         )
@@ -31,16 +31,16 @@ extension PostgreSQL.JSON {
         keys: [String],
         values: [String],
         format: Format = .jsonb
-    ) -> some QueryExpression<[Byte]> {
+    ) -> some SQL.QueryExpression<[Byte]> {
         precondition(keys.count == values.count, "\(format.rawValue)_object needs exactly one value per key")
-        return SQLQueryExpression(
+        return SQL.Expression(
             "\(raw: format.rawValue)_object(\(textArray(keys)), \(textArray(values)))",
             as: [Byte].self
         )
     }
 
-    public static func row<T: Table>(_ table: T.Type) -> some QueryExpression<[Byte]> {
-        SQLQueryExpression("row_to_json(\(table).*)", as: [Byte].self)
+    public static func row<T: SQL.Table>(_ table: T.Type) -> some SQL.QueryExpression<[Byte]> {
+        SQL.Expression("row_to_json(\(table).*)", as: [Byte].self)
     }
 }
 
@@ -61,7 +61,7 @@ extension PostgreSQL.JSON {
         "\(PostgreSQL.JSONB(queryOutput: value))::jsonb"
     }
 
-    static func fragments<each Value: QueryExpression>(
+    static func fragments<each Value: SQL.QueryExpression>(
         _ values: repeat each Value
     ) -> [ISO.`9075`.Fragment] {
         var fragments: [ISO.`9075`.Fragment] = []
@@ -71,7 +71,7 @@ extension PostgreSQL.JSON {
         return fragments
     }
 
-    static func members<each Value: QueryExpression>(
+    static func members<each Value: SQL.QueryExpression>(
         _ pairs: repeat (String, each Value)
     ) -> [ISO.`9075`.Fragment] {
         var members: [ISO.`9075`.Fragment] = []

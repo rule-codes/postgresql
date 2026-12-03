@@ -30,23 +30,23 @@ extension PostgreSQL.Window {
 }
 
 extension PostgreSQL.Window.Specification {
-    public func partition(by expression: some QueryExpression) -> Self {
+    public func partition(by expression: some SQL.QueryExpression) -> Self {
         Self(partitions: partitions + [expression.queryFragment], orderings: orderings, frame: frame)
     }
 
     public func partition(
-        @QueryFragmentBuilder<()>
+        @SQL.QueryFragmentBuilder<()>
         by expressions: () -> [ISO.`9075`.Fragment]
     ) -> Self {
         Self(partitions: partitions + expressions(), orderings: orderings, frame: frame)
     }
 
-    public func order(by expression: some QueryExpression) -> Self {
+    public func order(by expression: some SQL.QueryExpression) -> Self {
         Self(partitions: partitions, orderings: orderings + [expression.queryFragment], frame: frame)
     }
 
     public func order(
-        @QueryFragmentBuilder<()>
+        @SQL.QueryFragmentBuilder<()>
         by expressions: () -> [ISO.`9075`.Fragment]
     ) -> Self {
         Self(partitions: partitions, orderings: orderings + expressions(), frame: frame)

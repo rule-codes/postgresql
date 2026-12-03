@@ -6,30 +6,30 @@ extension PostgreSQL {
 }
 
 extension PostgreSQL.Text {
-    public static func chr(_ code: Int) -> some QueryExpression<String> {
-        SQLQueryExpression("chr(\(raw: code))", as: String.self)
+    public static func chr(_ code: Int) -> some SQL.QueryExpression<String> {
+        SQL.Expression("chr(\(raw: code))", as: String.self)
     }
 
-    public static func concatenate<each Value: QueryExpression>(
-        separator: some QueryExpression<String>,
+    public static func concatenate<each Value: SQL.QueryExpression>(
+        separator: some SQL.QueryExpression<String>,
         _ values: repeat each Value
-    ) -> some QueryExpression<String> {
+    ) -> some SQL.QueryExpression<String> {
         var arguments: [ISO.`9075`.Fragment] = [separator.queryFragment]
         for value in repeat each values {
             arguments.append(value.queryFragment)
         }
         precondition(arguments.count > 1, "concat_ws needs at least one value after the separator")
-        return SQLQueryExpression("concat_ws(\(arguments.joined(separator: ", ")))", as: String.self)
+        return SQL.Expression("concat_ws(\(arguments.joined(separator: ", ")))", as: String.self)
     }
 
-    public static func format<each Argument: QueryExpression>(
-        _ template: some QueryExpression<String>,
+    public static func format<each Argument: SQL.QueryExpression>(
+        _ template: some SQL.QueryExpression<String>,
         _ arguments: repeat each Argument
-    ) -> some QueryExpression<String> {
+    ) -> some SQL.QueryExpression<String> {
         var fragments: [ISO.`9075`.Fragment] = [template.queryFragment]
         for argument in repeat each arguments {
             fragments.append(argument.queryFragment)
         }
-        return SQLQueryExpression("format(\(fragments.joined(separator: ", ")))", as: String.self)
+        return SQL.Expression("format(\(fragments.joined(separator: ", ")))", as: String.self)
     }
 }

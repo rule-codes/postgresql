@@ -21,7 +21,7 @@ import Time
     }
 
     @Test func `parsing functions bind the format`() throws {
-        let date: some QueryExpression<Time.Instant> = columns.reference.toDate(format: "YYYY-MM-DD")
+        let date: some SQL.QueryExpression<Time.Instant> = columns.reference.toDate(format: "YYYY-MM-DD")
         #expect(
             try PostgreSQL().render(date.queryFragment)
                 == ISO.`9075`.Rendering(
@@ -34,7 +34,7 @@ import Time
     }
 
     @Test func `to_timestamp converts epoch seconds`() throws {
-        let timestamp: some QueryExpression<Time.Instant> = columns.amount.toTimestamp()
+        let timestamp: some SQL.QueryExpression<Time.Instant> = columns.amount.toTimestamp()
         #expect(try PostgreSQL().render(timestamp.queryFragment).sql == #"to_timestamp("invoices"."amount")"#)
     }
 

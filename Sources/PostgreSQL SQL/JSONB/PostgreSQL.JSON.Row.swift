@@ -6,35 +6,35 @@ public import SQL
 public import Time
 
 extension PostgreSQL.JSON {
-    public struct Row: QueryDecoder {
+    public struct Row: SQL.QueryDecoder {
         var values: IndexingIterator<[Any?]>
 
-        public init<On: Table>(_ text: String, as table: On.Type) throws(QueryDecodingError) {
+        public init<On: SQL.Table>(_ text: String, as table: On.Type) throws(SQL.QueryDecodingError) {
             self.init(try PostgreSQL.JSON.object(text), as: table)
         }
 
-        init<On: Table>(_ object: [String: Any], as _: On.Type) {
+        init<On: SQL.Table>(_ object: [String: Any], as _: On.Type) {
             self.values = On.TableColumns.allColumns
                 .map { column in object[column.name].flatMap { $0 is NSNull ? nil : $0 } }
                 .makeIterator()
         }
 
-        mutating func next() throws(QueryDecodingError) -> Any? {
+        mutating func next() throws(SQL.QueryDecodingError) -> Any? {
             guard let value = values.next() else { throw .missingRequiredColumn }
             return value
         }
 
-        mutating func next<Value>(_ convert: (Any) -> Value?) throws(QueryDecodingError) -> Value? {
+        mutating func next<Value>(_ convert: (Any) -> Value?) throws(SQL.QueryDecodingError) -> Value? {
             guard let value = try next() else { return nil }
             guard let converted = convert(value) else { throw .typeMismatch(expected: "\(Value.self), found \(value)") }
             return converted
         }
 
-        public mutating func decode(_ columnType: [Byte].Type) throws(QueryDecodingError) -> [Byte]? {
+        public mutating func decode(_ columnType: [Byte].Type) throws(SQL.QueryDecodingError) -> [Byte]? {
             guard let text = try next({ $0 as? String }) else { return nil }
             let digits = Array(text.utf8.dropFirst(2))
             guard text.hasPrefix("\\x"), digits.count % 2 == 0 else { throw .dataCorrupted("\(text) as bytea") }
-            return try stride(from: 0, to: digits.count, by: 2).map { offset throws(QueryDecodingError) in
+            return try stride(from: 0, to: digits.count, by: 2).map { offset throws(SQL.QueryDecodingError) in
                 guard let value = UInt8(String(decoding: digits[offset..<offset + 2], as: UTF8.self), radix: 16) else {
                     throw .dataCorrupted("\(text) as bytea")
                 }
@@ -42,19 +42,19 @@ extension PostgreSQL.JSON {
             }
         }
 
-        public mutating func decode(_ columnType: Double.Type) throws(QueryDecodingError) -> Double? {
+        public mutating func decode(_ columnType: Double.Type) throws(SQL.QueryDecodingError) -> Double? {
             try next { ($0 as? NSNumber)?.doubleValue }
         }
 
-        public mutating func decode(_ columnType: Int64.Type) throws(QueryDecodingError) -> Int64? {
+        public mutating func decode(_ columnType: Int64.Type) throws(SQL.QueryDecodingError) -> Int64? {
             try next { ($0 as? NSNumber)?.int64Value }
         }
 
-        public mutating func decode(_ columnType: UInt64.Type) throws(QueryDecodingError) -> UInt64? {
+        public mutating func decode(_ columnType: UInt64.Type) throws(SQL.QueryDecodingError) -> UInt64? {
             try next { ($0 as? NSNumber)?.uint64Value }
         }
 
-        public mutating func decode(_ columnType: String.Type) throws(QueryDecodingError) -> String? {
+        public mutating func decode(_ columnType: String.Type) throws(SQL.QueryDecodingError) -> String? {
             try next { value in
                 (value as? String)
                     ?? (try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed]))
@@ -62,11 +62,11 @@ extension PostgreSQL.JSON {
             }
         }
 
-        public mutating func decode(_ columnType: Bool.Type) throws(QueryDecodingError) -> Bool? {
+        public mutating func decode(_ columnType: Bool.Type) throws(SQL.QueryDecodingError) -> Bool? {
             try next { $0 as? Bool }
         }
 
-        public mutating func decode(_ columnType: Time.Instant.Type) throws(QueryDecodingError) -> Time.Instant? {
+        public mutating func decode(_ columnType: Time.Instant.Type) throws(SQL.QueryDecodingError) -> Time.Instant? {
             guard let text = try next({ $0 as? String }) else { return nil }
             do {
                 return try PostgreSQL.JSON.instant(text)
@@ -75,7 +75,7 @@ extension PostgreSQL.JSON {
             }
         }
 
-        public mutating func decode(_ columnType: IETF.RFC.`4122`.UUID.Type) throws(QueryDecodingError) -> IETF.RFC.`4122`.UUID? {
+        public mutating func decode(_ columnType: IETF.RFC.`4122`.UUID.Type) throws(SQL.QueryDecodingError) -> IETF.RFC.`4122`.UUID? {
             guard let text = try next({ $0 as? String }) else { return nil }
             do {
                 return try IETF.RFC.`4122`.UUID(text)
@@ -87,7 +87,7 @@ extension PostgreSQL.JSON {
 }
 
 extension PostgreSQL.JSON {
-    static func object(_ text: String) throws(QueryDecodingError) -> [String: Any] {
+    static func object(_ text: String) throws(SQL.QueryDecodingError) -> [String: Any] {
         guard
             let data = text.data(using: .utf8),
             let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]

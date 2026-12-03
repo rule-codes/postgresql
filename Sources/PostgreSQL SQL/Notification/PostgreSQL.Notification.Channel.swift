@@ -46,19 +46,19 @@ extension PostgreSQL.Notification.Channel where Payload: Codable & SendableMetat
 }
 
 extension PostgreSQL.Notification.Channel {
-    public func notify(_ payload: Payload) -> SQLQueryExpression<()> {
-        SQLQueryExpression("SELECT pg_notify(\(bind: name), \(encoding(payload)))")
+    public func notify(_ payload: Payload) -> SQL.Expression<()> {
+        SQL.Expression("SELECT pg_notify(\(bind: name), \(encoding(payload)))")
     }
 
     public func decode(_ payload: String) throws(ISO.`9075`.Error) -> Payload {
         try decoding(payload)
     }
 
-    public func listen() -> SQLQueryExpression<()> {
-        SQLQueryExpression("LISTEN \(quote: name)")
+    public func listen() -> SQL.Expression<()> {
+        SQL.Expression("LISTEN \(quote: name)")
     }
 
-    public func unlisten() -> SQLQueryExpression<()> {
-        SQLQueryExpression("UNLISTEN \(quote: name)")
+    public func unlisten() -> SQL.Expression<()> {
+        SQL.Expression("UNLISTEN \(quote: name)")
     }
 }

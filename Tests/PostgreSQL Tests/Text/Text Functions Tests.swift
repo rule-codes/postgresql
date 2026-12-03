@@ -13,14 +13,14 @@ import Testing
     }
 
     @Test func `initcap keeps an optional column optional`() throws {
-        let expression: some QueryExpression<String?> = nickname.initcap()
+        let expression: some SQL.QueryExpression<String?> = nickname.initcap()
         #expect(try PostgreSQL().render(expression.queryFragment).sql == #"initcap("people"."nickname")"#)
     }
 
     @Test func `char_length and bit_length`() throws {
         #expect(try PostgreSQL().render(name.charLength().queryFragment).sql == #"char_length("people"."name")"#)
         #expect(try PostgreSQL().render(name.bitLength().queryFragment).sql == #"bit_length("people"."name")"#)
-        let optional: some QueryExpression<Int?> = nickname.charLength()
+        let optional: some SQL.QueryExpression<Int?> = nickname.charLength()
         #expect(try PostgreSQL().render(optional.queryFragment).sql == #"char_length("people"."nickname")"#)
     }
 

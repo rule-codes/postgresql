@@ -7,7 +7,7 @@ import Testing
 @Suite struct `Common table expressions` {
     @Test func `a materialized expression renders its keyword`() throws {
         let rendering = try PostgreSQL().render(
-            With {
+            SQL.With {
                 WindowFixtures.Score.where { $0.points > 10 }.select { CommonTableExpressionFixtures.HighScore.Columns(id: $0.id) }.materialized()
             } query: {
                 CommonTableExpressionFixtures.HighScore.all
@@ -20,7 +20,7 @@ import Testing
 
     @Test func `a not materialized expression renders its keyword`() throws {
         let rendering = try PostgreSQL().render(
-            With {
+            SQL.With {
                 WindowFixtures.Score.where { $0.points > 10 }.select { CommonTableExpressionFixtures.HighScore.Columns(id: $0.id) }.materialized(.notMaterialized)
             } query: {
                 CommonTableExpressionFixtures.HighScore.all
@@ -32,7 +32,7 @@ import Testing
 
     @Test func `a plain expression has no materialization keyword`() throws {
         let rendering = try PostgreSQL().render(
-            With {
+            SQL.With {
                 WindowFixtures.Score.where { $0.points > 10 }.select { CommonTableExpressionFixtures.HighScore.Columns(id: $0.id) }
             } query: {
                 CommonTableExpressionFixtures.HighScore.all
