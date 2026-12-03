@@ -5,22 +5,36 @@
     package import PostgresNIO
 
     extension PostgreSQL.Configuration {
-        /// The engine's configuration for this one. Reads the root certificate files, so it throws
+        /// The engine's configuration for this one: over the Unix-domain socket ``socket`` names, unencrypted, or
+        /// else over TCP. Reads the root certificate files, so it throws
         /// ``PostgreSQL/Error/Kind/tls`` for one that can't be read or holds no certificate.
         ///
         /// The pool runs no keep-alive query: the engine's has no time limit, so on a connection whose other end went
         /// silent it waits for ever, and the pool can then neither lend that connection nor close it (#37). A dead
         /// idle connection is closed by the idle timeout instead, or given up by the statement limit once lent.
         package func client() throws(PostgreSQL.Error) -> PostgresClient.Configuration {
-            try requireNamedHostForVerifiedTLS()
-            var configuration = PostgresClient.Configuration(
-                host: host,
-                port: port,
-                username: user,
-                password: password,
-                database: database,
-                tls: try tls.engine()
-            )
+            var configuration: PostgresClient.Configuration
+            if let socket {
+                configuration = PostgresClient.Configuration(
+                    unixSocketPath: socket,
+                    username: user,
+                    password: password,
+                    database: database
+                )
+            } else {
+                try requireNamedHostForVerifiedTLS()
+                configuration = PostgresClient.Configuration(
+                    host: host,
+                    port: port,
+                    username: user,
+                    password: password,
+                    database: database,
+                    tls: try tls.engine()
+                )
+                if tls.mode == .verified {
+                    configuration.options.tlsServerName = host
+                }
+            }
             configuration.options.minimumConnections = 0
             configuration.options.maximumConnections = poolSize
             configuration.options.connectTimeout = connectTimeout
@@ -32,9 +46,6 @@
             let limit = statementTimeout + .seconds(1)
             let milliseconds = limit.components.seconds * 1_000 + limit.components.attoseconds / 1_000_000_000_000_000
             configuration.options.additionalStartupParameters = [("statement_timeout", "\(milliseconds)")]
-            if tls.mode == .verified {
-                configuration.options.tlsServerName = host
-            }
             return configuration
         }
     }
@@ -43,6 +54,16 @@
         /// The engine's configuration for one connection outside the pool: the probe that finds out why the pool
         /// can't connect.
         package func connection() throws(PostgreSQL.Error) -> PostgresConnection.Configuration {
+            if let socket {
+                var connection = PostgresConnection.Configuration(
+                    unixSocketPath: socket,
+                    username: user,
+                    password: password,
+                    database: database
+                )
+                connection.options.connectTimeout = TimeAmount(connectTimeout)
+                return connection
+            }
             try requireNamedHostForVerifiedTLS()
             let tls: PostgresConnection.Configuration.TLS
             if let configuration = try self.tls.configuration() {

@@ -6,10 +6,11 @@ extension PostgreSQL {
     /// Made directly, from a `postgres://` URL with ``init(url:)``, or from the process environment with
     /// ``init(environment:)``.
     public struct Configuration: Sendable, Hashable {
-        /// The server's host name or address.
+        /// The server's host name or address, or, when it starts with `/`, the directory that holds the server's
+        /// Unix-domain socket, as libpq reads `host`: `/var/run/postgresql`, `/tmp`. See ``socket``.
         public var host: String
 
-        /// The server's port. 5432 by default.
+        /// The server's port. 5432 by default. A server names its Unix-domain socket after its port too.
         public var port: Int
 
         /// The role to connect as.
@@ -21,7 +22,8 @@ extension PostgreSQL {
         /// The database to connect to.
         public var database: String
 
-        /// Whether, and how strictly, the connection is encrypted. ``TLS/disabled`` by default.
+        /// Whether, and how strictly, the connection is encrypted. ``TLS/disabled`` by default. A connection over a
+        /// Unix-domain socket never leaves the machine and is not encrypted, whatever this says, as with libpq.
         public var tls: TLS
 
         /// The most connections the database holds open at once. Work beyond that many waits for one to come free.
@@ -63,5 +65,28 @@ extension PostgreSQL {
             self.acquireTimeout = acquireTimeout
             self.statementTimeout = statementTimeout
         }
+    }
+}
+
+extension PostgreSQL.Configuration {
+    /// The path of the server's Unix-domain socket, when ``host`` names a directory: the file `.s.PGSQL.` and the
+    /// ``port`` in that directory, where a PostgreSQL server puts it. `nil` for a host reached over TCP.
+    ///
+    /// A server on the same machine is usually reached this way, and it can then tell which account connects, so
+    /// its `peer` and `trust` rules for local connections ask for no password.
+    public var socket: String? {
+        guard host.hasPrefix("/") else { return nil }
+        return "\(host)\(host.hasSuffix("/") ? "" : "/").s.PGSQL.\(port)"
+    }
+
+    /// The directory a server puts its Unix-domain socket in when nothing says otherwise: `/var/run/postgresql` on
+    /// Linux, where the distributions' packages and the official container image put it, and PostgreSQL's own
+    /// default `/tmp` elsewhere.
+    public static var defaultSocketDirectory: String {
+        #if os(Linux) || os(Android)
+            "/var/run/postgresql"
+        #else
+            "/tmp"
+        #endif
     }
 }

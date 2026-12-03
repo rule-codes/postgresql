@@ -1,13 +1,26 @@
 public import PostgreSQL_SQL
+#if canImport(Foundation)
+    internal import Foundation
+#endif
 
 extension PostgreSQL.Configuration {
     /// The configuration a `postgres://` or `postgresql://` URL names, as managed hosts hand them out:
     /// `postgres://user:password@host:port/database?sslmode=verify-full&sslrootcert=/path/to/root.pem`.
     ///
-    /// The user, password and database are percent-decoded. The port defaults to 5432 and the database to the user.
+    /// The user, password, host and database are percent-decoded. The port defaults to 5432 and the database to the
+    /// user.
+    ///
+    /// A server on the same machine is named by the directory of its Unix-domain socket, as libpq reads it: a host
+    /// that starts with `/`, written percent-encoded (`postgres://%2Ftmp/database`) or as the `host` parameter
+    /// (`postgres:///database?host=/tmp`). A URL that names no host means the socket in
+    /// ``defaultSocketDirectory``. A socket URL that names no user means the account the process runs as, which is
+    /// who a server's `peer` rule lets in: `postgres:///database` is that server, that account and the database
+    /// named. See ``socket``.
+    ///
     /// `sslmode` is `disable`, `require` or `verify-full`; a URL that names none takes `defaultMode`. `sslrootcert`
-    /// names a PEM file of extra roots for `verify-full`, or `system` for the system's alone. Other query parameters
-    /// are ignored. The pool size and timeouts take their defaults.
+    /// names a PEM file of extra roots for `verify-full`, or `system` for the system's alone. `host` names the host
+    /// in place of the one before the path. Other query parameters are ignored. The pool size and timeouts take their
+    /// defaults.
     ///
     /// A managed host's address often names no mode while its server requires TLS: pass `defaultMode: .required`
     /// for such an address, and an address that names its own mode keeps it.
@@ -43,33 +56,30 @@ extension PostgreSQL.Configuration {
                 user = try Self.decoded(userInfo, .user)
             }
         }
-        guard !user.isEmpty else { throw .invalidURL(.user, "no user") }
 
-        var host: Substring
+        var named: Substring
         var port: Substring?
         if authority.hasPrefix("[") {
             guard let close = authority.firstIndex(of: "]") else { throw .invalidURL(.host, String(authority)) }
-            host = authority[authority.index(after: authority.startIndex)..<close]
+            named = authority[authority.index(after: authority.startIndex)..<close]
             let after = authority[authority.index(after: close)...]
             if !after.isEmpty {
                 guard after.hasPrefix(":") else { throw .invalidURL(.host, String(authority)) }
                 port = after.dropFirst()
             }
         } else if let colon = authority.lastIndex(of: ":") {
-            host = authority[..<colon]
+            named = authority[..<colon]
             port = authority[authority.index(after: colon)...]
         } else {
-            host = authority
+            named = authority
         }
-        guard !host.isEmpty else { throw .invalidURL(.host, "no host") }
+        var host = try Self.decoded(named, .host)
 
         var number = 5432
         if let port {
             guard let parsed = Int(port), (1...65535).contains(parsed) else { throw .invalidURL(.port, String(port)) }
             number = parsed
         }
-
-        let database = path.isEmpty ? user : try Self.decoded(path, .database)
 
         var tls = TLS(mode: defaultMode)
         var roots: [TLS.Certificate] = []
@@ -80,6 +90,8 @@ extension PostgreSQL.Configuration {
             switch name {
             case "sslmode":
                 tls.mode = try Self.mode(try Self.decoded(value, .sslmode))
+            case "host":
+                host = try Self.decoded(value, .host)
             case "sslrootcert":
                 let file = try Self.decoded(value, .sslrootcert)
                 guard !file.isEmpty else { throw .invalidURL(.sslrootcert, "no file") }
@@ -90,7 +102,24 @@ extension PostgreSQL.Configuration {
         }
         tls.rootCertificates = roots
 
-        self.init(host: String(host), port: number, user: user, password: password, database: database, tls: tls)
+        if host.isEmpty { host = Self.defaultSocketDirectory }
+        if user.isEmpty, host.hasPrefix("/"), let account = Self.account {
+            user = account
+        }
+        guard !user.isEmpty else { throw .invalidURL(.user, "no user") }
+        let database = path.isEmpty ? user : try Self.decoded(path, .database)
+
+        self.init(host: host, port: number, user: user, password: password, database: database, tls: tls)
+    }
+
+    /// The name of the account the process runs as, which a server's `peer` rule compares the role with.
+    static var account: String? {
+        #if canImport(Foundation)
+            let name = ProcessInfo.processInfo.userName
+            return name.isEmpty ? nil : name
+        #else
+            return nil
+        #endif
     }
 
     /// The TLS mode an `sslmode` value names.

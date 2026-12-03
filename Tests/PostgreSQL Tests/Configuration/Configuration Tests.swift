@@ -1,3 +1,4 @@
+import Foundation
 import PostgreSQL
 import PostgreSQL_Test_Support
 import Testing
@@ -174,11 +175,35 @@ import Testing
         #expect(try PostgreSQL.Configuration(url: "postgres://u@h/d?sslmode=verify-full&sslrootcert=system").tls == .verified)
     }
 
+    @Test func `reads a host that starts with a slash as the directory of a Unix-domain socket`() throws {
+        let encoded = try PostgreSQL.Configuration(url: "postgres://maker@%2Fvar%2Frun%2Fpostgresql:6543/directory")
+        #expect(encoded.host == "/var/run/postgresql")
+        #expect(encoded.socket == "/var/run/postgresql/.s.PGSQL.6543")
+        let parameter = try PostgreSQL.Configuration(url: "postgres://maker@ignored/directory?host=%2Ftmp")
+        #expect(parameter.host == "/tmp")
+        #expect(parameter.socket == "/tmp/.s.PGSQL.5432")
+    }
+
+    @Test func `reads a URL with no host as the default socket, as the account the process runs as`() throws {
+        let configuration = try PostgreSQL.Configuration(url: "postgres:///directory")
+        #expect(configuration.host == PostgreSQL.Configuration.defaultSocketDirectory)
+        #expect(configuration.socket == PostgreSQL.Configuration.defaultSocketDirectory + "/.s.PGSQL.5432")
+        #expect(configuration.user == ProcessInfo.processInfo.userName)
+        #expect(configuration.password == nil)
+        #expect(configuration.database == "directory")
+        #expect(try PostgreSQL.Configuration(url: "postgres://u@/d").host == PostgreSQL.Configuration.defaultSocketDirectory)
+        #expect(try PostgreSQL.Configuration(url: "postgres://").database == ProcessInfo.processInfo.userName)
+    }
+
+    @Test func `names no socket for a host reached over TCP`() {
+        #expect(PostgreSQL.Configuration(host: "localhost", user: "u", database: "d").socket == nil)
+        #expect(PostgreSQL.Configuration(host: "/tmp/", port: 5433, user: "u", database: "d").socket == "/tmp/.s.PGSQL.5433")
+    }
+
     @Test(arguments: [
         ("mysql://u@h/d", PostgreSQL.Configuration.Error.invalidURL(.scheme, "mysql")),
         ("u@h/d", .invalidURL(.scheme, "u@h/d")),
         ("postgres://h/d", .invalidURL(.user, "no user")),
-        ("postgres://u@/d", .invalidURL(.host, "no host")),
         ("postgres://u@h:0/d", .invalidURL(.port, "0")),
         ("postgres://u@h:65536/d", .invalidURL(.port, "65536")),
         ("postgres://u@h:port/d", .invalidURL(.port, "port")),
@@ -188,6 +213,7 @@ import Testing
         ("postgres://u@[::1/d", .invalidURL(.host, "[::1")),
         ("postgres://u@h/d?sslmode=prefer", .invalidURL(.sslmode, "prefer")),
         ("postgres://u@h/d?sslrootcert=", .invalidURL(.sslrootcert, "no file")),
+        ("postgres://u@%2/d", .invalidURL(.host, "%2")),
     ])
     func `names the part that is wrong`(url: String, error: PostgreSQL.Configuration.Error) {
         #expect(throws: error) { try PostgreSQL.Configuration(url: url) }
