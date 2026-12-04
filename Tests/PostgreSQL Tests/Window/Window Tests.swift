@@ -1,3 +1,5 @@
+import Cardinal
+import Difference
 import ISO_9075_Foundation
 import PostgreSQL
 import SQL

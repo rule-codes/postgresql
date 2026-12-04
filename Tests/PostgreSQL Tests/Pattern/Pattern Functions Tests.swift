@@ -1,3 +1,5 @@
+import Cardinal
+import Difference
 import ISO_9075_Foundation
 import PostgreSQL
 import SQL
@@ -29,26 +31,26 @@ import Testing
 
     @Test func `similar to and not similar to`() throws {
         #expect(
-            try PostgreSQL().render(title.similarTo("%(b|d)%").queryFragment)
+            try PostgreSQL().render(title.similar(to: "%(b|d)%").queryFragment)
                 == ISO.`9075`.Rendering(
                     sql: #"("documents"."title" SIMILAR TO $1)"#,
                     values: [.text("%(b|d)%")]
                 )
         )
-        #expect(try PostgreSQL().render(title.notSimilarTo("%(b|d)%").queryFragment).sql == #"("documents"."title" NOT SIMILAR TO $1)"#)
+        #expect(try PostgreSQL().render((!title.similar(to: "%(b|d)%")).queryFragment).sql == #"("documents"."title" NOT SIMILAR TO $1)"#)
     }
 
     @Test func `regex operators`() throws {
         #expect(
-            try PostgreSQL().render(title.regexMatch("^A").queryFragment)
+            try PostgreSQL().render(title.matches("^A").queryFragment)
                 == ISO.`9075`.Rendering(
                     sql: #"("documents"."title" ~ $1)"#,
                     values: [.text("^A")]
                 )
         )
-        #expect(try PostgreSQL().render(title.regexMatchCaseInsensitive("^a").queryFragment).sql == #"("documents"."title" ~* $1)"#)
-        #expect(try PostgreSQL().render(title.regexNotMatch("^A").queryFragment).sql == #"("documents"."title" !~ $1)"#)
-        #expect(try PostgreSQL().render(title.regexNotMatchCaseInsensitive("^a").queryFragment).sql == #"("documents"."title" !~* $1)"#)
+        #expect(try PostgreSQL().render(title.matches("^a", .insensitive).queryFragment).sql == #"("documents"."title" ~* $1)"#)
+        #expect(try PostgreSQL().render((!title.matches("^A")).queryFragment).sql == #"("documents"."title" !~ $1)"#)
+        #expect(try PostgreSQL().render((!title.matches("^a", .insensitive)).queryFragment).sql == #"("documents"."title" !~* $1)"#)
     }
 
     @Test func `regexp_like with flags`() throws {

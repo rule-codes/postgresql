@@ -6,24 +6,24 @@ extension PostgreSQL {
 }
 
 extension PostgreSQL.Comparison {
-    public static func greatest<Value, each Other: SQL.QueryExpression>(
+    public static func greatest<Value>(
         _ first: some SQL.QueryExpression<Value>,
         _ second: some SQL.QueryExpression<Value>,
-        _ others: repeat each Other
-    ) -> some SQL.QueryExpression<Value> where repeat (each Other).QueryValue == Value {
+        _ others: any SQL.QueryExpression<Value>...
+    ) -> some SQL.QueryExpression<Value> {
         SQL.Expression(
-            "greatest(\(([first.queryFragment, second.queryFragment] + arguments(repeat each others)).joined(separator: ", ")))",
+            "greatest(\(([first.queryFragment, second.queryFragment] + others.map(\.queryFragment)).joined(separator: ", ")))",
             as: Value.self
         )
     }
 
-    public static func least<Value, each Other: SQL.QueryExpression>(
+    public static func least<Value>(
         _ first: some SQL.QueryExpression<Value>,
         _ second: some SQL.QueryExpression<Value>,
-        _ others: repeat each Other
-    ) -> some SQL.QueryExpression<Value> where repeat (each Other).QueryValue == Value {
+        _ others: any SQL.QueryExpression<Value>...
+    ) -> some SQL.QueryExpression<Value> {
         SQL.Expression(
-            "least(\(([first.queryFragment, second.queryFragment] + arguments(repeat each others)).joined(separator: ", ")))",
+            "least(\(([first.queryFragment, second.queryFragment] + others.map(\.queryFragment)).joined(separator: ", ")))",
             as: Value.self
         )
     }

@@ -26,7 +26,5 @@ extension PostgreSQL.TextSearch.Vector: SQL.QueryDecodable {
 }
 
 extension PostgreSQL.TextSearch.Vector: PostgreSQL.DataType {
-    public static var typeName: String { "TSVECTOR" }
-
-    public static var valueKind: ISO.`9075`.Value.Kind { .text }
+    public static var declaration: PostgreSQL.Declaration { .init("TSVECTOR", .text) }
 }

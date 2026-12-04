@@ -19,7 +19,7 @@ import Testing
     @Test func `gin index with the path operator class and a custom name`() throws {
         #expect(
             try PostgreSQL().render(
-                JSONBFixtures.User.createGINIndex(name: "custom_idx", on: \.metadata, operatorClass: .jsonbPathOps)
+                JSONBFixtures.User.createGINIndex(name: "custom_idx", on: \.metadata, operators: .path)
                     .queryFragment
             ).sql == #"CREATE INDEX "custom_idx" ON "users" USING GIN ("metadata" jsonb_path_ops)"#
         )
@@ -42,7 +42,7 @@ import Testing
         )
         #expect(
             try PostgreSQL().render(
-                JSONBFixtures.User.createGINIndex(on: \.settings, path: ["user", "city"], operatorClass: .jsonbPathOps)
+                JSONBFixtures.User.createGINIndex(on: \.settings, path: ["user", "city"], operators: .path)
                     .queryFragment
             ).sql
                 == #"CREATE INDEX "idx_users_settings_user_city_gin" ON "users" USING GIN (("settings" #> '{"user","city"}'::text[]) jsonb_path_ops)"#

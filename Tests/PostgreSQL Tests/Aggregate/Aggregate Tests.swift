@@ -1,3 +1,5 @@
+import Cardinal
+import Difference
 import ISO_9075_Foundation
 import PostgreSQL
 import SQL
@@ -12,7 +14,7 @@ import Testing
 
     @Test func `distinct and order render inside the call`() throws {
         let name = AggregateFixtures.Customer.columns.name
-        let rendering = try PostgreSQL().render(name.arrayAgg(distinct: true, order: name.desc()).queryFragment)
+        let rendering = try PostgreSQL().render(name.arrayAgg(.distinct, order: name.desc()).queryFragment)
         #expect(rendering.sql == #"array_agg(DISTINCT "customers"."name" ORDER BY "customers"."name" DESC)"#)
     }
 
@@ -58,7 +60,7 @@ import Testing
 
     @Test func `distinct and order render inside the call`() throws {
         let name = AggregateFixtures.Customer.columns.name
-        let rendering = try PostgreSQL().render(name.stringAgg(";", distinct: true, order: name.asc()).queryFragment)
+        let rendering = try PostgreSQL().render(name.stringAgg(";", .distinct, order: name.asc()).queryFragment)
         #expect(rendering.sql == #"string_agg(DISTINCT "customers"."name", $1 ORDER BY "customers"."name" ASC)"#)
     }
 

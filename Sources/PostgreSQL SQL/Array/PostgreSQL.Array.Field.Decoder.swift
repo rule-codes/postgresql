@@ -1,5 +1,5 @@
 internal import Byte
-public import ISO_9075_Foundation
+internal import ISO_9075_Foundation
 internal import RFC_4122
 public import SQL
 internal import Time

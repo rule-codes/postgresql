@@ -1,3 +1,5 @@
+import Cardinal
+import Difference
 import Byte
 import ISO_9075_Foundation
 import PostgreSQL
@@ -13,7 +15,7 @@ import Testing
     }
 
     @Test func `set binds path elements rather than spelling them`() {
-        let fragment = JSONBFixtures.User.columns.settings.setting(JSONBFixtures.reservedPath, to: "dark", createIfMissing: false)
+        let fragment = JSONBFixtures.User.columns.settings.setting(JSONBFixtures.reservedPath, to: "dark", ifMissing: .skip)
             .queryFragment
         #expect(
             fragment.debugDescription
@@ -22,7 +24,7 @@ import Testing
     }
 
     @Test func `insert binds path, document and position`() throws {
-        let fragment = JSONBFixtures.User.columns.settings.inserting("dark", at: JSONBFixtures.reservedPath, after: true)
+        let fragment = JSONBFixtures.User.columns.settings.inserting("dark", at: JSONBFixtures.reservedPath, placement: .after)
             .queryFragment
         #expect(try PostgreSQL().render(fragment).sql == #"jsonb_insert("users"."settings", $1::text[], $2::jsonb, $3)"#)
         #expect(
@@ -37,11 +39,11 @@ import Testing
                 == #"jsonb_strip_nulls("users"."settings")"#
         )
         #expect(
-            try PostgreSQL().render(JSONBFixtures.User.columns.settings.prettyFormatted().queryFragment).sql
+            try PostgreSQL().render(JSONBFixtures.User.columns.settings.pretty().queryFragment).sql
                 == #"jsonb_pretty("users"."settings")"#
         )
         #expect(
-            try PostgreSQL().render(JSONBFixtures.User.columns.metadata.typeString().queryFragment).sql
+            try PostgreSQL().render(JSONBFixtures.User.columns.metadata.type().queryFragment).sql
                 == #"jsonb_typeof("users"."metadata")"#
         )
         #expect(

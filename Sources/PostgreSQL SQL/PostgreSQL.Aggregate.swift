@@ -12,7 +12,7 @@ extension PostgreSQL {
 
         init(
             _ name: String,
-            _ quantifier: PostgreSQL.Quantifier = .all,
+            _ quantifier: PostgreSQL.Quantifier,
             _ arguments: [ISO.`9075`.Fragment],
             order: ISO.`9075`.Fragment? = nil,
             within group: ISO.`9075`.Fragment? = nil,
@@ -25,6 +25,18 @@ extension PostgreSQL {
             self.group = group
             self.filter = filter
         }
+    }
+}
+
+extension PostgreSQL.Aggregate {
+    init(
+        _ name: String,
+        _ arguments: [ISO.`9075`.Fragment],
+        order: ISO.`9075`.Fragment? = nil,
+        within group: ISO.`9075`.Fragment? = nil,
+        filter: ISO.`9075`.Fragment? = nil
+    ) {
+        self.init(name, .all, arguments, order: order, within: group, filter: filter)
     }
 }
 

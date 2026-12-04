@@ -78,17 +78,17 @@ enum CoreFixtures {
 
 @Suite struct `Data types` {
     @Test func `name the PostgreSQL types`() {
-        #expect(Int.typeName == "BIGINT")
-        #expect(Int32.typeName == "INTEGER")
-        #expect(Int16.typeName == "SMALLINT")
-        #expect(Double.typeName == "DOUBLE PRECISION")
-        #expect(Float.typeName == "REAL")
-        #expect(Bool.typeName == "BOOLEAN")
-        #expect(String.typeName == "TEXT")
-        #expect([Byte].typeName == "BYTEA")
-        #expect(Time.Instant.typeName == "TIMESTAMPTZ")
-        #expect(IETF.RFC.`4122`.UUID.typeName == "UUID")
-        #expect(Optional<Int>.typeName == "BIGINT")
+        #expect(Int.declaration.name == "BIGINT")
+        #expect(Int32.declaration.name == "INTEGER")
+        #expect(Int16.declaration.name == "SMALLINT")
+        #expect(Double.declaration.name == "DOUBLE PRECISION")
+        #expect(Float.declaration.name == "REAL")
+        #expect(Bool.declaration.name == "BOOLEAN")
+        #expect(String.declaration.name == "TEXT")
+        #expect([Byte].declaration.name == "BYTEA")
+        #expect(Time.Instant.declaration.name == "TIMESTAMPTZ")
+        #expect(IETF.RFC.`4122`.UUID.declaration.name == "UUID")
+        #expect(Optional<Int>.declaration.name == "BIGINT")
     }
 
     @Test func `cast renders CAST AS the type name`() throws {

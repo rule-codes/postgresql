@@ -1,3 +1,5 @@
+import Cardinal
+import Difference
 import ISO_9075_Foundation
 import PostgreSQL
 import SQL
@@ -117,7 +119,7 @@ import Testing
     }
 
     @Test func `chr inlines the code`() throws {
-        #expect(try PostgreSQL().render(PostgreSQL.Text.chr(65).queryFragment) == ISO.`9075`.Rendering(sql: "chr(65)", values: []))
+        #expect(try PostgreSQL().render(PostgreSQL.Text.chr("A").queryFragment) == ISO.`9075`.Rendering(sql: "chr(65)", values: []))
     }
 
     @Test func `concat_ws binds the separator and lists the values`() throws {

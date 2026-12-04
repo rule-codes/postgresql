@@ -40,7 +40,7 @@ import Time
 
     @Test func `age with and without a reference`() throws {
         #expect(try PostgreSQL().render(columns.issuedAt.age().queryFragment).sql == #"age("invoices"."issuedAt")"#)
-        #expect(try PostgreSQL().render(columns.issuedAt.age(from: PostgreSQL.DateTime.now()).queryFragment).sql == #"age("invoices"."issuedAt", now())"#)
+        #expect(try PostgreSQL().render(columns.issuedAt.age(from: PostgreSQL.Timestamp.now()).queryFragment).sql == #"age("invoices"."issuedAt", now())"#)
     }
 
     @Test func `justify functions`() throws {

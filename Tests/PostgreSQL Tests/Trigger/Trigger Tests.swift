@@ -26,7 +26,7 @@ import Testing
     }
 
     @Test func `a schema qualifies the function`() throws {
-        let rendering = try PostgreSQL().render(PostgreSQL.Function("touch", schema: "audit").drop(ifExists: true, cascade: true).query)
+        let rendering = try PostgreSQL().render(PostgreSQL.Function("touch", schema: "audit").drop(.optional, .cascade).query)
         #expect(rendering.sql == #"DROP FUNCTION IF EXISTS "audit"."touch"() CASCADE"#)
     }
 }
@@ -51,13 +51,13 @@ import Testing
             executing: touch
         )
         #expect(
-            try PostgreSQL().render(trigger.create(orReplace: true).query).sql
+            try PostgreSQL().render(trigger.create(.replace).query).sql
                 == #"CREATE OR REPLACE TRIGGER "orders_status" AFTER UPDATE OF "status", "total" OR DELETE ON "orders" FOR EACH STATEMENT EXECUTE FUNCTION "touch"()"#
         )
     }
 
     @Test func `a trigger drops from its table`() throws {
         let trigger = PostgreSQL.Trigger<TriggerFixtures.Order>("orders_touch", .after, [.truncate], level: .statement, executing: touch)
-        #expect(try PostgreSQL().render(trigger.drop(ifExists: true).query).sql == #"DROP TRIGGER IF EXISTS "orders_touch" ON "orders""#)
+        #expect(try PostgreSQL().render(trigger.drop(.optional).query).sql == #"DROP TRIGGER IF EXISTS "orders_touch" ON "orders""#)
     }
 }

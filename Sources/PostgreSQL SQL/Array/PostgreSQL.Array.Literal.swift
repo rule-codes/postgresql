@@ -1,4 +1,4 @@
-public import SQL
+internal import SQL
 
 extension PostgreSQL.Array {
     struct Literal {

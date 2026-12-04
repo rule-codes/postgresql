@@ -29,7 +29,7 @@
             let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<Account>>(changes: "account_changes")
             let database = database
             try await database.write { connection throws(ISO.`9075`.Error) in
-                for statement in channel.setUp(on: Account.self, includingOld: true) {
+                for statement in channel.install(on: Account.self, rows: .both) {
                     try statement.execute(connection)
                 }
             }
@@ -58,7 +58,7 @@
                 ]
             )
             try await database.write { connection throws(ISO.`9075`.Error) in
-                for statement in channel.tearDown(on: Account.self) {
+                for statement in channel.uninstall(on: Account.self) {
                     try statement.execute(connection)
                 }
             }

@@ -1,3 +1,5 @@
+import Cardinal
+import Difference
 import Byte
 import ISO_9075_Foundation
 import PostgreSQL
@@ -15,14 +17,14 @@ import Testing
 
     @Test func `field as text binds the key`() throws {
         #expect(
-            try PostgreSQL().render(JSONBFixtures.User.columns.settings.fieldAsText("theme").queryFragment)
+            try PostgreSQL().render(JSONBFixtures.User.columns.settings.field("theme", as: String.self).queryFragment)
                 == ISO.`9075`.Rendering(sql: #"("users"."settings" ->> $1)"#, values: [.text("theme")])
         )
     }
 
     @Test func `fields chain`() throws {
         #expect(
-            try PostgreSQL().render(JSONBFixtures.User.columns.settings.field("preferences").field("ui").fieldAsText("theme").queryFragment)
+            try PostgreSQL().render(JSONBFixtures.User.columns.settings.field("preferences").field("ui").field("theme", as: String.self).queryFragment)
                 == ISO.`9075`.Rendering(
                     sql: #"((("users"."settings" -> $1) -> $2) ->> $3)"#,
                     values: [.text("preferences"), .text("ui"), .text("theme")]
@@ -36,7 +38,7 @@ import Testing
                 == ISO.`9075`.Rendering(sql: #"("users"."settings" -> $1::integer)"#, values: [.int(0)])
         )
         #expect(
-            try PostgreSQL().render(JSONBFixtures.User.columns.settings.elementAsText(at: 1).queryFragment)
+            try PostgreSQL().render(JSONBFixtures.User.columns.settings.element(at: 1, as: String.self).queryFragment)
                 == ISO.`9075`.Rendering(sql: #"("users"."settings" ->> $1::integer)"#, values: [.int(1)])
         )
     }
@@ -50,7 +52,7 @@ import Testing
                 )
         )
         #expect(
-            try PostgreSQL().render(JSONBFixtures.User.columns.settings.valueAsText(at: ["contact", "email"]).queryFragment)
+            try PostgreSQL().render(JSONBFixtures.User.columns.settings.value(at: ["contact", "email"], as: String.self).queryFragment)
                 == ISO.`9075`.Rendering(
                     sql: #"("users"."settings" #>> $1::text[])"#,
                     values: [.array([.text("contact"), .text("email")], of: .text)]
@@ -64,7 +66,7 @@ import Testing
                 == #"("users"."settings" #> ARRAY['a,b', 'o''brien', '}']::text[])"#
         )
         #expect(
-            JSONBFixtures.User.columns.settings.valueAsText(at: JSONBFixtures.reservedPath).queryFragment.debugDescription
+            JSONBFixtures.User.columns.settings.value(at: JSONBFixtures.reservedPath, as: String.self).queryFragment.debugDescription
                 == #"("users"."settings" #>> ARRAY['a,b', 'o''brien', '}']::text[])"#
         )
     }
@@ -157,17 +159,17 @@ import Testing
 
     @Test func `jsonpath operators cast the bound path`() throws {
         #expect(
-            try PostgreSQL().render(JSONBFixtures.User.columns.settings.jsonPathExists("$.theme").queryFragment)
+            try PostgreSQL().render(JSONBFixtures.User.columns.settings.exists(path: "$.theme").queryFragment)
                 == ISO.`9075`.Rendering(sql: #"("users"."settings" @? $1::jsonpath)"#, values: [.text("$.theme")])
         )
         #expect(
-            try PostgreSQL().render(JSONBFixtures.User.columns.settings.jsonPathMatch(#"$.age > 18"#).queryFragment)
+            try PostgreSQL().render(JSONBFixtures.User.columns.settings.matches(path: #"$.age > 18"#).queryFragment)
                 == ISO.`9075`.Rendering(sql: #"("users"."settings" @@ $1::jsonpath)"#, values: [.text("$.age > 18")])
         )
     }
 
     @Test func `operators combine with SQL predicates`() throws {
-        let predicate = JSONBFixtures.User.columns.settings.hasKey("theme") && JSONBFixtures.User.columns.metadata.fieldAsText("status").eq("active")
+        let predicate = JSONBFixtures.User.columns.settings.hasKey("theme") && JSONBFixtures.User.columns.metadata.field("status", as: String.self).eq("active")
         #expect(
             try PostgreSQL().render(predicate.queryFragment)
                 == ISO.`9075`.Rendering(

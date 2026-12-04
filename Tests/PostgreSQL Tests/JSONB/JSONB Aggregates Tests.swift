@@ -20,7 +20,7 @@ import Testing
     @Test func `jsonb aggregate with distinct and filter`() throws {
         #expect(
             try PostgreSQL().render(
-                JSONBFixtures.Order.columns.id.jsonbAgg(distinct: true, filter: JSONBFixtures.Order.columns.isPaid)
+                JSONBFixtures.Order.columns.id.jsonbAgg(.distinct, filter: JSONBFixtures.Order.columns.isPaid)
                     .queryFragment
             ).sql == #"jsonb_agg(DISTINCT "orders"."id") FILTER (WHERE "orders"."isPaid")"#
         )

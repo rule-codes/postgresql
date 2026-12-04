@@ -1,3 +1,5 @@
+import Cardinal
+import Difference
 import ISO_9075_Foundation
 import PostgreSQL
 import SQL
@@ -136,9 +138,9 @@ import Testing
     }
 
     @Test func `degree-based trigonometry renders its names`() throws {
-        #expect(try PostgreSQL().render(measurement.angle.sinDegrees().queryFragment).sql == #"sind("measurements"."angle")"#)
+        #expect(try PostgreSQL().render(measurement.angle.sin(.degrees).queryFragment).sql == #"sind("measurements"."angle")"#)
         #expect(
-            try PostgreSQL().render(measurement.angle.atan2Degrees(measurement.value).queryFragment).sql
+            try PostgreSQL().render(measurement.angle.atan2(measurement.value, .degrees).queryFragment).sql
                 == #"atan2d("measurements"."angle", "measurements"."value")"#
         )
     }

@@ -1,3 +1,5 @@
+import Cardinal
+import Difference
 import ISO_9075_Foundation
 import PostgreSQL
 import SQL
@@ -85,20 +87,20 @@ import Testing
     @Test func `sizes inline their dimension`() throws {
         #expect(try PostgreSQL().render(article.tags.cardinality().queryFragment).sql == #"cardinality("articles"."tags")"#)
         #expect(try PostgreSQL().render(article.tags.length().queryFragment).sql == #"array_length("articles"."tags", 1)"#)
-        #expect(try PostgreSQL().render(article.aliases.upperBound().queryFragment).sql == #"array_upper("articles"."aliases", 1)"#)
-        #expect(try PostgreSQL().render(article.tags.dimensionCount().queryFragment).sql == #"array_ndims("articles"."tags")"#)
+        #expect(try PostgreSQL().render(article.aliases.upper().queryFragment).sql == #"array_upper("articles"."aliases", 1)"#)
+        #expect(try PostgreSQL().render(article.tags.rank().queryFragment).sql == #"array_ndims("articles"."tags")"#)
     }
 
     @Test func `text conversion binds its separator and null text`() throws {
         #expect(
-            try PostgreSQL().render(article.tags.arrayToString(separator: ", ").queryFragment)
+            try PostgreSQL().render(article.tags.joined(separator: ", ").queryFragment)
                 == ISO.`9075`.Rendering(
                     sql: #"array_to_string("articles"."tags", $1)"#,
                     values: [.text(", ")]
                 )
         )
         #expect(
-            try PostgreSQL().render(article.title.stringToArray(separator: " ", null: "-").queryFragment)
+            try PostgreSQL().render(article.title.split(separator: " ", null: "-").queryFragment)
                 == ISO.`9075`.Rendering(
                     sql: #"string_to_array("articles"."title", $1, $2)"#,
                     values: [.text(" "), .text("-")]

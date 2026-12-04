@@ -26,7 +26,5 @@ extension PostgreSQL.TextSearch.Query: SQL.QueryDecodable {
 }
 
 extension PostgreSQL.TextSearch.Query: PostgreSQL.DataType {
-    public static var typeName: String { "TSQUERY" }
-
-    public static var valueKind: ISO.`9075`.Value.Kind { .text }
+    public static var declaration: PostgreSQL.Declaration { .init("TSQUERY", .text) }
 }

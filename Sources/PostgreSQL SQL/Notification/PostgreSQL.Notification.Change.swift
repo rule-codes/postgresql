@@ -1,6 +1,6 @@
 internal import ISO_9075_Foundation
 internal import RFC_8259
-public import SQL
+internal import SQL
 
 extension PostgreSQL.Notification {
     public struct Change<Row> {

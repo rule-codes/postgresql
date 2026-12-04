@@ -1,4 +1,4 @@
-public import ISO_9075_Foundation
+internal import ISO_9075_Foundation
 
 extension [ISO.`9075`.Fragment?] {
     /// The positional arguments up to the last one given, each missing one replaced by its default.

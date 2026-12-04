@@ -1,4 +1,4 @@
-internal import Cardinal
+public import Cardinal
 internal import ISO_9075_Foundation
 
 extension PostgreSQL.Window {

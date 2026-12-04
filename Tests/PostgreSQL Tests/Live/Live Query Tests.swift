@@ -82,7 +82,7 @@
                 try Sample.insert { draft }.execute(connection)
                 let sample = Sample.where { $0.name.eq("json") }
                 return (
-                    try sample.select { $0.settings.fieldAsText("volume") }.fetch.one(connection),
+                    try sample.select { $0.settings.field("volume", as: String.self) }.fetch.one(connection),
                     try sample.select { $0.settings.hasKey("volume") }.fetch.one(connection),
                     try sample.select { $0.settings.contains(["volume": 7]) }.fetch.one(connection),
                     try sample.select { $0.settings.concat(["bass": 2]).removing("volume") }.fetch.one(connection)

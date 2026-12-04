@@ -1,3 +1,5 @@
+import Cardinal
+import Difference
 import ISO_9075_Foundation
 import PostgreSQL
 import SQL
@@ -37,7 +39,7 @@ import Time
                 == #"generate_subscripts("posts"."tags", 1)"#
         )
         #expect(
-            try PostgreSQL().render(PostgreSQL.Series.subscripts(of: tags, dimension: 1, reversed: true).queryFragment).sql
+            try PostgreSQL().render(PostgreSQL.Series.subscripts(of: tags, dimension: 1, .descending).queryFragment).sql
                 == #"generate_subscripts("posts"."tags", 1, TRUE)"#
         )
     }

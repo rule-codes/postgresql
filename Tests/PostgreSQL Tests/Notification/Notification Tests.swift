@@ -35,7 +35,7 @@ import Time
         let channel = PostgreSQL.Notification.Channel("Order Events")
         #expect(try PostgreSQL().render(channel.listen().query).sql == #"LISTEN "Order Events""#)
         #expect(try PostgreSQL().render(channel.unlisten().query).sql == #"UNLISTEN "Order Events""#)
-        #expect(try PostgreSQL().render(PostgreSQL.Notification.unlistenAll().query).sql == "UNLISTEN *")
+        #expect(try PostgreSQL().render(PostgreSQL.Notification.unlisten().query).sql == "UNLISTEN *")
     }
 }
 
@@ -43,7 +43,7 @@ import Time
     let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<TriggerFixtures.Order>>(json: "order_changes")
 
     @Test func `setting up creates the function and replaces the trigger`() throws {
-        let statements = try channel.setUp(on: TriggerFixtures.Order.self).map { try PostgreSQL().render($0.query).sql }
+        let statements = try channel.install(on: TriggerFixtures.Order.self).map { try PostgreSQL().render($0.query).sql }
         #expect(statements.count == 3)
         #expect(statements[0].hasPrefix(#"CREATE OR REPLACE FUNCTION "orders_order_changes_notify"() RETURNS trigger"#))
         #expect(statements[0].contains("PERFORM pg_notify('order_changes', json_build_object('operation', TG_OP, 'new', CASE WHEN TG_OP <> 'DELETE' THEN row_to_json(NEW) END)::text);"))
@@ -55,13 +55,13 @@ import Time
     }
 
     @Test func `old rows are included on request`() throws {
-        let statements = try channel.setUp(on: TriggerFixtures.Order.self, [.update], includingOld: true).map { try PostgreSQL().render($0.query).sql }
+        let statements = try channel.install(on: TriggerFixtures.Order.self, [.update], rows: .both).map { try PostgreSQL().render($0.query).sql }
         #expect(statements[0].contains("'old', CASE WHEN TG_OP <> 'INSERT' THEN row_to_json(OLD) END"))
         #expect(statements[2].contains("AFTER UPDATE ON"))
     }
 
     @Test func `tearing down drops the trigger before the function`() throws {
-        let statements = try channel.tearDown(on: TriggerFixtures.Order.self).map { try PostgreSQL().render($0.query).sql }
+        let statements = try channel.uninstall(on: TriggerFixtures.Order.self).map { try PostgreSQL().render($0.query).sql }
         #expect(
             statements == [
                 #"DROP TRIGGER IF EXISTS "orders_order_changes_trigger" ON "orders""#,

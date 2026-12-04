@@ -126,6 +126,8 @@ let package = Package(
                 .product(name: "NIOPosix", package: "swift-nio", condition: postgresNIO),
                 .product(name: "Logging", package: "swift-log", condition: postgresNIO),
                 .product(name: "Tagged", package: "tagged"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Difference", package: "difference"),
             ]
         ),
     ],

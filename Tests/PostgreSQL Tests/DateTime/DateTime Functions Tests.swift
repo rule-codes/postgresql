@@ -17,9 +17,9 @@ import Time
             (.minute, "MINUTE"),
             (.dow, "DOW"),
             (.doy, "DOY"),
-        ] as [(PostgreSQL.DateTime.Field<Int>, String)]
+        ] as [(PostgreSQL.Timestamp.Field<Int>, String)]
     )
-    func `extract renders integer fields`(field: PostgreSQL.DateTime.Field<Int>, name: String) throws {
+    func `extract renders integer fields`(field: PostgreSQL.Timestamp.Field<Int>, name: String) throws {
         #expect(
             try PostgreSQL().render(timestamp.extract(field).queryFragment)
                 == ISO.`9075`.Rendering(
@@ -46,10 +46,10 @@ import Time
         )
     }
 
-    @Test(arguments: PostgreSQL.DateTime.Precision.allCases)
-    func `date_trunc inlines the precision`(precision: PostgreSQL.DateTime.Precision) throws {
+    @Test(arguments: PostgreSQL.Timestamp.Precision.allCases)
+    func `date_trunc inlines the precision`(precision: PostgreSQL.Timestamp.Precision) throws {
         #expect(
-            try PostgreSQL().render(timestamp.dateTrunc(precision).queryFragment)
+            try PostgreSQL().render(timestamp.truncated(to: precision).queryFragment)
                 == ISO.`9075`.Rendering(
                     sql: #"DATE_TRUNC('\#(precision.rawValue)', "events"."timestamp")"#,
                     values: []
@@ -58,8 +58,8 @@ import Time
     }
 
     @Test func `now renders the function call`() throws {
-        #expect(try PostgreSQL().render(PostgreSQL.DateTime.now().queryFragment).sql == "now()")
-        #expect(try PostgreSQL().render(PostgreSQL.DateTime.now().dateTrunc(.hour).queryFragment).sql == "DATE_TRUNC('hour', now())")
+        #expect(try PostgreSQL().render(PostgreSQL.Timestamp.now().queryFragment).sql == "now()")
+        #expect(try PostgreSQL().render(PostgreSQL.Timestamp.now().truncated(to: .hour).queryFragment).sql == "DATE_TRUNC('hour', now())")
     }
 
     @Test func `extract filters a select`() throws {
