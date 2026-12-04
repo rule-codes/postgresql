@@ -137,6 +137,7 @@ extension PostgreSQL.Error {
         case .decoding(let reason): self.init(kind: .value, message: reason)
         case .connection(let reason): self.init(kind: .connect, message: reason)
         case .execution(let reason), .transaction(let reason): self.init(kind: .server, message: reason)
+
         case .diagnostic(let diagnostic):
             self.init(kind: .server, code: Code(rawValue: diagnostic.state.rawValue), message: diagnostic.message)
         }

@@ -26,8 +26,6 @@
             ) {
                 let attempts = Attempts()
                 let logger = Logger(label: "PostgreSQL", factory: { _ in Listener(attempts: attempts) })
-                // Sockets on every platform. The engine's default on Apple platforms is Network.framework, which
-                // waits for a path to a port that refuses instead of failing: a lease then learns no reason in time.
                 let client = PostgresClient(
                     configuration: client,
                     eventLoopGroup: MultiThreadedEventLoopGroup.singleton,

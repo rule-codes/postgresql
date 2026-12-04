@@ -40,9 +40,6 @@
             configuration.options.connectTimeout = connectTimeout
             configuration.options.connectionIdleTimeout = .seconds(60)
             configuration.options.keepAliveBehavior = nil
-            // The server gives a statement up a second after this side did. A connection that is closed does not end
-            // the statement it was running: without a limit of the server's own, that statement runs on and holds one
-            // of the server's connections until it ends.
             let limit = statementTimeout + .seconds(1)
             let milliseconds = limit.components.seconds * 1_000 + limit.components.attoseconds / 1_000_000_000_000_000
             configuration.options.additionalStartupParameters = [("statement_timeout", "\(milliseconds)")]
@@ -123,11 +120,13 @@
             switch mode {
             case .disabled:
                 return nil
+
             case .required:
                 var configuration = TLSConfiguration.makeClientConfiguration()
                 configuration.certificateVerification = .none
                 configuration.shutdownTimeout = .seconds(1)
                 return configuration
+
             case .verified:
                 var configuration = TLSConfiguration.makeClientConfiguration()
                 configuration.certificateVerification = .fullVerification

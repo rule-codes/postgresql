@@ -57,11 +57,9 @@
                         await database.close()
                         throw error
                     }
-                    // A template with a connection open cannot be copied.
                     await database.close()
                     try await PostgreSQL.TestDatabase.$server.withValue(configuration) {
                         try await PostgreSQL.TestDatabase.$template.withValue(name) {
-                            // A test marked directly, with no suite around it, gets its copy here.
                             if test.isSuite {
                                 try await function()
                             } else {

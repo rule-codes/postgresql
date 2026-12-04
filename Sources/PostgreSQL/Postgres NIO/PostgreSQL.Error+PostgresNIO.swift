@@ -46,8 +46,10 @@
         private static func kind(connecting underlying: (any Swift.Error)?) -> Kind {
             switch underlying {
             case is NIOSSLError, is BoringSSLError, is NIOSSLExtraError: .tls
+
             case let error as ChannelError:
                 if case .connectTimeout = error { .timeout } else { .connect }
+
             case let error as PSQLError: PostgreSQL.Error(error).kind
             default: .connect
             }
@@ -60,8 +62,10 @@
             case let error as PSQLError: PostgreSQL.Error(error, statement: statement)
             case let error as ISO.`9075`.Error: PostgreSQL.Error(error)
             case is CancellationError: PostgreSQL.Error(kind: .cancelled, message: "the task was cancelled", statement: statement)
+
             case is NIOSSLError, is BoringSSLError, is NIOSSLExtraError:
                 PostgreSQL.Error(kind: .tls, message: "\(error)", statement: statement)
+
             default: PostgreSQL.Error(kind: .connect, message: "\(error)", statement: statement)
             }
         }

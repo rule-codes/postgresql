@@ -47,13 +47,11 @@
         }
     }
 
-    // MARK: - A body that throws anything, or ``PostgreSQL/Error``
-
     extension PostgreSQL.Database {
         /// Runs `body` in a read-only transaction. What `body` throws comes out unchanged, but for the connection's
         /// own errors, which come out as the ``PostgreSQL/Error`` they were, as a failure of the database does.
         @_disfavoredOverload
-        public nonisolated(nonsending) func read<T>(
+        nonisolated(nonsending) public func read<T>(
             _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
         ) async throws -> sending T {
             do throws(Fault<any Swift.Error>) {
@@ -66,7 +64,7 @@
             }
         }
 
-        public nonisolated(nonsending) func read<T>(
+        nonisolated(nonsending) public func read<T>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
             do throws(Fault<PostgreSQL.Error>) {
@@ -80,7 +78,7 @@
 
         /// Runs `body` in a transaction, committed when `body` returns and rolled back when it throws.
         @_disfavoredOverload
-        public nonisolated(nonsending) func write<T>(
+        nonisolated(nonsending) public func write<T>(
             _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
         ) async throws -> sending T {
             do throws(Fault<any Swift.Error>) {
@@ -93,7 +91,7 @@
             }
         }
 
-        public nonisolated(nonsending) func write<T>(
+        nonisolated(nonsending) public func write<T>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
             do throws(Fault<PostgreSQL.Error>) {
@@ -107,7 +105,7 @@
 
         /// Runs `body` in a transaction at `isolation`.
         @_disfavoredOverload
-        public nonisolated(nonsending) func write<T>(
+        nonisolated(nonsending) public func write<T>(
             isolation: PostgreSQL.Isolation,
             _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
         ) async throws -> sending T {
@@ -121,7 +119,7 @@
             }
         }
 
-        public nonisolated(nonsending) func write<T>(
+        nonisolated(nonsending) public func write<T>(
             isolation: PostgreSQL.Isolation,
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
@@ -137,7 +135,7 @@
         /// Runs `body` outside of any transaction: what it executes commits statement by statement, unless it opens a
         /// transaction itself.
         @_disfavoredOverload
-        public nonisolated(nonsending) func writeWithoutTransaction<T>(
+        nonisolated(nonsending) public func writeWithoutTransaction<T>(
             _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
         ) async throws -> sending T {
             do throws(Fault<any Swift.Error>) {
@@ -150,7 +148,7 @@
             }
         }
 
-        public nonisolated(nonsending) func writeWithoutTransaction<T>(
+        nonisolated(nonsending) public func writeWithoutTransaction<T>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
             do throws(Fault<PostgreSQL.Error>) {
@@ -163,11 +161,9 @@
         }
     }
 
-    // MARK: - The call-level interface
-
     extension PostgreSQL.Database {
         @_disfavoredOverload
-        public nonisolated(nonsending) func read<Value, Thrown: Swift.Error>(
+        nonisolated(nonsending) public func read<Value, Thrown: Swift.Error>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
         ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
             do throws(Fault<Thrown>) {
@@ -181,7 +177,7 @@
         }
 
         @_disfavoredOverload
-        public nonisolated(nonsending) func write<Value, Thrown: Swift.Error>(
+        nonisolated(nonsending) public func write<Value, Thrown: Swift.Error>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
         ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
             do throws(Fault<Thrown>) {
@@ -195,7 +191,7 @@
         }
 
         @_disfavoredOverload
-        public nonisolated(nonsending) func withRollback<Value, Thrown: Swift.Error>(
+        nonisolated(nonsending) public func withRollback<Value, Thrown: Swift.Error>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
         ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
             do throws(Fault<Thrown>) {
@@ -209,7 +205,7 @@
         }
 
         @_disfavoredOverload
-        public nonisolated(nonsending) func write<Value>(
+        nonisolated(nonsending) public func write<Value>(
             isolation: PostgreSQL.Isolation,
             _ body: sending (borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> sending Value
         ) async throws(ISO.`9075`.Error) -> sending Value {
@@ -224,7 +220,7 @@
         }
 
         @_disfavoredOverload
-        public nonisolated(nonsending) func writeWithoutTransaction<Value>(
+        nonisolated(nonsending) public func writeWithoutTransaction<Value>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> sending Value
         ) async throws(ISO.`9075`.Error) -> sending Value {
             do throws(Fault<ISO.`9075`.Error>) {
@@ -264,17 +260,6 @@
                 end: end,
                 body
             )
-        }
-    }
-
-    extension PostgreSQL.Database {
-        /// Set once, read from another task.
-        final class Flag: Sendable {
-            private let value = Atomic<Bool>(false)
-
-            var isSet: Bool { value.load(ordering: .acquiring) }
-
-            func set() { value.store(true, ordering: .releasing) }
         }
     }
 

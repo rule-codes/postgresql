@@ -60,7 +60,7 @@
             #expect(agg.map(\.0) == ["ada", "bob"])
             #expect(agg.map(\.1) == [[20, 30, 50], [10, 40]])
             #expect(agg.map(\.2) == ["20-30-50", "10-40"])
-            #expect(abs(((deviation ?? nil) ?? 0) - 15.811) < 0.001)
+            #expect(abs(((deviation) ?? 0) - 15.811) < 0.001)
             #expect(rounded == 3.33)
         }
 
