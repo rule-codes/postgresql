@@ -6,8 +6,8 @@ extension PostgreSQL {
 }
 
 extension PostgreSQL.Text {
-    public static func chr(_ code: Int) -> some SQL.QueryExpression<String> {
-        SQL.Expression("chr(\(raw: code))", as: String.self)
+    public static func chr(_ scalar: Unicode.Scalar) -> some SQL.QueryExpression<String> {
+        SQL.Expression("chr(\(raw: String(scalar.value)))", as: String.self)
     }
 
     public static func concatenate<each Value: SQL.QueryExpression>(

@@ -1,7 +1,7 @@
 public import SQL
 
 extension PostgreSQL {
-    public enum Collation: String, SQL.Collation, Sendable, CaseIterable {
+    public enum Collation: String, Sendable, CaseIterable {
         case c = "C"
         case posix = "POSIX"
         case enUS = "en_US"
@@ -9,7 +9,9 @@ extension PostgreSQL {
         case `default` = "default"
         case unicode = "unicode"
         case ucsBasic = "ucs_basic"
-
-        public var name: String { rawValue }
     }
+}
+
+extension PostgreSQL.Collation: SQL.Collation {
+    public var name: String { rawValue }
 }

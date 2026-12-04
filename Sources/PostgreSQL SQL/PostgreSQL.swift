@@ -3,11 +3,13 @@ public import ISO_9075_Foundation
 internal import RFC_4122
 internal import Time
 
-public struct PostgreSQL: ISO.`9075`.Dialect {
+public struct PostgreSQL {
     public init() {}
 }
 
-extension PostgreSQL {
+extension PostgreSQL: ISO.`9075`.Dialect {
+    // swift-linter:disable:next int public parameter
+    // REASON: ISO.`9075`.Dialect requires placeholder(_: Int); iso-9075 owns the signature.
     public func placeholder(_ offset: Int) -> String { "$\(offset)" }
 
     public func literal(_ value: ISO.`9075`.Value) throws(ISO.`9075`.Value.Failure) -> String {
@@ -44,15 +46,18 @@ extension PostgreSQL {
 
     public var binaryLargeObject: String { "BYTEA" }
 
+}
+
+extension PostgreSQL {
     private func typeName(_ kind: ISO.`9075`.Value.Kind) -> String {
         switch kind {
-        case .bool: Bool.typeName
-        case .int: Int64.typeName
-        case .double: Double.typeName
-        case .text: String.typeName
-        case .blob: [Byte].typeName
-        case .timestamp: Time.Instant.typeName
-        case .uuid: IETF.RFC.`4122`.UUID.typeName
+        case .bool: Bool.declaration.name
+        case .int: Int64.declaration.name
+        case .double: Double.declaration.name
+        case .text: String.declaration.name
+        case .blob: [Byte].declaration.name
+        case .timestamp: Time.Instant.declaration.name
+        case .uuid: IETF.RFC.`4122`.UUID.declaration.name
         case .decimal: "NUMERIC"
         case .json: "JSONB"
         }

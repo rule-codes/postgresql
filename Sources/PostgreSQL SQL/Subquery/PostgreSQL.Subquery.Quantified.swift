@@ -2,7 +2,7 @@ internal import ISO_9075_Foundation
 public import SQL
 
 extension PostgreSQL.Subquery {
-    public struct Quantified<Value>: Sendable {
+    public struct Quantified<Value> {
         public let quantifier: Quantifier
         let source: ISO.`9075`.Fragment
 
@@ -10,10 +10,14 @@ extension PostgreSQL.Subquery {
             self.quantifier = quantifier
             self.source = source
         }
+    }
+}
 
-        var queryFragment: ISO.`9075`.Fragment {
-            "\(raw: quantifier.rawValue) (\(source))"
-        }
+extension PostgreSQL.Subquery.Quantified: Sendable {}
+
+extension PostgreSQL.Subquery.Quantified {
+    var queryFragment: ISO.`9075`.Fragment {
+        "\(raw: quantifier.rawValue) (\(source))"
     }
 }
 

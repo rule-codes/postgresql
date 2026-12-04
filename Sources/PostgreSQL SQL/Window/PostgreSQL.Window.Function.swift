@@ -2,7 +2,7 @@ public import ISO_9075_Foundation
 public import SQL
 
 extension PostgreSQL.Window {
-    public struct Function<QueryValue>: SQL.QueryExpression, Sendable {
+    public struct Function<QueryValue> {
         let call: ISO.`9075`.Fragment
         let window: ISO.`9075`.Fragment
 
@@ -18,22 +18,28 @@ extension PostgreSQL.Window {
         public init(aggregate: some SQL.QueryExpression<QueryValue>) {
             self.init(call: aggregate.queryFragment, window: "()")
         }
+    }
+}
 
-        public func over() -> Self {
-            Self(call: call, window: "()")
-        }
+extension PostgreSQL.Window.Function: Sendable {}
 
-        public func over(_ specify: (Specification) -> Specification) -> Self {
-            Self(call: call, window: "(\(specify(Specification()).queryFragment))")
-        }
+extension PostgreSQL.Window.Function: SQL.QueryExpression {
+    public var queryFragment: ISO.`9075`.Fragment {
+        "\(call) OVER \(window)"
+    }
+}
 
-        public func over(_ name: String) -> Self {
-            Self(call: call, window: "\(quote: name)")
-        }
+extension PostgreSQL.Window.Function {
+    public func over() -> Self {
+        Self(call: call, window: "()")
+    }
 
-        public var queryFragment: ISO.`9075`.Fragment {
-            "\(call) OVER \(window)"
-        }
+    public func over(_ specify: (PostgreSQL.Window.Specification) -> PostgreSQL.Window.Specification) -> Self {
+        Self(call: call, window: "(\(specify(PostgreSQL.Window.Specification()).queryFragment))")
+    }
+
+    public func over(_ name: String) -> Self {
+        Self(call: call, window: "\(quote: name)")
     }
 }
 

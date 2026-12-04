@@ -1,9 +1,9 @@
 public import ISO_9075_Call_Level_Interface
-internal import ISO_9075_Foundation
+public import ISO_9075_Foundation
 public import SQL
 
 extension PostgreSQL.Notification {
-    public struct Channel<Payload>: Sendable {
+    public struct Channel<Payload> {
         public let name: String
         let encoding: @Sendable (Payload) -> ISO.`9075`.Fragment
         let decoding: @Sendable (String) throws(ISO.`9075`.Error) -> Payload
@@ -23,6 +23,8 @@ extension PostgreSQL.Notification {
     }
 }
 
+extension PostgreSQL.Notification.Channel: Sendable {}
+
 extension PostgreSQL.Notification.Channel where Payload == String {
     public init(_ name: String) {
         self.init(name: name, encode: { "\(ISO.`9075`.Value.text($0))" }, decode: { $0 })
@@ -33,10 +35,10 @@ extension PostgreSQL.Notification.Channel where Payload: Codable & SendableMetat
     public init(json name: String) {
         self.init(
             name: name,
-            encode: { "\(PostgreSQL.JSONB(queryOutput: $0).textBinding)" },
+            encode: { "\(PostgreSQL.JSONB($0).textBinding)" },
             decode: { payload throws(ISO.`9075`.Error) in
-                do {
-                    return try PostgreSQL.JSONB<Payload>(text: payload).queryOutput
+                do throws(SQL.QueryDecodingError) {
+                    return try PostgreSQL.JSONB<Payload>(text: payload).document
                 } catch {
                     throw .decoding("\(error) in a notification on \(name)")
                 }
@@ -60,5 +62,74 @@ extension PostgreSQL.Notification.Channel {
 
     public func unlisten() -> SQL.Expression<()> {
         SQL.Expression("UNLISTEN \(quote: name)")
+    }
+}
+
+extension PostgreSQL.Notification.Channel {
+    public init<On: SQL.Table>(changes name: String) where Payload == PostgreSQL.Notification.Change<On>, On.QueryOutput == On {
+        self.init(
+            name: name,
+            encode: { change in
+                "json_build_object('operation', \(bind: change.operation.rawValue), 'new', \(PostgreSQL.Notification.Change<On>.json(change.new)), 'old', \(PostgreSQL.Notification.Change<On>.json(change.old)))::text"
+            },
+            decode: { payload throws(ISO.`9075`.Error) in
+                do throws(SQL.QueryDecodingError) {
+                    return try PostgreSQL.Notification.Change<On>(json: payload)
+                } catch {
+                    throw .decoding("\(error) in a notification on \(name)")
+                }
+            }
+        )
+    }
+}
+
+extension PostgreSQL.Notification.Channel {
+    public func function<On: SQL.Table>(on table: On.Type) -> PostgreSQL.Function
+    where Payload == PostgreSQL.Notification.Change<On> {
+        PostgreSQL.Function("\(On.tableName)_\(name)_notify", schema: On.schemaName)
+    }
+
+    public func trigger<On: SQL.Table>(
+        on table: On.Type,
+        _ events: [PostgreSQL.Trigger<On>.Event] = [.insert, .update, .delete],
+        timing: PostgreSQL.Trigger<On>.Timing = .after
+    ) -> PostgreSQL.Trigger<On>
+    where Payload == PostgreSQL.Notification.Change<On> {
+        PostgreSQL.Trigger("\(On.tableName)_\(name)_trigger", timing, events, executing: function(on: table))
+    }
+
+    /// The statements that create the channel's notifying function and trigger on the table.
+    public func install<On: SQL.Table>(
+        on table: On.Type,
+        _ events: [PostgreSQL.Trigger<On>.Event] = [.insert, .update, .delete],
+        timing: PostgreSQL.Trigger<On>.Timing = .after,
+        rows: PostgreSQL.Notification.Rows = .new
+    ) -> [SQL.Expression<()>]
+    where Payload == PostgreSQL.Notification.Change<On> {
+        let notifying = trigger(on: table, events, timing: timing)
+        return [
+            function(on: table).create(body: body(rows: rows)),
+            notifying.drop(.optional),
+            notifying.create(),
+        ]
+    }
+
+    /// The statements that drop the channel's notifying trigger and function from the table.
+    public func uninstall<On: SQL.Table>(on table: On.Type) -> [SQL.Expression<()>]
+    where Payload == PostgreSQL.Notification.Change<On> {
+        [
+            trigger(on: table).drop(.optional),
+            function(on: table).drop(.optional),
+        ]
+    }
+
+    private func body(rows: PostgreSQL.Notification.Rows) -> String {
+        let old = rows == .both ? ", 'old', CASE WHEN TG_OP <> 'INSERT' THEN row_to_json(OLD) END" : ""
+        return """
+            BEGIN
+              PERFORM pg_notify('\(name.replacing("'", with: "''"))', json_build_object('operation', TG_OP, 'new', CASE WHEN TG_OP <> 'DELETE' THEN row_to_json(NEW) END\(old))::text);
+              RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+            END;
+            """
     }
 }

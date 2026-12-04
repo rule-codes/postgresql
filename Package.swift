@@ -45,6 +45,10 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
         .package(url: "https://github.com/rule-codes/time", branch: "main"),
+        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/difference", branch: "main"),
+        .package(url: "https://github.com/rule-codes/json", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-8259", branch: "main"),
         .package(url: "https://github.com/vapor/postgres-nio.git", from: "1.33.0"),
     ],
     targets: [
@@ -60,6 +64,10 @@ let package = Package(
                 .product(name: "Time", package: "time"),
                 .product(name: "RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "Tagged", package: "tagged"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Difference", package: "difference"),
+                .product(name: "JSON", package: "json"),
+                .product(name: "RFC 8259", package: "ietf-rfc-8259"),
             ]
         ),
         // The database: configuration, connections, transactions, notifications and errors, over PostgresNIO as a

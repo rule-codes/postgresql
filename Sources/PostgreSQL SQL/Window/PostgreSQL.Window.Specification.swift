@@ -2,30 +2,34 @@ public import ISO_9075_Foundation
 public import SQL
 
 extension PostgreSQL.Window {
-    public struct Specification: Sendable {
+    public struct Specification {
         let partitions: [ISO.`9075`.Fragment]
         let orderings: [ISO.`9075`.Fragment]
-        let frame: Frame?
+        let frame: PostgreSQL.Window.Frame?
 
         public init() {
             self.init(partitions: [], orderings: [], frame: nil)
         }
 
-        init(partitions: [ISO.`9075`.Fragment], orderings: [ISO.`9075`.Fragment], frame: Frame?) {
+        init(partitions: [ISO.`9075`.Fragment], orderings: [ISO.`9075`.Fragment], frame: PostgreSQL.Window.Frame?) {
             self.partitions = partitions
             self.orderings = orderings
             self.frame = frame
         }
+    }
+}
 
-        var queryFragment: ISO.`9075`.Fragment {
-            ([
-                partitions.isEmpty ? nil : "PARTITION BY \(partitions.joined(separator: ", "))",
-                orderings.isEmpty ? nil : "ORDER BY \(orderings.joined(separator: ", "))",
-                frame?.queryFragment,
-            ] as [ISO.`9075`.Fragment?])
-            .compactMap(\.self)
-            .joined(separator: " ")
-        }
+extension PostgreSQL.Window.Specification: Sendable {}
+
+extension PostgreSQL.Window.Specification {
+    var queryFragment: ISO.`9075`.Fragment {
+        ([
+            partitions.isEmpty ? nil : "PARTITION BY \(partitions.joined(separator: ", "))",
+            orderings.isEmpty ? nil : "ORDER BY \(orderings.joined(separator: ", "))",
+            frame?.queryFragment,
+        ] as [ISO.`9075`.Fragment?])
+        .compactMap(\.self)
+        .joined(separator: " ")
     }
 }
 
@@ -57,46 +61,46 @@ extension PostgreSQL.Window.Specification {
     }
 
     public func rows(
-        between start: PostgreSQL.Window.Frame.Bound,
-        and end: PostgreSQL.Window.Frame.Bound,
-        excluding exclusion: PostgreSQL.Window.Frame.Exclusion? = nil
+        between start: PostgreSQL.Window.Bound,
+        and end: PostgreSQL.Window.Bound,
+        excluding exclusion: PostgreSQL.Window.Exclusion? = nil
     ) -> Self {
         framed(PostgreSQL.Window.Frame(.rows, from: start, to: end, excluding: exclusion))
     }
 
     public func rows(
-        _ start: PostgreSQL.Window.Frame.Bound,
-        excluding exclusion: PostgreSQL.Window.Frame.Exclusion? = nil
+        _ start: PostgreSQL.Window.Bound,
+        excluding exclusion: PostgreSQL.Window.Exclusion? = nil
     ) -> Self {
         framed(PostgreSQL.Window.Frame(.rows, from: start, excluding: exclusion))
     }
 
     public func range(
-        between start: PostgreSQL.Window.Frame.Bound,
-        and end: PostgreSQL.Window.Frame.Bound,
-        excluding exclusion: PostgreSQL.Window.Frame.Exclusion? = nil
+        between start: PostgreSQL.Window.Bound,
+        and end: PostgreSQL.Window.Bound,
+        excluding exclusion: PostgreSQL.Window.Exclusion? = nil
     ) -> Self {
         framed(PostgreSQL.Window.Frame(.range, from: start, to: end, excluding: exclusion))
     }
 
     public func range(
-        _ start: PostgreSQL.Window.Frame.Bound,
-        excluding exclusion: PostgreSQL.Window.Frame.Exclusion? = nil
+        _ start: PostgreSQL.Window.Bound,
+        excluding exclusion: PostgreSQL.Window.Exclusion? = nil
     ) -> Self {
         framed(PostgreSQL.Window.Frame(.range, from: start, excluding: exclusion))
     }
 
     public func groups(
-        between start: PostgreSQL.Window.Frame.Bound,
-        and end: PostgreSQL.Window.Frame.Bound,
-        excluding exclusion: PostgreSQL.Window.Frame.Exclusion? = nil
+        between start: PostgreSQL.Window.Bound,
+        and end: PostgreSQL.Window.Bound,
+        excluding exclusion: PostgreSQL.Window.Exclusion? = nil
     ) -> Self {
         framed(PostgreSQL.Window.Frame(.groups, from: start, to: end, excluding: exclusion))
     }
 
     public func groups(
-        _ start: PostgreSQL.Window.Frame.Bound,
-        excluding exclusion: PostgreSQL.Window.Frame.Exclusion? = nil
+        _ start: PostgreSQL.Window.Bound,
+        excluding exclusion: PostgreSQL.Window.Exclusion? = nil
     ) -> Self {
         framed(PostgreSQL.Window.Frame(.groups, from: start, excluding: exclusion))
     }

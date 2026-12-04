@@ -1,3 +1,4 @@
+internal import Cardinal
 internal import ISO_9075_Foundation
 public import SQL
 public import Time
@@ -31,17 +32,17 @@ extension PostgreSQL.Series {
 
     public static func unnest<Source: SQL.QueryExpression>(
         _ array: Source
-    ) -> some SQL.QueryExpression<Source.QueryValue.Element> where Source.QueryValue: PostgreSQL.ArrayRepresentable {
+    ) -> some SQL.QueryExpression<Source.QueryValue.Element> where Source.QueryValue: PostgreSQL.Collection {
         SQL.Expression("unnest(\(array))", as: Source.QueryValue.Element.self)
     }
 
     public static func subscripts(
-        of array: some SQL.QueryExpression<some PostgreSQL.ArrayRepresentable>,
-        dimension: Int = 1,
-        reversed isReversed: Bool = false
+        of array: some SQL.QueryExpression<some PostgreSQL.Collection>,
+        dimension: Cardinal = 1,
+        _ order: PostgreSQL.Series.Order = .ascending
     ) -> some SQL.QueryExpression<Int> {
         SQL.Expression(
-            "generate_subscripts(\(array), \(raw: dimension)\(raw: isReversed ? ", TRUE" : ""))",
+            "generate_subscripts(\(array), \(raw: dimension.description)\(raw: order == .descending ? ", TRUE" : ""))",
             as: Int.self
         )
     }
