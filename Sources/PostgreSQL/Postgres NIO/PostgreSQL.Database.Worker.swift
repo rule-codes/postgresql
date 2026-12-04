@@ -1,5 +1,5 @@
 #if PostgresNIO && !os(Windows)
-    internal import Executors
+    internal import Thread_Executor
     internal import ISO_9075_Call_Level_Interface
     internal import PostgreSQL_SQL
     internal import Synchronization
