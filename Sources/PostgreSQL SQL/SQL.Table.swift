@@ -170,8 +170,6 @@ extension SQL.Table {
         )
     }
 
-    // swift-linter:disable:next bool public parameter
-    // REASON: the deprecated forwarder keeps the old signature; vector(_:sources:existence:configuration:) replaces it.
     @available(*, deprecated, message: "rewrite: vector($0, sources: $1, existence: $2 ? .optional : .required, configuration: $3)")
     public static func addSearchVector(
         _ name: String,

@@ -7,15 +7,15 @@ extension PostgreSQL {
     /// Made directly, from a `postgres://` URL with ``init(url:)``, or from the process environment with
     /// ``init(environment:)``.
     public struct Configuration: Sendable, Hashable {
-        /// The server's host name or address, or, when it starts with `/`, the directory that holds the server's
-        /// Unix-domain socket, as libpq reads `host`: `/var/run/postgresql`, `/tmp`. See ``socket``.
         // swift-linter:disable:next raw concept
         // REASON: libpq's host, which is a host name, an address, or the directory of a Unix-domain socket; RFC_3986.URI.Host holds only the first two, and ietf-rfc-3986 is not in this package's graph.
+        /// The server's host name or address, or, when it starts with `/`, the directory that holds the server's
+        /// Unix-domain socket, as libpq reads `host`: `/var/run/postgresql`, `/tmp`. See ``socket``.
         public var host: String
 
-        /// The server's port. 5432 by default. A server names its Unix-domain socket after its port too.
         // swift-linter:disable:next raw concept
         // REASON: libpq's port, which also names the socket file `.s.PGSQL.<port>`; ietf-rfc-3986 is not in this package's graph.
+        /// The server's port. 5432 by default. A server names its Unix-domain socket after its port too.
         public var port: Int
 
         /// The role to connect as.
@@ -41,8 +41,10 @@ extension PostgreSQL {
             // swift-linter:disable:next raw concept
             // REASON: libpq's host, which is a host name, an address, or the directory of a Unix-domain socket; RFC_3986.URI.Host holds only the first two, and ietf-rfc-3986 is not in this package's graph.
             host: String,
-            // swift-linter:disable:next raw concept, int public parameter
+            // swift-linter:disable:next raw concept
             // REASON: libpq's port, which also names the socket file `.s.PGSQL.<port>`; ietf-rfc-3986 is not in this package's graph.
+            // swift-linter:disable:next int public parameter
+            // REASON: a TCP port number, which is neither a count nor a position.
             port: Int = 5432,
             user: String,
             password: String? = nil,
@@ -64,8 +66,6 @@ extension PostgreSQL {
 }
 
 extension PostgreSQL.Configuration {
-    // swift-linter:disable:next raw concept, int public parameter
-    // REASON: the deprecated forwarder keeps the old signature; init(host:port:user:password:database:tls:poolSize:timeout:) replaces it.
     @available(
         *,
         deprecated,
@@ -126,11 +126,11 @@ extension PostgreSQL.Configuration {
         return "\(host)\(host.hasSuffix("/") ? "" : "/").s.PGSQL.\(port)"
     }
 
+    // swift-linter:disable:next raw concept
+    // REASON: a directory that ``host`` names as text, as libpq does; file-system's File.Directory is not in this package's graph.
     /// The directory a server puts its Unix-domain socket in when nothing says otherwise: `/var/run/postgresql` on
     /// Linux, where the distributions' packages and the official container image put it, and PostgreSQL's own
     /// default `/tmp` elsewhere.
-    // swift-linter:disable:next raw concept
-    // REASON: a directory that ``host`` names as text, as libpq does; file-system's File.Directory is not in this package's graph.
     public static var defaultSocketDirectory: String {
         #if os(Linux) || os(Android)
             "/var/run/postgresql"
@@ -187,6 +187,8 @@ extension PostgreSQL.Configuration {
 #endif
 
 extension PostgreSQL.Configuration {
+    // swift-linter:disable:next raw concept
+    // REASON: a libpq connection URI, which RFC 3986 does not cover: its host can be a socket directory, given percent-encoded or as the `host` parameter; ietf-rfc-3986 is not in this package's graph.
     /// The configuration a `postgres://` or `postgresql://` URL names, as managed hosts hand them out:
     /// `postgres://user:password@host:port/database?sslmode=verify-full&sslrootcert=/path/to/root.pem`.
     ///
@@ -209,8 +211,6 @@ extension PostgreSQL.Configuration {
     /// for such an address, and an address that names its own mode keeps it.
     ///
     /// - Throws: ``Error/invalidURL(_:_:)`` naming the part that is wrong.
-    // swift-linter:disable:next raw concept
-    // REASON: a libpq connection URI, which RFC 3986 does not cover: its host can be a socket directory, given percent-encoded or as the `host` parameter; ietf-rfc-3986 is not in this package's graph.
     public init(url: String, defaultMode: TLS.Mode = .disabled) throws(Error) {
         guard let schemeEnd = url.firstRange(of: "://") else { throw .invalidURL(.scheme, url) }
         let scheme = String(url[..<schemeEnd.lowerBound])
@@ -353,3 +353,111 @@ extension PostgreSQL.Configuration {
         }
     }
 }
+
+#if PostgresNIO && !os(Windows)
+    internal import NIOCore
+    internal import NIOSSL
+    package import PostgresNIO
+
+    extension PostgreSQL.Configuration {
+        /// The engine's configuration for this one: over the Unix-domain socket ``socket`` names, unencrypted, or
+        /// else over TCP. Reads the root certificate files, so it throws
+        /// ``PostgreSQL/Error/Kind/tls`` for one that can't be read or holds no certificate.
+        ///
+        /// The pool runs no keep-alive query: the engine's has no time limit, so on a connection whose other end went
+        /// silent it waits for ever, and the pool can then neither lend that connection nor close it (#37). A dead
+        /// idle connection is closed by the idle timeout instead, or given up by the statement limit once lent.
+        package func client() throws(PostgreSQL.Error) -> PostgresClient.Configuration {
+            var configuration: PostgresClient.Configuration
+            if let socket {
+                configuration = PostgresClient.Configuration(
+                    unixSocketPath: socket,
+                    username: user,
+                    password: password,
+                    database: database
+                )
+            } else {
+                try requireNamedHostForVerifiedTLS()
+                configuration = PostgresClient.Configuration(
+                    host: host,
+                    port: port,
+                    username: user,
+                    password: password,
+                    database: database,
+                    tls: try tls.engine()
+                )
+                if tls.mode == .verified {
+                    configuration.options.tlsServerName = host
+                }
+            }
+            configuration.options.minimumConnections = 0
+            configuration.options.maximumConnections = Int(clamping: poolSize)
+            configuration.options.connectTimeout = timeout.connect
+            configuration.options.connectionIdleTimeout = .seconds(60)
+            configuration.options.keepAliveBehavior = nil
+            let limit = timeout.statement + .seconds(1)
+            let milliseconds = limit.components.seconds * 1_000 + limit.components.attoseconds / 1_000_000_000_000_000
+            configuration.options.additionalStartupParameters = [("statement_timeout", "\(milliseconds)")]
+            return configuration
+        }
+    }
+
+    extension PostgreSQL.Configuration {
+        /// The engine's configuration for one connection outside the pool: the probe that finds out why the pool
+        /// can't connect.
+        package func connection() throws(PostgreSQL.Error) -> PostgresConnection.Configuration {
+            if let socket {
+                var connection = PostgresConnection.Configuration(
+                    unixSocketPath: socket,
+                    username: user,
+                    password: password,
+                    database: database
+                )
+                connection.options.connectTimeout = TimeAmount(timeout.connect)
+                return connection
+            }
+            try requireNamedHostForVerifiedTLS()
+            let tls: PostgresConnection.Configuration.TLS
+            if let configuration = try self.tls.configuration() {
+                do {
+                    tls = .require(try NIOSSLContext(configuration: configuration))
+                } catch {
+                    throw PostgreSQL.Error(kind: .tls, message: "\(error)")
+                }
+            } else {
+                tls = .disable
+            }
+            var connection = PostgresConnection.Configuration(
+                host: host,
+                port: port,
+                username: user,
+                password: password,
+                database: database,
+                tls: tls
+            )
+            connection.options.connectTimeout = TimeAmount(timeout.connect)
+            if self.tls.mode == .verified {
+                connection.options.tlsServerName = host
+            }
+            return connection
+        }
+    }
+
+    extension PostgreSQL.Configuration {
+        /// ``TLS/Mode/verified`` checks the certificate against the host's name, and an address has none: the engine
+        /// would then check no name at all. So an address with verified TLS is refused before anything connects.
+        func requireNamedHostForVerifiedTLS() throws(PostgreSQL.Error) {
+            guard tls.mode == .verified, isAddress(host) else { return }
+            throw PostgreSQL.Error(
+                kind: .tls,
+                message: "verified TLS checks the server's certificate against a host name, and \(host) is an address: connect by the name the certificate is for"
+            )
+        }
+
+        private func isAddress(_ host: String) -> Bool {
+            if host.contains(":") { return true }
+            let parts = host.split(separator: ".", omittingEmptySubsequences: false)
+            return parts.count == 4 && parts.allSatisfy { part in UInt8(part) != nil }
+        }
+    }
+#endif

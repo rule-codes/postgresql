@@ -2,60 +2,49 @@
     public import PostgreSQL_SQL
     public import ISO_9075_Call_Level_Interface
     public import SQL
-
-    extension PostgreSQL.Connection {
-        @_lifetime(borrow self)
-        public func cursor<Value>(
-            _ statement: ISO.`9075`.Fragment,
-            batch: Int,
-            decoding: @escaping (inout SQL.QueryRowDecoder<PostgreSQL.Row>) throws(SQL.QueryDecodingError) -> Value
-        ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<Value> {
-            try PostgreSQL.Cursor(statement, on: self, batch: batch, decode: decoding)
-        }
-    }
+    public import Cardinal
 
     extension SQL.Statement {
+        /// A cursor over the rows of this statement on `connection`, fetched `batch` rows at a time.
         @_lifetime(borrow connection)
-        public func fetchCursor(
+        public func cursor(
             _ connection: borrowing PostgreSQL.Connection,
-            batch: Int
+            batch: Cardinal
         ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<QueryValue.QueryOutput> where QueryValue: SQL.QueryRepresentable {
             try connection.cursor(query, batch: batch) { decoder throws(SQL.QueryDecodingError) in
                 try QueryValue(decoder: &decoder).queryOutput
             }
         }
 
+        /// A cursor over the rows of this statement on `connection`, fetched `batch` rows at a time.
         @_lifetime(borrow connection)
-        public func fetchCursor<each Value: SQL.QueryRepresentable>(
+        public func cursor<each Value: SQL.QueryRepresentable>(
             _ connection: borrowing PostgreSQL.Connection,
-            batch: Int
+            batch: Cardinal
         ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<(repeat (each Value).QueryOutput)>
         where QueryValue == (repeat each Value) {
             try connection.cursor(query, batch: batch) { decoder throws(SQL.QueryDecodingError) in
                 try decoder.decodeColumns((repeat each Value).self)
             }
         }
-    }
 
-    extension SQL.SelectStatement where QueryValue == (), Joins == () {
+        @available(*, deprecated, message: "rewrite: cursor($0, batch: Cardinal(UInt($1)))")
         @_lifetime(borrow connection)
         public func fetchCursor(
             _ connection: borrowing PostgreSQL.Connection,
             batch: Int
-        ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<From.QueryOutput> {
-            try connection.cursor(query, batch: batch) { decoder throws(SQL.QueryDecodingError) in
-                try From(decoder: &decoder).queryOutput
-            }
+        ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<QueryValue.QueryOutput> where QueryValue: SQL.QueryRepresentable {
+            try cursor(connection, batch: Cardinal(UInt(batch)))
         }
-    }
 
-    extension SQL.Table {
+        @available(*, deprecated, message: "rewrite: cursor($0, batch: Cardinal(UInt($1)))")
         @_lifetime(borrow connection)
-        public static func fetchCursor(
+        public func fetchCursor<each Value: SQL.QueryRepresentable>(
             _ connection: borrowing PostgreSQL.Connection,
             batch: Int
-        ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<QueryOutput> {
-            try all.fetchCursor(connection, batch: batch)
+        ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<(repeat (each Value).QueryOutput)>
+        where QueryValue == (repeat each Value) {
+            try cursor(connection, batch: Cardinal(UInt(batch)))
         }
     }
 #endif

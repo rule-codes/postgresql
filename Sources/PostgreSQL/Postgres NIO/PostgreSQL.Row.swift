@@ -15,13 +15,15 @@
             package init(_ row: PostgresRow) {
                 self.cells = Swift.Array(row)
             }
+        }
+    }
 
-            public var columns: [String] { cells.map(\.columnName) }
+    extension PostgreSQL.Row {
+        public var columns: [String] { cells.map(\.columnName) }
 
-            public func value(at index: Int) throws(ISO.`9075`.Error) -> ISO.`9075`.Value {
-                guard cells.indices.contains(index) else { throw .decoding("no column \(index)") }
-                return try cells[index].value
-            }
+        public func value(at index: Int) throws(ISO.`9075`.Error) -> ISO.`9075`.Value {
+            guard cells.indices.contains(index) else { throw .decoding("no column \(index)") }
+            return try cells[index].value
         }
     }
 

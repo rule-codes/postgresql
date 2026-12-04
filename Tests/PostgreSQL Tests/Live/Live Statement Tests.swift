@@ -1,5 +1,6 @@
 #if PostgresNIO && !os(Windows)
     import Cardinal
+    import Cardinal
     import ISO_9075_Call_Level_Interface
     import ISO_9075_Foundation
     import PostgreSQL
@@ -85,12 +86,12 @@
                 let owners = try await database.withRollback { connection throws(ISO.`9075`.Error) in
                     try Account.insert { Account(id: 12, owner: "kept", balance: 0) }.execute(connection)
                     do {
-                        try connection.withSavepoint { connection throws(ISO.`9075`.Error) in
+                        try connection.savepoint { connection throws(ISO.`9075`.Error) in
                             try Account.insert { Account(id: 13, owner: "undone", balance: 0) }.execute(connection)
                             try Account.insert { Account(id: 13, owner: "duplicate", balance: 0) }.execute(connection)
                         }
                     } catch {}
-                    try connection.withSavepoint("named") { connection throws(ISO.`9075`.Error) in
+                    try connection.savepoint("named") { connection throws(ISO.`9075`.Error) in
                         try Account.insert { Account(id: 14, owner: "released", balance: 0) }.execute(connection)
                     }
                     return try Account.order(by: \.id).select(\.owner).fetch.all(connection)
@@ -118,9 +119,9 @@
             @Test func `a cursor fetches every row in batches`() async throws {
                 let (batched, closedEarly) = try await database.write { connection throws(ISO.`9075`.Error) in
                     _ = try connection.execute(#"INSERT INTO "scores" ("player", "points") SELECT 'p' || n, n FROM generate_series(1, 25) AS n"#)
-                    var cursor = try Score.order(by: \.points).fetchCursor(connection, batch: 10)
-                    let batched = try cursor.fetchAll().map(\.points)
-                    var partial = try Score.order(by: \.points).select(\.points).fetchCursor(connection, batch: 4)
+                    var cursor = try Score.order(by: \.points).cursor(connection, batch: 10)
+                    let batched = try cursor.all().map(\.points)
+                    var partial = try Score.order(by: \.points).select(\.points).cursor(connection, batch: 4)
                     let first = try partial.next()
                     try partial.close()
                     return (batched, first)

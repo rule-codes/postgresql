@@ -134,7 +134,7 @@
                 let error = await #expect(throws: PostgreSQL.Error.self) { try await task.value }
                 #expect(error?.kind == .cancelled)
 
-                let (pid, transaction, kept) = try await pool.writeWithoutTransaction { connection in
+                let (pid, transaction, kept) = try await pool.autocommit { connection in
                     (
                         try Self.int(connection, "SELECT pg_backend_pid()"),
                         try Self.int(connection, "SELECT CASE WHEN pg_current_xact_id_if_assigned() IS NULL THEN 0 ELSE 1 END"),

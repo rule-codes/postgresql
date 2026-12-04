@@ -1,5 +1,17 @@
+public import PostgreSQL_SQL
+
+extension PostgreSQL.Configuration.TLS {
+    /// One or more X.509 certificates in PEM form.
+    public enum Certificate: Sendable, Hashable {
+        /// PEM text: one or more `-----BEGIN CERTIFICATE-----` blocks.
+        case pem(String)
+
+        /// The path of a PEM file, read when the database is made.
+        case file(String)
+    }
+}
+
 #if PostgresNIO && !os(Windows)
-    internal import PostgreSQL_SQL
     internal import NIOCore
     internal import NIOSSL
     internal import PostgresNIO

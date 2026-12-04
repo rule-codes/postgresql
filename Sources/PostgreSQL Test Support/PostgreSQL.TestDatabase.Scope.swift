@@ -23,86 +23,88 @@
                 self.configuration = configuration
                 self.seed = seed
             }
+        }
+    }
 
-            public var isRecursive: Bool { true }
+    extension PostgreSQL.TestDatabase.Scope {
+        public var isRecursive: Bool { true }
 
-            public func scopeProvider(for test: Test, testCase: Test.Case?) -> Self? {
-                test.isSuite || testCase != nil ? self : nil
+        public func scopeProvider(for test: Test, testCase: Test.Case?) -> Self? {
+            test.isSuite || testCase != nil ? self : nil
+        }
+
+        public func provideScope(
+            for test: Test,
+            testCase: Test.Case?,
+            performing function: @concurrent @Sendable () async throws -> Void
+        ) async throws {
+            if PostgreSQL.TestDatabase.template == nil {
+                try await templated(test, function)
+            } else if test.isSuite {
+                try await function()
+            } else {
+                try await copied(function)
             }
+        }
 
-            public func provideScope(
-                for test: Test,
-                testCase: Test.Case?,
-                performing function: @concurrent @Sendable () async throws -> Void
-            ) async throws {
-                if PostgreSQL.TestDatabase.template == nil {
-                    try await templated(test, function)
-                } else if test.isSuite {
-                    try await function()
-                } else {
-                    try await copied(function)
-                }
-            }
-
-            /// Seeds the template, runs `function` with it, and drops it.
-            private func templated(_ test: Test, _ function: @concurrent @Sendable () async throws -> Void) async throws {
-                let administration = try await Administration(configuration: configuration)
-                let name = Name.fresh()
+        /// Seeds the template, runs `function` with it, and drops it.
+        private func templated(_ test: Test, _ function: @concurrent @Sendable () async throws -> Void) async throws {
+            let administration = try await PostgreSQL.TestDatabase.Administration(configuration: configuration)
+            let name = PostgreSQL.TestDatabase.Name.fresh()
+            do {
+                try await administration.sweep()
+                try await administration.create(name, from: nil)
+                let database = try administration.opened(name, poolSize: 1)
                 do {
-                    try await administration.sweep()
-                    try await administration.create(name, from: nil)
-                    let database = try administration.opened(name, poolSize: 1)
-                    do {
-                        try await seed(database)
-                    } catch {
-                        await database.close()
-                        throw error
-                    }
-                    await database.close()
-                    try await PostgreSQL.TestDatabase.$server.withValue(configuration) {
-                        try await PostgreSQL.TestDatabase.$template.withValue(name) {
-                            if test.isSuite {
-                                try await function()
-                            } else {
-                                try await copied(function)
-                            }
-                        }
-                    }
+                    try await seed(database)
                 } catch {
-                    try? await administration.drop(name)
-                    await administration.close()
+                    await database.close()
                     throw error
                 }
-                try await administration.drop(name)
-                await administration.close()
-            }
-
-            /// Runs `function` over a fresh copy of the template, holding one of the process's permits.
-            private func copied(_ function: @concurrent @Sendable () async throws -> Void) async throws {
-                try await PostgreSQL.TestDatabase.slots.wait()
-                defer { PostgreSQL.TestDatabase.slots.signal() }
-                let administration = try await Administration(configuration: configuration)
-                let name = Name.fresh()
-                do {
-                    try await administration.create(name, from: PostgreSQL.TestDatabase.template)
-                    let database = try administration.opened(name, poolSize: 4)
-                    do {
-                        try await PostgreSQL.TestDatabase.$current.withValue(database) {
+                await database.close()
+                try await PostgreSQL.TestDatabase.$server.withValue(configuration) {
+                    try await PostgreSQL.TestDatabase.$template.withValue(name) {
+                        if test.isSuite {
                             try await function()
+                        } else {
+                            try await copied(function)
                         }
-                    } catch {
-                        await database.close()
-                        throw error
                     }
-                    await database.close()
+                }
+            } catch {
+                try? await administration.drop(name)
+                await administration.close()
+                throw error
+            }
+            try await administration.drop(name)
+            await administration.close()
+        }
+
+        /// Runs `function` over a fresh copy of the template, holding one of the process's permits.
+        private func copied(_ function: @concurrent @Sendable () async throws -> Void) async throws {
+            try await PostgreSQL.TestDatabase.slots.wait()
+            defer { PostgreSQL.TestDatabase.slots.signal() }
+            let administration = try await PostgreSQL.TestDatabase.Administration(configuration: configuration)
+            let name = PostgreSQL.TestDatabase.Name.fresh()
+            do {
+                try await administration.create(name, from: PostgreSQL.TestDatabase.template)
+                let database = try administration.opened(name, poolSize: 4)
+                do {
+                    try await PostgreSQL.TestDatabase.$current.withValue(database) {
+                        try await function()
+                    }
                 } catch {
-                    try? await administration.drop(name)
-                    await administration.close()
+                    await database.close()
                     throw error
                 }
-                try await administration.drop(name)
+                await database.close()
+            } catch {
+                try? await administration.drop(name)
                 await administration.close()
+                throw error
             }
+            try await administration.drop(name)
+            await administration.close()
         }
     }
 

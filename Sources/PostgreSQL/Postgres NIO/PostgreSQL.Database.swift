@@ -20,8 +20,6 @@
         /// The database connects on first use, and closes its connections when ``close()`` is called or the last copy
         /// of it is gone.
         public struct Database: ISO.`9075`.Database, Sendable {
-            public typealias Connection = PostgreSQL.Connection
-
             package let engine: Engine
 
             /// A database for `configuration` whose acquire timeout runs on `clock`. Connects on first use.
@@ -34,6 +32,11 @@
                 self.engine = Engine(configuration: configuration, clock: clock, client: try configuration.client())
             }
         }
+    }
+
+    extension PostgreSQL.Database {
+        public typealias Connection = PostgreSQL.Connection
+
     }
 
     extension PostgreSQL.Database {
@@ -135,7 +138,7 @@
         /// Runs `body` outside of any transaction: what it executes commits statement by statement, unless it opens a
         /// transaction itself.
         @_disfavoredOverload
-        nonisolated(nonsending) public func writeWithoutTransaction<T>(
+        nonisolated(nonsending) public func autocommit<T>(
             _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
         ) async throws -> sending T {
             do throws(Fault<any Swift.Error>) {
@@ -148,7 +151,15 @@
             }
         }
 
+        @_disfavoredOverload
+        @available(*, deprecated, renamed: "autocommit(_:)")
         nonisolated(nonsending) public func writeWithoutTransaction<T>(
+            _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
+        ) async throws -> sending T {
+            try await autocommit(body)
+        }
+
+        nonisolated(nonsending) public func autocommit<T>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
             do throws(Fault<PostgreSQL.Error>) {
@@ -158,6 +169,13 @@
                 case .database(let failure), .body(let failure, _): throw failure
                 }
             }
+        }
+
+        @available(*, deprecated, renamed: "autocommit(_:)")
+        nonisolated(nonsending) public func writeWithoutTransaction<T>(
+            _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
+        ) async throws(PostgreSQL.Error) -> sending T {
+            try await autocommit(body)
         }
     }
 
@@ -220,7 +238,7 @@
         }
 
         @_disfavoredOverload
-        nonisolated(nonsending) public func writeWithoutTransaction<Value>(
+        nonisolated(nonsending) public func autocommit<Value>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> sending Value
         ) async throws(ISO.`9075`.Error) -> sending Value {
             do throws(Fault<ISO.`9075`.Error>) {
@@ -231,6 +249,14 @@
                 case .body(let thrown, _): throw thrown
                 }
             }
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, renamed: "autocommit(_:)")
+        nonisolated(nonsending) public func writeWithoutTransaction<Value>(
+            _ body: sending (borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> sending Value
+        ) async throws(ISO.`9075`.Error) -> sending Value {
+            try await autocommit(body)
         }
     }
 

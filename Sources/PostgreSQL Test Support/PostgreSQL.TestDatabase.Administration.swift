@@ -36,47 +36,49 @@
                 self.configuration = configuration
                 self.connection = connection
             }
+        }
+    }
 
-            func close() async {
-                await connection.close()
-            }
+    extension PostgreSQL.TestDatabase.Administration {
+        func close() async {
+            await connection.close()
+        }
 
-            func create(_ name: ISO.`9075`.Identifier, from template: ISO.`9075`.Identifier?) async throws {
-                _ = try await connection.writeWithoutTransaction { connection in
-                    if let template {
-                        try connection.execute("CREATE DATABASE \(name) TEMPLATE \(template)")
-                    } else {
-                        try connection.execute("CREATE DATABASE \(name)")
-                    }
+        func create(_ name: ISO.`9075`.Identifier, from template: ISO.`9075`.Identifier?) async throws {
+            _ = try await connection.autocommit { connection in
+                if let template {
+                    try connection.execute("CREATE DATABASE \(name) TEMPLATE \(template)")
+                } else {
+                    try connection.execute("CREATE DATABASE \(name)")
                 }
             }
+        }
 
-            func drop(_ name: ISO.`9075`.Identifier) async throws {
-                _ = try await connection.writeWithoutTransaction { connection in
-                    try connection.execute("DROP DATABASE IF EXISTS \(name) WITH (FORCE)")
+        func drop(_ name: ISO.`9075`.Identifier) async throws {
+            _ = try await connection.autocommit { connection in
+                try connection.execute("DROP DATABASE IF EXISTS \(name) WITH (FORCE)")
+            }
+        }
+
+        /// The database `name` on `configuration`'s server, with a pool of `poolSize`.
+        func opened(_ name: ISO.`9075`.Identifier, poolSize: Cardinal) throws -> PostgreSQL.Database {
+            var named = configuration
+            named.database = name.name
+            named.poolSize = poolSize
+            return try PostgreSQL.Database(configuration: named)
+        }
+
+        /// Drops the test databases of processes that no longer run. One that cannot be dropped is left for the
+        /// next sweep.
+        func sweep() async throws {
+            let names = try await connection.read { connection in
+                try connection.fetchAll("SELECT datname FROM pg_database") { row throws(ISO.`9075`.Error) -> String in
+                    guard case .text(let name) = try row.value(at: 0) else { return "" }
+                    return name
                 }
             }
-
-            /// The database `name` on `configuration`'s server, with a pool of `poolSize`.
-            func opened(_ name: ISO.`9075`.Identifier, poolSize: Cardinal) throws -> PostgreSQL.Database {
-                var named = configuration
-                named.database = name.name
-                named.poolSize = poolSize
-                return try PostgreSQL.Database(configuration: named)
-            }
-
-            /// Drops the test databases of processes that no longer run. One that cannot be dropped is left for the
-            /// next sweep.
-            func sweep() async throws {
-                let names = try await connection.read { connection in
-                    try connection.fetchAll("SELECT datname FROM pg_database") { row throws(ISO.`9075`.Error) -> String in
-                        guard case .text(let name) = try row.value(at: 0) else { return "" }
-                        return name
-                    }
-                }
-                for name in names where Name.isOrphaned(name) {
-                    try? await drop(ISO.`9075`.Identifier(name))
-                }
+            for name in names where PostgreSQL.TestDatabase.Name.isOrphaned(name) {
+                try? await drop(ISO.`9075`.Identifier(name))
             }
         }
     }

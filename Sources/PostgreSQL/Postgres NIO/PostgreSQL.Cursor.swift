@@ -33,35 +33,42 @@
                     _ = try PostgreSQL.Connection(core).execute("DECLARE \(name) NO SCROLL CURSOR FOR \(statement)")
                 }
             }
+        }
+    }
 
-            public mutating func next() throws(ISO.`9075`.Error) -> Element? {
-                if buffer.isEmpty, isOpen, !isExhausted {
-                    buffer = try PostgreSQL.Connection(core).fetchAll("FETCH FORWARD \(raw: String(batch)) FROM \(name)") { $0 }
-                    isExhausted = buffer.count < batch
-                }
-                guard !buffer.isEmpty else { return nil }
-                var decoder = SQL.QueryRowDecoder(row: buffer.removeFirst())
-                do {
-                    return try decode(&decoder)
-                } catch {
-                    throw .decoding("\(error) in cursor \(name.name)")
-                }
+    extension PostgreSQL.Cursor {
+        public mutating func next() throws(ISO.`9075`.Error) -> Element? {
+            if buffer.isEmpty, isOpen, !isExhausted {
+                buffer = try PostgreSQL.Connection(core).fetchAll("FETCH FORWARD \(raw: String(batch)) FROM \(name)") { $0 }
+                isExhausted = buffer.count < batch
             }
+            guard !buffer.isEmpty else { return nil }
+            var decoder = SQL.QueryRowDecoder(row: buffer.removeFirst())
+            do {
+                return try decode(&decoder)
+            } catch {
+                throw .decoding("\(error) in cursor \(name.name)")
+            }
+        }
 
-            public mutating func close() throws(ISO.`9075`.Error) {
-                guard isOpen else { return }
-                _ = try PostgreSQL.Connection(core).execute("CLOSE \(name)")
-                buffer = []
-                isOpen = false
-            }
+        public mutating func close() throws(ISO.`9075`.Error) {
+            guard isOpen else { return }
+            _ = try PostgreSQL.Connection(core).execute("CLOSE \(name)")
+            buffer = []
+            isOpen = false
+        }
 
-            public mutating func fetchAll() throws(ISO.`9075`.Error) -> [Element] {
-                var elements: [Element] = []
-                while let element = try next() {
-                    elements.append(element)
-                }
-                return elements
+        public mutating func all() throws(ISO.`9075`.Error) -> [Element] {
+            var elements: [Element] = []
+            while let element = try next() {
+                elements.append(element)
             }
+            return elements
+        }
+
+        @available(*, deprecated, renamed: "all()")
+        public mutating func fetchAll() throws(ISO.`9075`.Error) -> [Element] {
+            try all()
         }
     }
 #endif

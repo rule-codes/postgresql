@@ -1,5 +1,5 @@
-internal import ISO_9075_Foundation
 public import Cardinal
+internal import ISO_9075_Foundation
 public import SQL
 
 extension SQL.QueryExpression where QueryValue: PostgreSQL.Search.Document {
@@ -77,8 +77,6 @@ extension SQL.QueryExpression where QueryValue == PostgreSQL.Search.Query {
         SQL.Expression("tsquery_phrase(\(self), \(other), \(raw: distance.description))", as: PostgreSQL.Search.Query.self)
     }
 
-    // swift-linter:disable:next int public parameter
-    // REASON: the deprecated forwarder keeps the old Int signature; followed(by:distance: Cardinal) replaces it.
     @available(*, deprecated, message: "rewrite: followed(by: $0, distance: Cardinal(UInt($1)))")
     @_disfavoredOverload
     public func followed(

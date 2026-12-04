@@ -1,4 +1,4 @@
-public import Cardinal
+internal import Cardinal
 
 extension PostgreSQL.Search {
     /// The options of `ts_headline`: how a matched excerpt is marked, how long it is, and how many fragments it has.
@@ -31,54 +31,6 @@ extension PostgreSQL.Search {
 }
 
 extension PostgreSQL.Search.Headline {
-    /// The text written before and after each match: `StartSel`, `StopSel`.
-    public struct Selection: Sendable, Hashable {
-        /// Written before each match: `StartSel`.
-        public var start: String?
-
-        /// Written after each match: `StopSel`.
-        public var stop: String?
-
-        public init(start: String? = nil, stop: String? = nil) {
-            self.start = start
-            self.stop = stop
-        }
-    }
-
-    /// How many words the excerpt has: `MinWords`, `MaxWords`, `ShortWord`.
-    public struct Words: Sendable, Hashable {
-        /// The fewest words: `MinWords`.
-        public var minimum: Cardinal?
-
-        /// The most words: `MaxWords`.
-        public var maximum: Cardinal?
-
-        /// Words this long or shorter are dropped at the start and end of the excerpt: `ShortWord`.
-        public var short: Cardinal?
-
-        public init(minimum: Cardinal? = nil, maximum: Cardinal? = nil, short: Cardinal? = nil) {
-            self.minimum = minimum
-            self.maximum = maximum
-            self.short = short
-        }
-    }
-
-    /// How the excerpt is cut into fragments: `MaxFragments`, `FragmentDelimiter`.
-    public struct Fragments: Sendable, Hashable {
-        /// The most fragments; with none, the excerpt is not fragmented: `MaxFragments`.
-        public var maximum: Cardinal?
-
-        /// The text between two fragments: `FragmentDelimiter`.
-        public var delimiter: String?
-
-        public init(maximum: Cardinal? = nil, delimiter: String? = nil) {
-            self.maximum = maximum
-            self.delimiter = delimiter
-        }
-    }
-}
-
-extension PostgreSQL.Search.Headline {
     var text: String? {
         let options = [
             selection.start.map { "StartSel=\(Self.quoted($0))" },
@@ -100,8 +52,6 @@ extension PostgreSQL.Search.Headline {
 }
 
 extension PostgreSQL.Search.Headline {
-    // swift-linter:disable:next int public parameter
-    // REASON: the deprecated forwarder keeps the old Int signature; init(selection:words:highlightAll:fragments:) replaces it.
     @available(
         *,
         deprecated,

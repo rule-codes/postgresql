@@ -8,10 +8,12 @@ extension PostgreSQL.Search {
             precondition(!name.isEmpty, "a text search configuration needs a name")
             self.name = name
         }
+    }
+}
 
-        var queryFragment: ISO.`9075`.Fragment {
-            "\(text: name)::regconfig"
-        }
+extension PostgreSQL.Search.Configuration {
+    var queryFragment: ISO.`9075`.Fragment {
+        "\(text: name)::regconfig"
     }
 }
 

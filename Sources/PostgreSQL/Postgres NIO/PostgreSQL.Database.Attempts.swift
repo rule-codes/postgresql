@@ -9,44 +9,46 @@
         /// The engine's pool retries a failed connection without end and tells only its logger, so a lease would
         /// otherwise wait out its whole timeout behind a wrong password. The database listens to that logger.
         final class Attempts: Sendable {
-            private struct State {
-                var failures = 0
-                var waiters: [Int: CheckedContinuation<Void, Never>] = [:]
-                var next = 0
-            }
-
             private let state = Mutex(State())
+        }
+    }
 
-            var failures: Int { state.withLock { $0.failures } }
+    extension PostgreSQL.Database.Attempts {
+        private struct State {
+            var failures = 0
+            var waiters: [Int: CheckedContinuation<Void, Never>] = [:]
+            var next = 0
+        }
 
-            func failed() {
-                let waiters = state.withLock { state in
-                    state.failures += 1
-                    defer { state.waiters = [:] }
-                    return state.waiters.values
-                }
-                for waiter in waiters { waiter.resume() }
+        var failures: Int { state.withLock { $0.failures } }
+
+        func failed() {
+            let waiters = state.withLock { state in
+                state.failures += 1
+                defer { state.waiters = [:] }
+                return state.waiters.values
             }
+            for waiter in waiters { waiter.resume() }
+        }
 
-            /// Returns once more than `count` attempts have failed, or the task is cancelled.
-            func failure(after count: Int) async {
-                let id = state.withLock { state in
-                    defer { state.next += 1 }
-                    return state.next
-                }
-                await withTaskCancellationHandler {
-                    await withCheckedContinuation { continuation in
-                        let resume = state.withLock { state in
-                            if state.failures > count || Task.isCancelled { return true }
-                            state.waiters[id] = continuation
-                            return false
-                        }
-                        if resume { continuation.resume() }
+        /// Returns once more than `count` attempts have failed, or the task is cancelled.
+        func failure(after count: Int) async {
+            let id = state.withLock { state in
+                defer { state.next += 1 }
+                return state.next
+            }
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { continuation in
+                    let resume = state.withLock { state in
+                        if state.failures > count || Task.isCancelled { return true }
+                        state.waiters[id] = continuation
+                        return false
                     }
-                } onCancel: {
-                    let waiter = state.withLock { $0.waiters.removeValue(forKey: id) }
-                    waiter?.resume()
+                    if resume { continuation.resume() }
                 }
+            } onCancel: {
+                let waiter = state.withLock { $0.waiters.removeValue(forKey: id) }
+                waiter?.resume()
             }
         }
     }
