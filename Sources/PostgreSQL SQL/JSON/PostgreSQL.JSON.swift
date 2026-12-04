@@ -2,8 +2,8 @@ public import Byte
 internal import ISO_9075_Foundation
 internal import JSON
 internal import RFC_8259
-internal import Time
 public import SQL
+internal import Time
 
 extension PostgreSQL {
     public enum JSON {}

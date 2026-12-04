@@ -1,8 +1,8 @@
 public import Byte
 internal import ISO_9075_Foundation
 internal import JSON
-internal import RFC_8259
 public import RFC_4122
+internal import RFC_8259
 public import SQL
 public import Time
 

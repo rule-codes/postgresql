@@ -1,6 +1,6 @@
+import Byte
 import Cardinal
 import Difference
-import Byte
 import ISO_9075_Foundation
 import PostgreSQL
 import SQL
