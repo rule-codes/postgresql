@@ -113,11 +113,11 @@ extension `Math Tests` {
                     == #"mod(CAST("measurements"."value" AS NUMERIC), CAST("measurements"."angle" AS NUMERIC))"#
             )
             #expect(
-                try PostgreSQL().render(measurement.value.minScale().queryFragment).sql
+                try PostgreSQL().render(measurement.value.scale(.minimum).queryFragment).sql
                     == #"min_scale(CAST("measurements"."value" AS NUMERIC))"#
             )
             #expect(
-                try PostgreSQL().render(measurement.value.trimScale().queryFragment).sql
+                try PostgreSQL().render(measurement.value.trimmed().queryFragment).sql
                     == #"trim_scale(CAST("measurements"."value" AS NUMERIC))"#
             )
         }
@@ -130,7 +130,7 @@ extension `Math Tests` {
         }
 
         @Test func `a width bucket inlines its bucket count`() throws {
-            let rendering = try PostgreSQL().render(measurement.value.widthBucket(from: 0.0, to: 10.0, buckets: 5).queryFragment)
+            let rendering = try PostgreSQL().render(measurement.value.bucket(from: 0.0, to: 10.0, of: 5).queryFragment)
             #expect(
                 rendering
                     == ISO.`9075`.Rendering(
@@ -156,7 +156,7 @@ extension `Math Tests` {
                         values: [.int(1), .int(6)]
                     )
             )
-            #expect(try PostgreSQL().render(PostgreSQL.Math.randomNormal().queryFragment).sql == "random_normal($1, $2)")
+            #expect(try PostgreSQL().render(PostgreSQL.Math.random(mean: 0, deviation: 1).queryFragment).sql == "random_normal($1, $2)")
         }
     }
 }

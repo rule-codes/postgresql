@@ -1,5 +1,6 @@
 #if PostgresNIO && !os(Windows)
     internal import PostgreSQL_SQL
+    internal import Cardinal
     internal import NIOCore
     internal import NIOSSL
     package import PostgresNIO
@@ -36,11 +37,11 @@
                 }
             }
             configuration.options.minimumConnections = 0
-            configuration.options.maximumConnections = poolSize
-            configuration.options.connectTimeout = connectTimeout
+            configuration.options.maximumConnections = Int(clamping: poolSize)
+            configuration.options.connectTimeout = timeout.connect
             configuration.options.connectionIdleTimeout = .seconds(60)
             configuration.options.keepAliveBehavior = nil
-            let limit = statementTimeout + .seconds(1)
+            let limit = timeout.statement + .seconds(1)
             let milliseconds = limit.components.seconds * 1_000 + limit.components.attoseconds / 1_000_000_000_000_000
             configuration.options.additionalStartupParameters = [("statement_timeout", "\(milliseconds)")]
             return configuration
@@ -58,7 +59,7 @@
                     password: password,
                     database: database
                 )
-                connection.options.connectTimeout = TimeAmount(connectTimeout)
+                connection.options.connectTimeout = TimeAmount(timeout.connect)
                 return connection
             }
             try requireNamedHostForVerifiedTLS()
@@ -80,7 +81,7 @@
                 database: database,
                 tls: tls
             )
-            connection.options.connectTimeout = TimeAmount(connectTimeout)
+            connection.options.connectTimeout = TimeAmount(timeout.connect)
             if self.tls.mode == .verified {
                 connection.options.tlsServerName = host
             }
@@ -103,61 +104,6 @@
             if host.contains(":") { return true }
             let parts = host.split(separator: ".", omittingEmptySubsequences: false)
             return parts.count == 4 && parts.allSatisfy { part in UInt8(part) != nil }
-        }
-    }
-
-    extension PostgreSQL.Configuration.TLS {
-        package func engine() throws(PostgreSQL.Error) -> PostgresClient.Configuration.TLS {
-            try configuration().map(PostgresClient.Configuration.TLS.require) ?? .disable
-        }
-
-        /// NIOSSL's configuration for this mode; `nil` when disabled.
-        ///
-        /// Closing waits at most a second for the server's answer to the TLS close, not NIOSSL's five: a connection
-        /// given up after a statement outwaited its limit has a server that will not answer, and the statement's
-        /// failure comes only once the connection is closed.
-        func configuration() throws(PostgreSQL.Error) -> TLSConfiguration? {
-            switch mode {
-            case .disabled:
-                return nil
-
-            case .required:
-                var configuration = TLSConfiguration.makeClientConfiguration()
-                configuration.certificateVerification = .none
-                configuration.shutdownTimeout = .seconds(1)
-                return configuration
-
-            case .verified:
-                var configuration = TLSConfiguration.makeClientConfiguration()
-                configuration.certificateVerification = .fullVerification
-                configuration.shutdownTimeout = .seconds(1)
-                if !rootCertificates.isEmpty {
-                    var certificates: [NIOSSLCertificate] = []
-                    for root in rootCertificates {
-                        certificates += try root.certificates()
-                    }
-                    configuration.additionalTrustRoots = [.certificates(certificates)]
-                }
-                return configuration
-            }
-        }
-    }
-
-    extension PostgreSQL.Configuration.TLS.Certificate {
-        func certificates() throws(PostgreSQL.Error) -> [NIOSSLCertificate] {
-            let certificates: [NIOSSLCertificate]
-            do {
-                switch self {
-                case .pem(let text): certificates = try NIOSSLCertificate.fromPEMBytes(Array(text.utf8))
-                case .file(let path): certificates = try NIOSSLCertificate.fromPEMFile(path)
-                }
-            } catch {
-                throw PostgreSQL.Error(kind: .tls, message: "root certificate \(self) unreadable: \(error)")
-            }
-            guard !certificates.isEmpty else {
-                throw PostgreSQL.Error(kind: .tls, message: "root certificate \(self) holds no certificate")
-            }
-            return certificates
         }
     }
 #endif

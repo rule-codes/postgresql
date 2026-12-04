@@ -38,11 +38,11 @@ extension `Comparison Tests` {
 
         @Test func `null counting accepts mixed types`() throws {
             #expect(
-                try PostgreSQL().render(PostgreSQL.Comparison.numNulls(item.note, item.code).queryFragment).sql
+                try PostgreSQL().render(PostgreSQL.Comparison.count(nulls: item.note, item.code).queryFragment).sql
                     == #"num_nulls("price_items"."note", "price_items"."code")"#
             )
             #expect(
-                try PostgreSQL().render(PostgreSQL.Comparison.numNonNulls(item.note, item.code, item.price).queryFragment).sql
+                try PostgreSQL().render(PostgreSQL.Comparison.count(values: item.note, item.code, item.price).queryFragment).sql
                     == #"num_nonnulls("price_items"."note", "price_items"."code", "price_items"."price")"#
             )
         }

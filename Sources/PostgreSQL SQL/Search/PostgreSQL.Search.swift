@@ -2,10 +2,13 @@ internal import ISO_9075_Foundation
 public import SQL
 
 extension PostgreSQL {
-    public enum TextSearch {}
+    public enum Search {}
+
+    @available(*, deprecated, renamed: "Search")
+    public typealias TextSearch = Search
 }
 
-extension PostgreSQL.TextSearch {
+extension PostgreSQL.Search {
     public static func vector(
         _ text: some SQL.QueryExpression<some _OptionalPromotable<String?>>,
         configuration: Configuration

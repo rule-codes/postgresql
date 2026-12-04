@@ -1,4 +1,5 @@
 #if PostgresNIO && !os(Windows)
+    import Cardinal
     import ISO_9075_Call_Level_Interface
     import ISO_9075_Foundation
     import PostgreSQL
@@ -17,7 +18,7 @@
             @Test func `a statement that outwaits its limit fails with a timeout, and the next read gets a new connection`() async throws {
                 var configuration = PostgreSQL.TestDatabase.database.configuration
                 configuration.poolSize = 1
-                configuration.statementTimeout = .milliseconds(500)
+                configuration.timeout.statement = .milliseconds(500)
                 let database = try PostgreSQL.Database(configuration: configuration)
                 let start = ContinuousClock.now
                 let error = await #expect(throws: PostgreSQL.Error.self) {
@@ -36,7 +37,7 @@
             @Test func `the server gives up a statement that outwaited its limit`() async throws {
                 var configuration = PostgreSQL.TestDatabase.database.configuration
                 configuration.poolSize = 2
-                configuration.statementTimeout = .milliseconds(500)
+                configuration.timeout.statement = .milliseconds(500)
                 let database = try PostgreSQL.Database(configuration: configuration)
                 await #expect(throws: PostgreSQL.Error.self) {
                     try await database.read { connection in _ = try connection.execute("SELECT pg_sleep(20)") }
@@ -55,7 +56,7 @@
             func `a listener whose connection goes silent ends with an error`() async throws {
                 let proxy = try await PostgreSQL.Fault.Proxy(to: PostgreSQL.TestDatabase.database.configuration)
                 var configuration = proxy.configuration
-                configuration.statementTimeout = .seconds(1)
+                configuration.timeout.statement = .seconds(1)
                 let listening = try PostgreSQL.Database(configuration: configuration)
                 let direct = PostgreSQL.TestDatabase.database
                 let channel = PostgreSQL.Notification.Channel("faults")

@@ -2,6 +2,7 @@
     public import PostgreSQL
     public import ISO_9075_Call_Level_Interface
     internal import Async_Semaphore
+    internal import Cardinal
     public import Testing
 
     extension PostgreSQL.TestDatabase {

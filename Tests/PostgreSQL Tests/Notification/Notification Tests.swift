@@ -24,10 +24,10 @@ extension `Notification Tests` {
         }
 
         @Test func `a JSON channel encodes its payload as text`() throws {
-            let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<Fixtures.Order>>(json: "orders")
+            let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<`Trigger Tests`.Fixtures.Order>>(json: "orders")
             let change = PostgreSQL.Notification.Change(
                 operation: .insert,
-                new: Fixtures.Order(id: 1, status: "open", total: 2),
+                new: `Trigger Tests`.Fixtures.Order(id: 1, status: "open", total: 2),
                 old: nil
             )
             let rendering = try PostgreSQL().render(channel.notify(change).query)
@@ -45,10 +45,10 @@ extension `Notification Tests` {
 
 extension `Notification Tests` {
     @Suite struct `Notification triggers` {
-        let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<Fixtures.Order>>(json: "order_changes")
+        let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<`Trigger Tests`.Fixtures.Order>>(json: "order_changes")
 
         @Test func `setting up creates the function and replaces the trigger`() throws {
-            let statements = try channel.install(on: Fixtures.Order.self).map { try PostgreSQL().render($0.query).sql }
+            let statements = try channel.install(on: `Trigger Tests`.Fixtures.Order.self).map { try PostgreSQL().render($0.query).sql }
             #expect(statements.count == 3)
             #expect(statements[0].hasPrefix(#"CREATE OR REPLACE FUNCTION "orders_order_changes_notify"() RETURNS trigger"#))
             #expect(statements[0].contains("PERFORM pg_notify('order_changes', json_build_object('operation', TG_OP, 'new', CASE WHEN TG_OP <> 'DELETE' THEN row_to_json(NEW) END)::text);"))
@@ -60,13 +60,13 @@ extension `Notification Tests` {
         }
 
         @Test func `old rows are included on request`() throws {
-            let statements = try channel.install(on: Fixtures.Order.self, [.update], rows: .both).map { try PostgreSQL().render($0.query).sql }
+            let statements = try channel.install(on: `Trigger Tests`.Fixtures.Order.self, [.update], rows: .both).map { try PostgreSQL().render($0.query).sql }
             #expect(statements[0].contains("'old', CASE WHEN TG_OP <> 'INSERT' THEN row_to_json(OLD) END"))
             #expect(statements[2].contains("AFTER UPDATE ON"))
         }
 
         @Test func `tearing down drops the trigger before the function`() throws {
-            let statements = try channel.uninstall(on: Fixtures.Order.self).map { try PostgreSQL().render($0.query).sql }
+            let statements = try channel.uninstall(on: `Trigger Tests`.Fixtures.Order.self).map { try PostgreSQL().render($0.query).sql }
             #expect(
                 statements == [
                     #"DROP TRIGGER IF EXISTS "orders_order_changes_trigger" ON "orders""#,

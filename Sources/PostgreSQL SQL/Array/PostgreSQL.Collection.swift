@@ -7,7 +7,7 @@ extension PostgreSQL {
     }
 }
 
-extension PostgreSQL.Array: PostgreSQL.Collection where Element: PostgreSQL.DataType {}
+extension PostgreSQL.Array: PostgreSQL.Collection where Element: PostgreSQL.Declarable {}
 
 extension Optional: PostgreSQL.Collection where Wrapped: PostgreSQL.Collection {
     public typealias Element = Wrapped.Element

@@ -9,7 +9,7 @@ extension `With Tests` {
         @Test func `a materialized expression renders its keyword`() throws {
             let rendering = try PostgreSQL().render(
                 SQL.With {
-                    Fixtures.Score.where { $0.points > 10 }.select { Fixtures.Score.Columns(id: $0.id) }.materialized()
+                    `Window Tests`.Fixtures.Score.where { $0.points > 10 }.select { Fixtures.Score.Columns(id: $0.id) }.materialized()
                 } query: {
                     Fixtures.Score.all
                 }
@@ -22,7 +22,7 @@ extension `With Tests` {
         @Test func `a not materialized expression renders its keyword`() throws {
             let rendering = try PostgreSQL().render(
                 SQL.With {
-                    Fixtures.Score.where { $0.points > 10 }.select { Fixtures.Score.Columns(id: $0.id) }.materialized(.notMaterialized)
+                    `Window Tests`.Fixtures.Score.where { $0.points > 10 }.select { Fixtures.Score.Columns(id: $0.id) }.materialized(.notMaterialized)
                 } query: {
                     Fixtures.Score.all
                 }
@@ -34,7 +34,7 @@ extension `With Tests` {
         @Test func `a plain expression has no materialization keyword`() throws {
             let rendering = try PostgreSQL().render(
                 SQL.With {
-                    Fixtures.Score.where { $0.points > 10 }.select { Fixtures.Score.Columns(id: $0.id) }
+                    `Window Tests`.Fixtures.Score.where { $0.points > 10 }.select { Fixtures.Score.Columns(id: $0.id) }
                 } query: {
                     Fixtures.Score.all
                 }

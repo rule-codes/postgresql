@@ -38,7 +38,7 @@
             let (connections, source) = AsyncThrowingStream<PostgresConnection, any Swift.Error>.makeStream()
             let released = PostgreSQL.Database.Signal()
             let acquired = PostgreSQL.Database.Flag()
-            let timeout = configuration.acquireTimeout
+            let timeout = configuration.timeout.acquire
             let (client, clock, attempts) = (client, clock, attempts)
 
             let failures = attempts.failures

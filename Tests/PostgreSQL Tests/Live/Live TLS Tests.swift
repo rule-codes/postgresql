@@ -1,5 +1,6 @@
 #if PostgresNIO && !os(Windows)
     import Foundation
+    import Cardinal
     import ISO_9075_Call_Level_Interface
     import PostgreSQL
     import PostgreSQL_Test_Support
@@ -22,7 +23,7 @@
                 var configuration = PostgreSQL.Configuration.test
                 precondition(configuration.tls.mode == .verified, "the TLS suite runs with POSTGRES_SSLMODE=verify-full")
                 configuration.poolSize = 1
-                configuration.acquireTimeout = .seconds(15)
+                configuration.timeout.acquire = .seconds(15)
                 return configuration
             }
 
@@ -90,7 +91,7 @@
                 configuration.tls = .disabled
                 let error = await refusal(configuration)
                 #expect(error?.kind == .authentication)
-                #expect(error?.code == .invalidAuthorization)
+                #expect(error?.code == .invalid.authorization)
             }
 
             @Test func `a root certificate that can't be read fails when the database is made`() {

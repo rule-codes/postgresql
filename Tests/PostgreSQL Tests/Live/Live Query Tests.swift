@@ -51,7 +51,7 @@
             @Test func `aggregates group and round`() async throws {
                 let (agg, deviation, rounded) = try await database.read { connection throws(ISO.`9075`.Error) in
                     (
-                        try Score.group(by: \.player).select { ($0.player, $0.points.arrayAgg(order: $0.points.asc()), $0.points.stringAgg("-", order: $0.points.asc())) }
+                        try Score.group(by: \.player).select { ($0.player, $0.points.array(order: $0.points.asc()), $0.points.joined("-", order: $0.points.asc())) }
                             .order(by: \.player)
                             .fetch.all(connection),
                         try Score.select { $0.points.stddev() }.fetch.one(connection),
@@ -61,15 +61,15 @@
                 #expect(agg.map(\.0) == ["ada", "bob"])
                 #expect(agg.map(\.1) == [[20, 30, 50], [10, 40]])
                 #expect(agg.map(\.2) == ["20-30-50", "10-40"])
-                #expect(abs(((deviation) ?? 0) - 15.811) < 0.001)
+                #expect(abs(((deviation ?? nil) ?? 0) - 15.811) < 0.001)
                 #expect(rounded == 3.33)
             }
 
             @Test func `full-text search matches and ranks`() async throws {
                 let titles = try await database.read { connection throws(ISO.`9075`.Error) in
                     try Article
-                        .where { $0.body.matches(PostgreSQL.TextSearch.query("swift databases", configuration: .english), configuration: .english) }
-                        .select { ($0.title, PostgreSQL.TextSearch.vector($0.body, configuration: .english).rank(PostgreSQL.TextSearch.query("swift", configuration: .english))) }
+                        .where { $0.body.matches(PostgreSQL.Search.query("swift databases", configuration: .english), configuration: .english) }
+                        .select { ($0.title, PostgreSQL.Search.vector($0.body, configuration: .english).rank(PostgreSQL.Search.query("swift", configuration: .english))) }
                         .order(by: \.title)
                         .fetch.all(connection)
                 }

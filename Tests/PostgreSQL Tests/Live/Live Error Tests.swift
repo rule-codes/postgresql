@@ -21,7 +21,7 @@
                     }
                 }
                 #expect(error?.kind == .server)
-                #expect(error?.code == .uniqueViolation)
+                #expect(error?.code == .violation.unique)
                 #expect(error?.code?.rawValue == "23505")
                 #expect(error?.code?.class == "23")
                 #expect(error?.detail?.contains("taken") == true)
@@ -64,7 +64,7 @@
                 let error = await #expect(throws: PostgreSQL.Error.self) {
                     try await database.read { connection in _ = try connection.execute("SELEC 1") }
                 }
-                #expect(error?.code == .syntaxError)
+                #expect(error?.code == .syntax)
             }
 
             @Test func `a database that does not exist refuses the connection`() async throws {
@@ -75,7 +75,7 @@
                     try await missing.read { connection in _ = try connection.execute("SELECT 1") }
                 }
                 #expect(error?.kind == .connect)
-                #expect(error?.code == .invalidCatalogName)
+                #expect(error?.code == .invalid.catalog)
                 await missing.close()
             }
 
@@ -88,7 +88,7 @@
                     try await refused.read { connection in _ = try connection.execute("SELECT 1") }
                 }
                 #expect(error?.kind == .authentication)
-                #expect(error?.code == .invalidPassword)
+                #expect(error?.code == .invalid.password)
                 await refused.close()
             }
 
@@ -97,7 +97,7 @@
                 configuration.host = "127.0.0.1"
                 configuration.port = 1
                 configuration.tls = .disabled
-                configuration.acquireTimeout = .seconds(20)
+                configuration.timeout.acquire = .seconds(20)
                 let unreachable = try PostgreSQL.Database(configuration: configuration)
                 let error = await #expect(throws: PostgreSQL.Error.self) {
                     try await unreachable.read { connection in _ = try connection.execute("SELECT 1") }

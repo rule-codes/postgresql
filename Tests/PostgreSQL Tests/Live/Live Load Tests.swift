@@ -1,4 +1,5 @@
 #if PostgresNIO && !os(Windows)
+    import Cardinal
     import ISO_9075_Call_Level_Interface
     import ISO_9075_Foundation
     import PostgreSQL
@@ -19,10 +20,10 @@
             var database: PostgreSQL.Database { PostgreSQL.TestDatabase.database }
 
             /// A database of its own on the suite's database, with `poolSize` connections.
-            func pool(_ poolSize: Int, acquireTimeout: Duration = .seconds(30)) throws -> PostgreSQL.Database {
+            func pool(_ poolSize: Cardinal, acquireTimeout: Duration = .seconds(30)) throws -> PostgreSQL.Database {
                 var configuration = database.configuration
                 configuration.poolSize = poolSize
-                configuration.acquireTimeout = acquireTimeout
+                configuration.timeout.acquire = acquireTimeout
                 return try PostgreSQL.Database(configuration: configuration)
             }
 

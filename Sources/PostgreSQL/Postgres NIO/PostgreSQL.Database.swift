@@ -255,7 +255,7 @@
             let thread = workers.lease()
             defer { workers.release(thread) }
             return try await thread.worker.run(
-                on: PostgreSQL.Connection.Core(lease.connection, logger: logger, limit: configuration.statementTimeout),
+                on: PostgreSQL.Connection.Core(lease.connection, logger: logger, limit: configuration.timeout.statement),
                 begin: begin,
                 end: end,
                 body

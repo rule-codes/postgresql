@@ -1,5 +1,6 @@
 #if PostgresNIO && !os(Windows)
     internal import PostgreSQL_SQL
+    internal import Cardinal
     internal import Logging
     internal import NIOCore
     internal import NIOPosix
@@ -36,7 +37,7 @@
                 self.client = client
                 self.logger = logger
                 self.clock = clock
-                self.workers = Workers(count: max(1, configuration.poolSize))
+                self.workers = Workers(count: max(1, Int(clamping: configuration.poolSize)))
                 self.runner = Task { await client.run() }
             }
 

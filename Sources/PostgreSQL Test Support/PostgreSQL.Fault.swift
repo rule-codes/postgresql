@@ -2,6 +2,7 @@
     public import PostgreSQL
     internal import ISO_9075_Call_Level_Interface
     internal import ISO_9075_Foundation
+    internal import Cardinal
     public import Testing
 
     extension PostgreSQL {
@@ -50,14 +51,12 @@
             let proxy = try await Proxy(to: configuration)
             var limited = proxy.configuration
             limited.poolSize = 3
-            limited.connectTimeout = .seconds(2)
-            limited.acquireTimeout = .seconds(2)
-            limited.statementTimeout = .seconds(2)
-            let bound = limited.connectTimeout + limited.acquireTimeout + limited.statementTimeout + .seconds(3)
+            limited.timeout = .init(connect: .seconds(2), acquire: .seconds(2), statement: .seconds(2))
+            let bound = limited.timeout.connect + limited.timeout.acquire + limited.timeout.statement + .seconds(3)
             let store = try await open(limited)
 
             await withTaskGroup { group in
-                for _ in 0..<limited.poolSize {
+                for _ in 0..<Int(clamping: limited.poolSize) {
                     group.addTask {
                         do { try await request(store) } catch {}
                     }

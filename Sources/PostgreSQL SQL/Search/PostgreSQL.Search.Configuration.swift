@@ -1,6 +1,6 @@
 internal import ISO_9075_Foundation
 
-extension PostgreSQL.TextSearch {
+extension PostgreSQL.Search {
     public struct Configuration: Sendable, Hashable {
         public let name: String
 
@@ -15,7 +15,7 @@ extension PostgreSQL.TextSearch {
     }
 }
 
-extension PostgreSQL.TextSearch.Configuration {
+extension PostgreSQL.Search.Configuration {
     public static var simple: Self { Self("simple") }
 
     public static var english: Self { Self("english") }

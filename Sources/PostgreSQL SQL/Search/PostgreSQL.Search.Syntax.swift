@@ -1,4 +1,4 @@
-extension PostgreSQL.TextSearch {
+extension PostgreSQL.Search {
     public enum Syntax: String, Sendable, Hashable, CaseIterable {
         case standard = "to_tsquery"
         case plain = "plainto_tsquery"

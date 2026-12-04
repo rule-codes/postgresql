@@ -44,16 +44,16 @@
         }
     }
 
-    extension `Live test databases` {
+    extension `Live Tests`.`Live test databases` {
         @Suite struct `Each test` {
             @Test(arguments: 0..<4)
             func `gets the seeded rows in a database of its own`(_ index: Int) async throws {
                 let database = PostgreSQL.TestDatabase.database
-                #expect(try await `Live test databases`.count(on: database) == 2)
+                #expect(try await `Live Tests`.`Live test databases`.count(on: database) == 2)
                 _ = try await database.writeWithoutTransaction { connection in
                     try connection.execute(#"INSERT INTO "seeded" VALUES (3)"#)
                 }
-                #expect(try await `Live test databases`.count(on: database) == 3)
+                #expect(try await `Live Tests`.`Live test databases`.count(on: database) == 3)
                 #expect(PostgreSQL.TestDatabase.Name.owner(of: database.configuration.database) != nil)
                 #expect(database.configuration.database != PostgreSQL.TestDatabase.template?.name)
             }
@@ -61,7 +61,7 @@
 
         @Suite struct `The seed` {
             @Test func `ran once for every suite under the one that carries the trait`() async throws {
-                #expect(try await `Live test databases`.count(on: PostgreSQL.TestDatabase.database) == 2)
+                #expect(try await `Live Tests`.`Live test databases`.count(on: PostgreSQL.TestDatabase.database) == 2)
                 #expect(seeds.withLock { $0 } == 1)
             }
         }

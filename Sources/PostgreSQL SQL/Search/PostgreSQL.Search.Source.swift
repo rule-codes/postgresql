@@ -1,6 +1,6 @@
 public import SQL
 
-extension PostgreSQL.TextSearch {
+extension PostgreSQL.Search {
     public struct Source<On: SQL.Table>: Sendable, Hashable {
         public let column: String
         public let weight: Weight

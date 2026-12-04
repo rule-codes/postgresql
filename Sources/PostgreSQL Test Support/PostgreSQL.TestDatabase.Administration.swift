@@ -2,6 +2,7 @@
     internal import PostgreSQL
     internal import ISO_9075_Call_Level_Interface
     internal import Foundation
+    internal import Cardinal
     internal import Testing
 
     extension PostgreSQL.TestDatabase {
@@ -20,7 +21,7 @@
                 do {
                     do {
                         _ = try await connection.read { connection in try connection.execute("SELECT 1") }
-                    } catch let error as PostgreSQL.Error where error.code == .invalidCatalogName {
+                    } catch let error as PostgreSQL.Error where error.code == .invalid.catalog {
                         await connection.close()
                         single.database = "postgres"
                         connection = try PostgreSQL.Database(configuration: single)
@@ -57,7 +58,7 @@
             }
 
             /// The database `name` on `configuration`'s server, with a pool of `poolSize`.
-            func opened(_ name: ISO.`9075`.Identifier, poolSize: Int) throws -> PostgreSQL.Database {
+            func opened(_ name: ISO.`9075`.Identifier, poolSize: Cardinal) throws -> PostgreSQL.Database {
                 var named = configuration
                 named.database = name.name
                 named.poolSize = poolSize

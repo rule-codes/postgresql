@@ -9,7 +9,7 @@ extension `Search Tests` {
             let id: Int
             var title: String
             var body: String?
-            var search: PostgreSQL.TextSearch.Vector
+            var search: PostgreSQL.Search.Vector
         }
     }
 }

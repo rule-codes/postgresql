@@ -74,7 +74,7 @@
                 throw .connection("\(error) while listening on \(channel.name)")
             }
             defer { lease.release() }
-            let heartbeat = Heartbeat(lease.connection, limit: configuration.statementTimeout, logger: engine.logger)
+            let heartbeat = Heartbeat(lease.connection, limit: configuration.timeout.statement, logger: engine.logger)
             defer { heartbeat.stop() }
             let result: Result<Value, ISO.`9075`.Error>
             do {

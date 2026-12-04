@@ -72,25 +72,47 @@ extension SQL.QueryExpression where QueryValue: Numeric & SQL.QueryBindable {
         SQL.Expression("power(\(self), \(exponent))", as: Double.self)
     }
 
-    public func scale() -> some SQL.QueryExpression<Int> {
-        SQL.Expression("scale(\(numeric))", as: Int.self)
+    /// The number of decimal digits after the point: as the value is stored, `scale`, or the fewest that represent
+    /// it exactly, `min_scale`.
+    public func scale(_ kind: PostgreSQL.Scale = .stored) -> some SQL.QueryExpression<Int> {
+        switch kind {
+        case .stored: SQL.Expression("scale(\(numeric))", as: Int.self)
+        case .minimum: SQL.Expression("min_scale(\(numeric))", as: Int.self)
+        }
     }
 
-    public func minScale() -> some SQL.QueryExpression<Int> {
-        SQL.Expression("min_scale(\(numeric))", as: Int.self)
-    }
-
-    public func trimScale() -> some SQL.QueryExpression<QueryValue> {
+    /// The value without its trailing zeros after the point: `trim_scale`.
+    public func trimmed() -> some SQL.QueryExpression<QueryValue> {
         SQL.Expression("trim_scale(\(numeric))", as: QueryValue.self)
     }
 
+    /// Which of `buckets` equal-width buckets between `low` and `high` the value falls in: `width_bucket`.
+    public func bucket(
+        from low: some SQL.QueryExpression<QueryValue>,
+        to high: some SQL.QueryExpression<QueryValue>,
+        of buckets: Cardinal
+    ) -> some SQL.QueryExpression<Int> {
+        precondition(buckets > .zero, "width_bucket needs at least one bucket, got \(buckets)")
+        return SQL.Expression("width_bucket(\(self), \(low), \(high), \(raw: buckets.description))", as: Int.self)
+    }
+
+    @available(*, deprecated, message: "rewrite: scale(.minimum)")
+    public func minScale() -> some SQL.QueryExpression<Int> {
+        scale(.minimum)
+    }
+
+    @available(*, deprecated, renamed: "trimmed()")
+    public func trimScale() -> some SQL.QueryExpression<QueryValue> {
+        trimmed()
+    }
+
+    @available(*, deprecated, renamed: "bucket(from:to:of:)")
     public func widthBucket(
         from low: some SQL.QueryExpression<QueryValue>,
         to high: some SQL.QueryExpression<QueryValue>,
         buckets: Cardinal
     ) -> some SQL.QueryExpression<Int> {
-        precondition(buckets > .zero, "width_bucket needs at least one bucket, got \(buckets)")
-        return SQL.Expression("width_bucket(\(self), \(low), \(high), \(raw: buckets.description))", as: Int.self)
+        bucket(from: low, to: high, of: buckets)
     }
 
     fileprivate var numeric: ISO.`9075`.Fragment {

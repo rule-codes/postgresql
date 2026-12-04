@@ -1,3 +1,4 @@
+public import Cardinal
 public import PostgreSQL_SQL
 
 extension PostgreSQL {
@@ -8,9 +9,13 @@ extension PostgreSQL {
     public struct Configuration: Sendable, Hashable {
         /// The server's host name or address, or, when it starts with `/`, the directory that holds the server's
         /// Unix-domain socket, as libpq reads `host`: `/var/run/postgresql`, `/tmp`. See ``socket``.
+        // swift-linter:disable:next raw concept
+        // REASON: libpq's host, which is a host name, an address, or the directory of a Unix-domain socket; RFC_3986.URI.Host holds only the first two, and ietf-rfc-3986 is not in this package's graph.
         public var host: String
 
         /// The server's port. 5432 by default. A server names its Unix-domain socket after its port too.
+        // swift-linter:disable:next raw concept
+        // REASON: libpq's port, which also names the socket file `.s.PGSQL.<port>`; ietf-rfc-3986 is not in this package's graph.
         public var port: Int
 
         /// The role to connect as.
@@ -27,32 +32,24 @@ extension PostgreSQL {
         public var tls: TLS
 
         /// The most connections the database holds open at once. Work beyond that many waits for one to come free.
-        public var poolSize: Int
+        public var poolSize: Cardinal
 
-        /// How long opening a connection may take before it fails with ``PostgreSQL/Error/Kind/timeout``.
-        public var connectTimeout: Duration
-
-        /// How long a read or write waits for a free connection before it fails with
-        /// ``PostgreSQL/Error/Kind/timeout``.
-        public var acquireTimeout: Duration
-
-        /// How long one statement may wait for the server's answer. A statement that waits longer fails with
-        /// ``PostgreSQL/Error/Kind/timeout`` and its connection is closed, so the pool opens a new one in its place: a
-        /// connection whose other end went silent is given up instead of waited on for ever. The server gives the
-        /// statement up a second later, so that it does not run on and hold a connection of the server's.
-        public var statementTimeout: Duration
+        /// How long opening a connection, waiting for one, and waiting for a statement's answer may take.
+        public var timeout: Timeout
 
         public init(
+            // swift-linter:disable:next raw concept
+            // REASON: libpq's host, which is a host name, an address, or the directory of a Unix-domain socket; RFC_3986.URI.Host holds only the first two, and ietf-rfc-3986 is not in this package's graph.
             host: String,
+            // swift-linter:disable:next raw concept, int public parameter
+            // REASON: libpq's port, which also names the socket file `.s.PGSQL.<port>`; ietf-rfc-3986 is not in this package's graph.
             port: Int = 5432,
             user: String,
             password: String? = nil,
             database: String,
             tls: TLS = .disabled,
-            poolSize: Int = 10,
-            connectTimeout: Duration = .seconds(10),
-            acquireTimeout: Duration = .seconds(30),
-            statementTimeout: Duration = .seconds(30)
+            poolSize: Cardinal = 10,
+            timeout: Timeout = Timeout()
         ) {
             self.host = host
             self.port = port
@@ -61,10 +58,60 @@ extension PostgreSQL {
             self.database = database
             self.tls = tls
             self.poolSize = poolSize
-            self.connectTimeout = connectTimeout
-            self.acquireTimeout = acquireTimeout
-            self.statementTimeout = statementTimeout
+            self.timeout = timeout
         }
+    }
+}
+
+extension PostgreSQL.Configuration {
+    // swift-linter:disable:next raw concept, int public parameter
+    // REASON: the deprecated forwarder keeps the old signature; init(host:port:user:password:database:tls:poolSize:timeout:) replaces it.
+    @available(
+        *,
+        deprecated,
+        message: "rewrite: PostgreSQL.Configuration(host: $0, port: $1, user: $2, password: $3, database: $4, tls: $5, poolSize: Cardinal(UInt($6)), timeout: .init(connect: $7, acquire: $8, statement: $9))"
+    )
+    @_disfavoredOverload
+    public init(
+        host: String,
+        port: Int = 5432,
+        user: String,
+        password: String? = nil,
+        database: String,
+        tls: TLS = .disabled,
+        poolSize: Int = 10,
+        connectTimeout: Duration = .seconds(10),
+        acquireTimeout: Duration = .seconds(30),
+        statementTimeout: Duration = .seconds(30)
+    ) {
+        self.init(
+            host: host,
+            port: port,
+            user: user,
+            password: password,
+            database: database,
+            tls: tls,
+            poolSize: Cardinal(UInt(clamping: poolSize)),
+            timeout: Timeout(connect: connectTimeout, acquire: acquireTimeout, statement: statementTimeout)
+        )
+    }
+
+    @available(*, deprecated, renamed: "timeout.connect")
+    public var connectTimeout: Duration {
+        get { timeout.connect }
+        set { timeout.connect = newValue }
+    }
+
+    @available(*, deprecated, renamed: "timeout.acquire")
+    public var acquireTimeout: Duration {
+        get { timeout.acquire }
+        set { timeout.acquire = newValue }
+    }
+
+    @available(*, deprecated, renamed: "timeout.statement")
+    public var statementTimeout: Duration {
+        get { timeout.statement }
+        set { timeout.statement = newValue }
     }
 }
 
@@ -82,6 +129,8 @@ extension PostgreSQL.Configuration {
     /// The directory a server puts its Unix-domain socket in when nothing says otherwise: `/var/run/postgresql` on
     /// Linux, where the distributions' packages and the official container image put it, and PostgreSQL's own
     /// default `/tmp` elsewhere.
+    // swift-linter:disable:next raw concept
+    // REASON: a directory that ``host`` names as text, as libpq does; file-system's File.Directory is not in this package's graph.
     public static var defaultSocketDirectory: String {
         #if os(Linux) || os(Android)
             "/var/run/postgresql"
@@ -160,6 +209,8 @@ extension PostgreSQL.Configuration {
     /// for such an address, and an address that names its own mode keeps it.
     ///
     /// - Throws: ``Error/invalidURL(_:_:)`` naming the part that is wrong.
+    // swift-linter:disable:next raw concept
+    // REASON: a libpq connection URI, which RFC 3986 does not cover: its host can be a socket directory, given percent-encoded or as the `host` parameter; ietf-rfc-3986 is not in this package's graph.
     public init(url: String, defaultMode: TLS.Mode = .disabled) throws(Error) {
         guard let schemeEnd = url.firstRange(of: "://") else { throw .invalidURL(.scheme, url) }
         let scheme = String(url[..<schemeEnd.lowerBound])
