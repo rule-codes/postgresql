@@ -37,7 +37,7 @@ import Testing
                     values: [.text("%(b|d)%")]
                 )
         )
-        #expect(try PostgreSQL().render((!title.similar(to: "%(b|d)%")).queryFragment).sql == #"("documents"."title" NOT SIMILAR TO $1)"#)
+        #expect(try PostgreSQL().render((!title.similar(to: "%(b|d)%")).queryFragment).sql == #"NOT (("documents"."title" SIMILAR TO $1))"#)
     }
 
     @Test func `regex operators`() throws {
@@ -49,8 +49,8 @@ import Testing
                 )
         )
         #expect(try PostgreSQL().render(title.matches("^a", .insensitive).queryFragment).sql == #"("documents"."title" ~* $1)"#)
-        #expect(try PostgreSQL().render((!title.matches("^A")).queryFragment).sql == #"("documents"."title" !~ $1)"#)
-        #expect(try PostgreSQL().render((!title.matches("^a", .insensitive)).queryFragment).sql == #"("documents"."title" !~* $1)"#)
+        #expect(try PostgreSQL().render((!title.matches("^A")).queryFragment).sql == #"NOT (("documents"."title" ~ $1))"#)
+        #expect(try PostgreSQL().render((!title.matches("^a", .insensitive)).queryFragment).sql == #"NOT (("documents"."title" ~* $1))"#)
     }
 
     @Test func `regexp_like with flags`() throws {

@@ -28,7 +28,7 @@ import Time
             old: nil
         )
         let rendering = try PostgreSQL().render(channel.notify(change).query)
-        #expect(rendering.values.last == .text(#"{"new":{"id":1,"status":"open","total":2},"operation":"INSERT"}"#))
+        #expect(rendering.values.last == .text(#"{"new":{"id":1,"status":"open","total":2.0},"operation":"INSERT"}"#))
     }
 
     @Test func `listening quotes the channel`() throws {

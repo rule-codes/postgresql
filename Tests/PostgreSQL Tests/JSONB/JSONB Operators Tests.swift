@@ -32,14 +32,14 @@ import Testing
         )
     }
 
-    @Test func `element binds an integer index`() throws {
+    @Test func `element inlines an integer index`() throws {
         #expect(
             try PostgreSQL().render(JSONBFixtures.User.columns.settings.element(at: 0).queryFragment)
-                == ISO.`9075`.Rendering(sql: #"("users"."settings" -> $1::integer)"#, values: [.int(0)])
+                == ISO.`9075`.Rendering(sql: #"("users"."settings" -> 0)"#, values: [])
         )
         #expect(
             try PostgreSQL().render(JSONBFixtures.User.columns.settings.element(at: 1, as: String.self).queryFragment)
-                == ISO.`9075`.Rendering(sql: #"("users"."settings" ->> $1::integer)"#, values: [.int(1)])
+                == ISO.`9075`.Rendering(sql: #"("users"."settings" ->> 1)"#, values: [])
         )
     }
 
@@ -138,7 +138,7 @@ import Testing
         )
         #expect(
             try PostgreSQL().render(JSONBFixtures.User.columns.settings.removing(at: 2).queryFragment)
-                == ISO.`9075`.Rendering(sql: #"("users"."settings" - $1::integer)"#, values: [.int(2)])
+                == ISO.`9075`.Rendering(sql: #"("users"."settings" - 2)"#, values: [])
         )
         #expect(
             JSONBFixtures.User.columns.settings.removing(path: JSONBFixtures.reservedPath).queryFragment.debugDescription

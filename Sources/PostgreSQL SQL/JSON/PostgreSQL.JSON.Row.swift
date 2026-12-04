@@ -12,7 +12,10 @@ extension PostgreSQL.JSON {
 
         init<On: SQL.Table>(_ object: IETF.RFC.`8259`.Object, as _: On.Type) {
             self.values = On.TableColumns.allColumns
-                .map { column in object[column.name].flatMap { $0.isNull ? nil : $0 } }
+                .map { column -> IETF.RFC.`8259`.Value? in
+                    guard let value = object[column.name], !value.isNull else { return nil }
+                    return value
+                }
                 .makeIterator()
         }
     }
@@ -57,7 +60,7 @@ extension PostgreSQL.JSON.Row: SQL.QueryDecoder {
     }
 
     public mutating func decode(_ columnType: Int64.Type) throws(SQL.QueryDecodingError) -> Int64? {
-        try next { $0.number?.int64 }
+        try next { value in value.number?.int64 ?? value.bool.map { $0 ? 1 : 0 } }
     }
 
     public mutating func decode(_ columnType: UInt64.Type) throws(SQL.QueryDecodingError) -> UInt64? {
