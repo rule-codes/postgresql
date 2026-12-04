@@ -10,35 +10,37 @@
 
     let seeds = Mutex(0)
 
-    @Suite(
-        .postgreSQL { database in
-            seeds.withLock { $0 += 1 }
-            _ = try await database.writeWithoutTransaction { connection in
-                _ = try connection.execute(#"CREATE TABLE "seeded" ("id" INTEGER PRIMARY KEY)"#)
-                _ = try connection.execute(#"INSERT INTO "seeded" VALUES (1), (2)"#)
+    extension `Live Tests` {
+        @Suite(
+            .postgreSQL { database in
+                seeds.withLock { $0 += 1 }
+                _ = try await database.writeWithoutTransaction { connection in
+                    _ = try connection.execute(#"CREATE TABLE "seeded" ("id" INTEGER PRIMARY KEY)"#)
+                    _ = try connection.execute(#"INSERT INTO "seeded" VALUES (1), (2)"#)
+                }
             }
-        }
-    )
-    struct `Live test databases` {
-        static func count(on database: PostgreSQL.Database) async throws -> Int64 {
-            let values = try await database.read { connection in
-                try connection.fetchAll(#"SELECT count(*) FROM "seeded""#) { row throws(ISO.`9075`.Error) in try row.value(at: 0) }
+        )
+        struct `Live test databases` {
+            static func count(on database: PostgreSQL.Database) async throws -> Int64 {
+                let values = try await database.read { connection in
+                    try connection.fetchAll(#"SELECT count(*) FROM "seeded""#) { row throws(ISO.`9075`.Error) in try row.value(at: 0) }
+                }
+                guard case .int(let count) = values.first else { return -1 }
+                return count
             }
-            guard case .int(let count) = values.first else { return -1 }
-            return count
-        }
 
-        /// The names of the server's databases, read over a connection of its own.
-        static func names() async throws -> Set<String> {
-            var configuration = PostgreSQL.Configuration.test
-            configuration.database = "postgres"
-            configuration.poolSize = 1
-            let server = try PostgreSQL.Database(configuration: configuration)
-            let values = try await server.read { connection in
-                try connection.fetchAll("SELECT datname FROM pg_database") { row throws(ISO.`9075`.Error) in try row.value(at: 0) }
+            /// The names of the server's databases, read over a connection of its own.
+            static func names() async throws -> Set<String> {
+                var configuration = PostgreSQL.Configuration.test
+                configuration.database = "postgres"
+                configuration.poolSize = 1
+                let server = try PostgreSQL.Database(configuration: configuration)
+                let values = try await server.read { connection in
+                    try connection.fetchAll("SELECT datname FROM pg_database") { row throws(ISO.`9075`.Error) in try row.value(at: 0) }
+                }
+                await server.close()
+                return Set(values.compactMap { value in if case .text(let name) = value { name } else { nil } })
             }
-            await server.close()
-            return Set(values.compactMap { value in if case .text(let name) = value { name } else { nil } })
         }
     }
 
@@ -87,13 +89,15 @@
         }
     }
 
-    @Suite struct `Test database names` {
-        @Test func `a name is orphaned only when it is a test database's and its process is gone`() {
-            let current = ISO.`9945`.Kernel.Process.ID.current.rawValue
-            #expect(PostgreSQL.TestDatabase.Name.isOrphaned("scratch_p\(Int32.max)_0"))
-            #expect(!PostgreSQL.TestDatabase.Name.isOrphaned("scratch_p\(current)_0"))
-            #expect(!PostgreSQL.TestDatabase.Name.isOrphaned("swift_postgresql_4e6842fc266c7249"))
-            #expect(!PostgreSQL.TestDatabase.Name.isOrphaned("scratch_px_0"))
+    extension `Live Tests` {
+        @Suite struct `Test database names` {
+            @Test func `a name is orphaned only when it is a test database's and its process is gone`() {
+                let current = ISO.`9945`.Kernel.Process.ID.current.rawValue
+                #expect(PostgreSQL.TestDatabase.Name.isOrphaned("scratch_p\(Int32.max)_0"))
+                #expect(!PostgreSQL.TestDatabase.Name.isOrphaned("scratch_p\(current)_0"))
+                #expect(!PostgreSQL.TestDatabase.Name.isOrphaned("swift_postgresql_4e6842fc266c7249"))
+                #expect(!PostgreSQL.TestDatabase.Name.isOrphaned("scratch_px_0"))
+            }
         }
     }
 #endif
