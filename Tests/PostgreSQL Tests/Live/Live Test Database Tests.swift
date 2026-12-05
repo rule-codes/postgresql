@@ -101,3 +101,31 @@
         }
     }
 #endif
+
+#if PostgresNIO && !os(Windows)
+    extension `Live Tests`.`Live test databases` {
+        @Suite struct `Schemas` {
+            @Test
+            func `a connection looks names up in the configuration's schemas, in order`() async throws {
+                var configuration = PostgreSQL.TestDatabase.database.configuration
+                configuration.schemas = ["first", "second"]
+                configuration.poolSize = 1
+                let database = try PostgreSQL.Database(configuration: configuration)
+                _ = try await database.write(transaction: .omitted) { connection in
+                    _ = try connection.execute(#"CREATE SCHEMA "first""#)
+                    _ = try connection.execute(#"CREATE SCHEMA "second""#)
+                    _ = try connection.execute(#"CREATE TABLE "second"."only" ("id" INTEGER PRIMARY KEY)"#)
+                    _ = try connection.execute(#"CREATE TABLE "made" ("id" INTEGER PRIMARY KEY)"#)
+                    _ = try connection.execute(#"INSERT INTO "only" VALUES (1)"#)
+                }
+                let found = try await database.read { connection in
+                    try connection.fetchAll(
+                        #"SELECT table_schema FROM information_schema.tables WHERE table_name = 'made'"#
+                    ) { row throws(ISO.`9075`.Error) in try row.value(at: 0) }
+                }
+                await database.close()
+                #expect(found == [.text("first")])
+            }
+        }
+    }
+#endif

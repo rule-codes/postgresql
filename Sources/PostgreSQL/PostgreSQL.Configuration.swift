@@ -37,6 +37,10 @@ extension PostgreSQL {
         /// How long opening a connection, waiting for one, and waiting for a statement's answer may take.
         public var timeout: Timeout
 
+        /// The schemas a name without a schema is looked up in, in order, on every connection: the server's
+        /// `search_path`. Empty leaves the server's own. A new table without a schema goes to the first that exists.
+        public var schemas: [String] = []
+
         public init(
             // swift-linter:disable:next raw concept
             // REASON: libpq's host, which is a host name, an address, or the directory of a Unix-domain socket; RFC_3986.URI.Host holds only the first two, and ietf-rfc-3986 is not in this package's graph.
@@ -398,7 +402,17 @@ extension PostgreSQL.Configuration {
             let limit = timeout.statement + .seconds(1)
             let milliseconds = limit.components.seconds * 1_000 + limit.components.attoseconds / 1_000_000_000_000_000
             configuration.options.additionalStartupParameters = [("statement_timeout", "\(milliseconds)")]
+            if !schemas.isEmpty {
+                configuration.options.additionalStartupParameters.append(("search_path", path))
+            }
             return configuration
+        }
+    }
+
+    extension PostgreSQL.Configuration {
+        /// ``schemas`` as the server reads `search_path`: each name quoted, so a name is taken as it is written.
+        var path: String {
+            schemas.map { "\"" + $0.replacing("\"", with: "\"\"") + "\"" }.joined(separator: ",")
         }
     }
 
