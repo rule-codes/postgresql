@@ -2,11 +2,11 @@ public import Cardinal
 internal import ISO_9075_Foundation
 public import SQL
 
-extension SQL.QueryExpression where QueryValue == String {
+extension SQL.Query.Expression where QueryValue == String {
     public func ilike(
         _ pattern: some StringProtocol,
         escape: Character? = nil
-    ) -> some SQL.QueryExpression<Bool> {
+    ) -> some SQL.Query.Expression<Bool> {
         matching("ILIKE", pattern, escape: escape)
     }
 
@@ -14,7 +14,7 @@ extension SQL.QueryExpression where QueryValue == String {
     public func similar(
         to pattern: some StringProtocol,
         escape: Character? = nil
-    ) -> some SQL.QueryExpression<Bool> {
+    ) -> some SQL.Query.Expression<Bool> {
         matching("SIMILAR TO", pattern, escape: escape)
     }
 
@@ -22,7 +22,7 @@ extension SQL.QueryExpression where QueryValue == String {
     public func matches(
         _ pattern: some StringProtocol,
         _ sensitivity: PostgreSQL.Pattern.Sensitivity = .sensitive
-    ) -> some SQL.QueryExpression<Bool> {
+    ) -> some SQL.Query.Expression<Bool> {
         matching(sensitivity.operator, pattern)
     }
 
@@ -31,7 +31,7 @@ extension SQL.QueryExpression where QueryValue == String {
     public func regexpLike(
         _ pattern: some StringProtocol,
         flags: String? = nil
-    ) -> some SQL.QueryExpression<Bool> {
+    ) -> some SQL.Query.Expression<Bool> {
         SQL.Expression(
             regexp("regexp_like", [String(pattern).queryFragment], [flags?.queryFragment], defaults: [""]),
             as: Bool.self
@@ -44,7 +44,7 @@ extension SQL.QueryExpression where QueryValue == String {
         _ pattern: some StringProtocol,
         start: Cardinal? = nil,
         flags: String? = nil
-    ) -> some SQL.QueryExpression<Int> {
+    ) -> some SQL.Query.Expression<Int> {
         SQL.Expression(
             regexp(
                 "regexp_count",
@@ -63,7 +63,7 @@ extension SQL.QueryExpression where QueryValue == String {
         start: Cardinal? = nil,
         occurrence: Cardinal? = nil,
         flags: String? = nil
-    ) -> some SQL.QueryExpression<Int> {
+    ) -> some SQL.Query.Expression<Int> {
         SQL.Expression(
             regexp(
                 "regexp_instr",
@@ -83,7 +83,7 @@ extension SQL.QueryExpression where QueryValue == String {
         start: Cardinal? = nil,
         occurrence: Cardinal? = nil,
         flags: String? = nil
-    ) -> some SQL.QueryExpression<String> {
+    ) -> some SQL.Query.Expression<String> {
         SQL.Expression(
             regexp(
                 "regexp_replace",
@@ -104,7 +104,7 @@ extension SQL.QueryExpression where QueryValue == String {
         start: Cardinal? = nil,
         occurrence: Cardinal? = nil,
         flags: String? = nil
-    ) -> some SQL.QueryExpression<String?> {
+    ) -> some SQL.Query.Expression<String?> {
         SQL.Expression(
             regexp(
                 "regexp_substr",
@@ -121,7 +121,7 @@ extension SQL.QueryExpression where QueryValue == String {
     public func regexpMatches(
         _ pattern: String,
         flags: String = "g"
-    ) -> some SQL.QueryExpression<PostgreSQL.Array<String>> {
+    ) -> some SQL.Query.Expression<PostgreSQL.Array<String>> {
         SQL.Expression(
             "regexp_matches(\(self), \(bind: pattern), \(bind: flags))",
             as: PostgreSQL.Array<String>.self
@@ -133,7 +133,7 @@ extension SQL.QueryExpression where QueryValue == String {
     public func regexpSplitToTable(
         _ pattern: String,
         flags: String? = nil
-    ) -> some SQL.QueryExpression<String> {
+    ) -> some SQL.Query.Expression<String> {
         SQL.Expression(
             "regexp_split_to_table(\(([queryFragment, pattern.queryFragment] + (flags.map { [$0.queryFragment] } ?? [])).joined(separator: ", ")))",
             as: String.self

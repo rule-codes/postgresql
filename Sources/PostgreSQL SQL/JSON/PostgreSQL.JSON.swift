@@ -1,7 +1,7 @@
 public import Byte
 internal import ISO_9075_Foundation
 internal import JSON
-internal import RFC_8259
+internal import IETF_RFC_8259
 public import SQL
 internal import Time
 
@@ -10,10 +10,10 @@ extension PostgreSQL {
 }
 
 extension PostgreSQL.JSON {
-    public static func buildArray<each Value: SQL.QueryExpression>(
+    public static func buildArray<each Value: SQL.Query.Expression>(
         _ values: repeat each Value,
         format: Format = .jsonb
-    ) -> some SQL.QueryExpression<[Byte]> {
+    ) -> some SQL.Query.Expression<[Byte]> {
         SQL.Expression(
             "\(raw: format.rawValue)_build_array(\(fragments(repeat each values).joined(separator: ", ")))",
             as: [Byte].self
@@ -21,10 +21,10 @@ extension PostgreSQL.JSON {
     }
 
     /// A JSON or JSONB object of the key and value `pairs`: `jsonb_build_object`, `json_build_object`.
-    public static func object<each Value: SQL.QueryExpression>(
+    public static func object<each Value: SQL.Query.Expression>(
         _ pairs: repeat (String, each Value),
         format: Format = .jsonb
-    ) -> some SQL.QueryExpression<[Byte]> {
+    ) -> some SQL.Query.Expression<[Byte]> {
         SQL.Expression(
             "\(raw: format.rawValue)_build_object(\(members(repeat each pairs).joined(separator: ", ")))",
             as: [Byte].self
@@ -43,7 +43,7 @@ extension PostgreSQL.JSON {
         keys: [String],
         values: [String],
         format: Format = .jsonb
-    ) -> some SQL.QueryExpression<[Byte]> {
+    ) -> some SQL.Query.Expression<[Byte]> {
         precondition(keys.count == values.count, "\(format.rawValue)_object needs exactly one value per key")
         return SQL.Expression(
             "\(raw: format.rawValue)_object(\(textArray(keys)), \(textArray(values)))",
@@ -51,7 +51,7 @@ extension PostgreSQL.JSON {
         )
     }
 
-    public static func row<T: SQL.Table>(_ table: T.Type) -> some SQL.QueryExpression<[Byte]> {
+    public static func row<T: SQL.Table>(_ table: T.Type) -> some SQL.Query.Expression<[Byte]> {
         SQL.Expression("row_to_json(\(table).*)", as: [Byte].self)
     }
 }
@@ -73,7 +73,7 @@ extension PostgreSQL.JSON {
         "\(PostgreSQL.JSONB(value))::jsonb"
     }
 
-    static func object(_ text: String) throws(SQL.QueryDecodingError) -> IETF.RFC.`8259`.Object {
+    static func object(_ text: String) throws(SQL.Query.Decoding.Error) -> IETF.RFC.`8259`.Object {
         let parsed: JSON
         do throws(JSON.Error) {
             parsed = try JSON.parse(text)
@@ -106,7 +106,7 @@ extension PostgreSQL.JSON {
         return offset.first == "-" ? -seconds : seconds
     }
 
-    static func fragments<each Value: SQL.QueryExpression>(
+    static func fragments<each Value: SQL.Query.Expression>(
         _ values: repeat each Value
     ) -> [ISO.`9075`.Fragment] {
         var fragments: [ISO.`9075`.Fragment] = []
@@ -116,7 +116,7 @@ extension PostgreSQL.JSON {
         return fragments
     }
 
-    static func members<each Value: SQL.QueryExpression>(
+    static func members<each Value: SQL.Query.Expression>(
         _ pairs: repeat (String, each Value)
     ) -> [ISO.`9075`.Fragment] {
         var members: [ISO.`9075`.Fragment] = []

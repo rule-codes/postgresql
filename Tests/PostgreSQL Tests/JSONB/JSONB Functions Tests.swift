@@ -36,7 +36,7 @@ extension `JSONB Tests` {
 
         @Test func `processing functions`() throws {
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.compacted().queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.settings.pruned().queryFragment).sql
                     == #"jsonb_strip_nulls("users"."settings")"#
             )
             #expect(

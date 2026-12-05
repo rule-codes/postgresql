@@ -37,7 +37,7 @@ extension PostgreSQL.Notification.Channel where Payload: Codable & SendableMetat
             name: name,
             encode: { "\(PostgreSQL.JSONB($0).textBinding)" },
             decode: { payload throws(ISO.`9075`.Error) in
-                do throws(SQL.QueryDecodingError) {
+                do throws(SQL.Query.Decoding.Error) {
                     return try PostgreSQL.JSONB<Payload>(text: payload).document
                 } catch {
                     throw .decoding("\(error) in a notification on \(name)")
@@ -73,7 +73,7 @@ extension PostgreSQL.Notification.Channel {
                 "json_build_object('operation', \(bind: change.operation.rawValue), 'new', \(PostgreSQL.Notification.Change<On>.json(change.new)), 'old', \(PostgreSQL.Notification.Change<On>.json(change.old)))::text"
             },
             decode: { payload throws(ISO.`9075`.Error) in
-                do throws(SQL.QueryDecodingError) {
+                do throws(SQL.Query.Decoding.Error) {
                     return try PostgreSQL.Notification.Change<On>(json: payload)
                 } catch {
                     throw .decoding("\(error) in a notification on \(name)")
@@ -109,7 +109,7 @@ extension PostgreSQL.Notification.Channel {
         let notifying = trigger(on: table, events, timing: timing)
         return [
             function(on: table).create(body: body(rows: rows)),
-            notifying.drop(.optional),
+            notifying.drop(.ignored),
             notifying.create(),
         ]
     }
@@ -118,8 +118,8 @@ extension PostgreSQL.Notification.Channel {
     public func uninstall<On: SQL.Table>(on table: On.Type) -> [SQL.Expression<()>]
     where Payload == PostgreSQL.Notification.Change<On> {
         [
-            trigger(on: table).drop(.optional),
-            function(on: table).drop(.optional),
+            trigger(on: table).drop(.ignored),
+            function(on: table).drop(.ignored),
         ]
     }
 

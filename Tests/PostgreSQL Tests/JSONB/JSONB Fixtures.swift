@@ -28,7 +28,7 @@ extension `JSONB Tests` {
 
         static let escapePath = [#"a"b"#, #"c\d"#]
 
-        static func queryValue<Value>(of _: some SQL.QueryExpression<Value>) -> Value.Type {
+        static func queryValue<Value>(of _: some SQL.Query.Expression<Value>) -> Value.Type {
             Value.self
         }
     }

@@ -45,7 +45,7 @@
         }
 
         func create(_ name: ISO.`9075`.Identifier, from template: ISO.`9075`.Identifier?) async throws {
-            _ = try await connection.autocommit { connection in
+            _ = try await connection.write(transaction: .omitted) { connection in
                 if let template {
                     try connection.execute("CREATE DATABASE \(name) TEMPLATE \(template)")
                 } else {
@@ -55,7 +55,7 @@
         }
 
         func drop(_ name: ISO.`9075`.Identifier) async throws {
-            _ = try await connection.autocommit { connection in
+            _ = try await connection.write(transaction: .omitted) { connection in
                 try connection.execute("DROP DATABASE IF EXISTS \(name) WITH (FORCE)")
             }
         }

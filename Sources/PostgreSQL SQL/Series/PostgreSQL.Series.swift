@@ -9,10 +9,10 @@ extension PostgreSQL {
 
 extension PostgreSQL.Series {
     public static func generate(
-        from start: some SQL.QueryExpression<Int>,
-        through stop: some SQL.QueryExpression<Int>,
-        by step: (some SQL.QueryExpression<Int>)? = Int?.none
-    ) -> some SQL.QueryExpression<Int> {
+        from start: some SQL.Query.Expression<Int>,
+        through stop: some SQL.Query.Expression<Int>,
+        by step: (some SQL.Query.Expression<Int>)? = Int?.none
+    ) -> some SQL.Query.Expression<Int> {
         SQL.Expression(
             "generate_series(\(([start.queryFragment, stop.queryFragment] + (step.map { [$0.queryFragment] } ?? [])).joined(separator: ", ")))",
             as: Int.self
@@ -20,27 +20,27 @@ extension PostgreSQL.Series {
     }
 
     public static func generate(
-        from start: some SQL.QueryExpression<Time.Instant>,
-        through stop: some SQL.QueryExpression<Time.Instant>,
+        from start: some SQL.Query.Expression<Time.Instant>,
+        through stop: some SQL.Query.Expression<Time.Instant>,
         every interval: String
-    ) -> some SQL.QueryExpression<Time.Instant> {
+    ) -> some SQL.Query.Expression<Time.Instant> {
         SQL.Expression(
             "generate_series(\(start), \(stop), \(text: interval)::interval)",
             as: Time.Instant.self
         )
     }
 
-    public static func unnest<Source: SQL.QueryExpression>(
+    public static func unnest<Source: SQL.Query.Expression>(
         _ array: Source
-    ) -> some SQL.QueryExpression<Source.QueryValue.Element> where Source.QueryValue: PostgreSQL.Collection {
+    ) -> some SQL.Query.Expression<Source.QueryValue.Element> where Source.QueryValue: PostgreSQL.Collection {
         SQL.Expression("unnest(\(array))", as: Source.QueryValue.Element.self)
     }
 
     public static func subscripts(
-        of array: some SQL.QueryExpression<some PostgreSQL.Collection>,
+        of array: some SQL.Query.Expression<some PostgreSQL.Collection>,
         dimension: Cardinal = 1,
         _ order: PostgreSQL.Series.Order = .ascending
-    ) -> some SQL.QueryExpression<Int> {
+    ) -> some SQL.Query.Expression<Int> {
         SQL.Expression(
             "generate_subscripts(\(array), \(raw: dimension.description)\(raw: order == .descending ? ", TRUE" : ""))",
             as: Int.self

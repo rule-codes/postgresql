@@ -4,7 +4,7 @@
     import ISO_9075_Foundation
     import PostgreSQL
     import PostgreSQL_Test_Support
-    import RFC_4122
+    import IETF_RFC_4122
     import SQL
     import Testing
     import Time

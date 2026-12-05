@@ -1,5 +1,5 @@
 internal import ISO_9075_Foundation
-internal import RFC_8259
+internal import IETF_RFC_8259
 internal import SQL
 
 extension PostgreSQL.Notification {
@@ -27,12 +27,12 @@ extension PostgreSQL.Notification.Change: Hashable where Row: Hashable {}
 extension PostgreSQL.Notification.Change: Sendable where Row: Sendable {}
 
 extension PostgreSQL.Notification.Change where Row: SQL.Table, Row.QueryOutput == Row {
-    init(json text: String) throws(SQL.QueryDecodingError) {
+    init(json text: String) throws(SQL.Query.Decoding.Error) {
         let object = try PostgreSQL.JSON.object(text)
         guard let operation = object["operation"]?.string.flatMap(PostgreSQL.Notification.Operation.init(rawValue:)) else {
             throw .dataCorrupted("\(text) names no operation")
         }
-        func row(_ key: String) throws(SQL.QueryDecodingError) -> Row? {
+        func row(_ key: String) throws(SQL.Query.Decoding.Error) -> Row? {
             guard let fields = object[key]?.object else { return nil }
             var decoder = PostgreSQL.JSON.Row(fields, as: Row.self)
             return try Row(decoder: &decoder)

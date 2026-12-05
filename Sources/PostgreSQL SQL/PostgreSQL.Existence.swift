@@ -1,24 +1,34 @@
 extension PostgreSQL {
-    /// Whether a statement requires its object's state or tolerates it: `.optional` adds `IF EXISTS` to a `DROP`
-    /// and `IF NOT EXISTS` to an `ADD`.
+    /// What a schema statement does when the object it names already exists (`ADD`) or is missing (`DROP`).
     public enum Existence: Sendable, Hashable, CaseIterable {
-        case required
-        case optional
+        /// The statement fails with an error. This is PostgreSQL's default.
+        case rejected
+
+        /// The statement does nothing (`IF NOT EXISTS`, `IF EXISTS`).
+        case ignored
     }
 }
 
 extension PostgreSQL.Existence {
     var exists: String {
         switch self {
-        case .required: ""
-        case .optional: "IF EXISTS "
+        case .rejected: ""
+        case .ignored: "IF EXISTS "
         }
     }
 
     var absent: String {
         switch self {
-        case .required: ""
-        case .optional: "IF NOT EXISTS "
+        case .rejected: ""
+        case .ignored: "IF NOT EXISTS "
         }
     }
+}
+
+extension PostgreSQL.Existence {
+    @available(*, deprecated, renamed: "rejected")
+    public static var required: Self { .rejected }
+
+    @available(*, deprecated, renamed: "ignored")
+    public static var optional: Self { .ignored }
 }

@@ -135,14 +135,16 @@
             }
         }
 
-        /// Runs `body` outside of any transaction: what it executes commits statement by statement, unless it opens a
-        /// transaction itself.
+        /// Runs `body` on a connection of the pool, in a transaction of its own when `transaction` is
+        /// ``Transaction/opened``. With ``Transaction/omitted`` what it executes commits statement by statement,
+        /// unless it opens a transaction itself.
         @_disfavoredOverload
-        nonisolated(nonsending) public func autocommit<T>(
+        nonisolated(nonsending) public func write<T>(
+            transaction: PostgreSQL.Database.Transaction,
             _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
         ) async throws -> sending T {
             do throws(Fault<any Swift.Error>) {
-                return try await engine.run(begin: nil, end: nil, body)
+                return try await engine.run(begin: transaction.begin, end: transaction.end, body)
             } catch {
                 switch error {
                 case .database(let failure): throw failure
@@ -151,19 +153,12 @@
             }
         }
 
-        @_disfavoredOverload
-        @available(*, deprecated, renamed: "autocommit(_:)")
-        nonisolated(nonsending) public func writeWithoutTransaction<T>(
-            _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
-        ) async throws -> sending T {
-            try await autocommit(body)
-        }
-
-        nonisolated(nonsending) public func autocommit<T>(
+        nonisolated(nonsending) public func write<T>(
+            transaction: PostgreSQL.Database.Transaction,
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
             do throws(Fault<PostgreSQL.Error>) {
-                return try await engine.run(begin: nil, end: nil, body)
+                return try await engine.run(begin: transaction.begin, end: transaction.end, body)
             } catch {
                 switch error {
                 case .database(let failure), .body(let failure, _): throw failure
@@ -171,11 +166,38 @@
             }
         }
 
-        @available(*, deprecated, renamed: "autocommit(_:)")
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: write(transaction: .omitted, $0)")
+        nonisolated(nonsending) public func autocommit<T>(
+            _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
+        ) async throws -> sending T {
+            try await write(transaction: .omitted, body)
+        }
+
+        @available(*, deprecated, message: "rewrite: write(transaction: .omitted, $0)")
+        nonisolated(nonsending) public func autocommit<T>(
+            _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
+        ) async throws(PostgreSQL.Error) -> sending T {
+            try await write(transaction: .omitted, body)
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: write(transaction: .omitted, $0)")
+        // swift-linter:disable:next compound identifier
+        // REASON: a deprecated forwarder keeps its old name for one landing.
+        nonisolated(nonsending) public func writeWithoutTransaction<T>(
+            _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
+        ) async throws -> sending T {
+            try await write(transaction: .omitted, body)
+        }
+
+        @available(*, deprecated, message: "rewrite: write(transaction: .omitted, $0)")
+        // swift-linter:disable:next compound identifier
+        // REASON: a deprecated forwarder keeps its old name for one landing.
         nonisolated(nonsending) public func writeWithoutTransaction<T>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
-            try await autocommit(body)
+            try await write(transaction: .omitted, body)
         }
     }
 
@@ -238,11 +260,12 @@
         }
 
         @_disfavoredOverload
-        nonisolated(nonsending) public func autocommit<Value>(
+        nonisolated(nonsending) public func write<Value>(
+            transaction: PostgreSQL.Database.Transaction,
             _ body: sending (borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> sending Value
         ) async throws(ISO.`9075`.Error) -> sending Value {
             do throws(Fault<ISO.`9075`.Error>) {
-                return try await engine.run(begin: nil, end: nil, body)
+                return try await engine.run(begin: transaction.begin, end: transaction.end, body)
             } catch {
                 switch error {
                 case .database(let failure): throw ISO.`9075`.Error(failure)
@@ -252,11 +275,21 @@
         }
 
         @_disfavoredOverload
-        @available(*, deprecated, renamed: "autocommit(_:)")
+        @available(*, deprecated, message: "rewrite: write(transaction: .omitted, $0)")
+        nonisolated(nonsending) public func autocommit<Value>(
+            _ body: sending (borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> sending Value
+        ) async throws(ISO.`9075`.Error) -> sending Value {
+            try await write(transaction: .omitted, body)
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: write(transaction: .omitted, $0)")
+        // swift-linter:disable:next compound identifier
+        // REASON: a deprecated forwarder keeps its old name for one landing.
         nonisolated(nonsending) public func writeWithoutTransaction<Value>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> sending Value
         ) async throws(ISO.`9075`.Error) -> sending Value {
-            try await autocommit(body)
+            try await write(transaction: .omitted, body)
         }
     }
 

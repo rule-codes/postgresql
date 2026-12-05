@@ -42,7 +42,7 @@ extension PostgreSQL.Aggregate {
 
 extension PostgreSQL.Aggregate: Sendable {}
 
-extension PostgreSQL.Aggregate: SQL.QueryExpression {
+extension PostgreSQL.Aggregate: SQL.Query.Expression {
     public var queryFragment: ISO.`9075`.Fragment {
         let quantifier: ISO.`9075`.Fragment =
             switch self.quantifier {

@@ -95,7 +95,7 @@
         public func cursor<Value>(
             _ statement: ISO.`9075`.Fragment,
             batch: Cardinal,
-            decoding: @escaping (inout SQL.QueryRowDecoder<PostgreSQL.Row>) throws(SQL.QueryDecodingError) -> Value
+            decoding: @escaping (inout SQL.Query.Decoding.Row<PostgreSQL.Row>) throws(SQL.Query.Decoding.Error) -> Value
         ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<Value> {
             try PostgreSQL.Cursor(statement, on: self, batch: Int(clamping: batch), decode: decoding)
         }

@@ -5,8 +5,8 @@ extension PostgreSQL.Search {
         public let column: String
         public let weight: Weight
 
-        public init<Value>(_ column: KeyPath<On.TableColumns, SQL.TableColumn<On, Value>>, weight: Weight)
-        where Value: SQL.QueryRepresentable & SQL.QueryBindable & _OptionalPromotable<String?> {
+        public init<Value>(_ column: KeyPath<On.TableColumns, SQL.Columns.Stored<On, Value>>, weight: Weight)
+        where Value: SQL.Query.Representable & SQL.Query.Bindable & _OptionalPromotable<String?> {
             self.column = On.columns[keyPath: column].name
             self.weight = weight
         }

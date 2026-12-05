@@ -1,6 +1,6 @@
 import ISO_9075_Foundation
 import PostgreSQL
-import RFC_4122
+import IETF_RFC_4122
 import SQL
 import SQL_Macros
 import Testing
@@ -26,8 +26,8 @@ extension `UUID Tests` {
         }
 
         @Test func `extraction from a UUID column`() throws {
-            let version: some SQL.QueryExpression<Int?> = Fixtures.User.columns.id.extractVersion()
-            let timestamp: some SQL.QueryExpression<Time.Instant?> = Fixtures.User.columns.id.extractTimestamp()
+            let version: some SQL.Query.Expression<Int?> = Fixtures.User.columns.id.extractVersion()
+            let timestamp: some SQL.Query.Expression<Time.Instant?> = Fixtures.User.columns.id.extractTimestamp()
             #expect(try PostgreSQL().render(version.queryFragment).sql == #"uuid_extract_version("users"."id")"#)
             #expect(try PostgreSQL().render(timestamp.queryFragment).sql == #"uuid_extract_timestamp("users"."id")"#)
         }

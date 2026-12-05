@@ -35,16 +35,16 @@ extension PostgreSQL.Subquery.Quantified {
     }
 }
 
-extension PostgreSQL.Subquery.Quantified where Value: SQL.QueryBindable & SQL.QueryDecodable {
-    public static func `any`(_ array: some SQL.QueryExpression<PostgreSQL.Array<Value>>) -> Self {
+extension PostgreSQL.Subquery.Quantified where Value: SQL.Query.Bindable & SQL.Query.Decodable {
+    public static func `any`(_ array: some SQL.Query.Expression<PostgreSQL.Array<Value>>) -> Self {
         Self(.any, array.queryFragment)
     }
 
-    public static func all(_ array: some SQL.QueryExpression<PostgreSQL.Array<Value>>) -> Self {
+    public static func all(_ array: some SQL.Query.Expression<PostgreSQL.Array<Value>>) -> Self {
         Self(.all, array.queryFragment)
     }
 
-    public static func `some`(_ array: some SQL.QueryExpression<PostgreSQL.Array<Value>>) -> Self {
+    public static func `some`(_ array: some SQL.Query.Expression<PostgreSQL.Array<Value>>) -> Self {
         Self(.some, array.queryFragment)
     }
 }

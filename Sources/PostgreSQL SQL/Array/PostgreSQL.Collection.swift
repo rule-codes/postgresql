@@ -2,8 +2,8 @@ public import SQL
 
 extension PostgreSQL {
     /// A value PostgreSQL stores as an array: `PostgreSQL.Array`, or an optional one.
-    public protocol Collection: SQL.QueryBindable {
-        associatedtype Element: SQL.QueryBindable & SQL.QueryDecodable
+    public protocol Collection: SQL.Query.Bindable {
+        associatedtype Element: SQL.Query.Bindable & SQL.Query.Decodable
     }
 }
 

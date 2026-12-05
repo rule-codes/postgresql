@@ -4,7 +4,7 @@ extension PostgreSQL.Array {
     struct Literal {
         let fields: [Field]
 
-        init(_ text: String) throws(SQL.QueryDecodingError) {
+        init(_ text: String) throws(SQL.Query.Decoding.Error) {
             var characters = text[...]
             guard characters.popFirst() == "{", characters.popLast() == "}" else {
                 throw .dataCorrupted("\(text) as a one-dimensional array")
@@ -26,7 +26,7 @@ extension PostgreSQL.Array.Literal {
     private static func field(
         _ characters: inout Substring,
         in text: String
-    ) throws(SQL.QueryDecodingError) -> PostgreSQL.Array<Element>.Field {
+    ) throws(SQL.Query.Decoding.Error) -> PostgreSQL.Array<Element>.Field {
         guard characters.first == "\"" else {
             let unquoted = characters.prefix { $0 != "," }
             characters.removeFirst(unquoted.count)

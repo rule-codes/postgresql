@@ -7,7 +7,7 @@
 
     /// Neither Sendable nor a value: what a body may capture and what it may return.
     private final class Tally {
-        var count = 0
+        var count: Cardinal = 0
     }
 
     private func thread() -> ObjectIdentifier { ObjectIdentifier(Thread.current) }

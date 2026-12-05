@@ -29,7 +29,7 @@ extension `Trigger Tests` {
         }
 
         @Test func `a schema qualifies the function`() throws {
-            let rendering = try PostgreSQL().render(PostgreSQL.Function("touch", schema: "audit").drop(.optional, .cascade).query)
+            let rendering = try PostgreSQL().render(PostgreSQL.Function("touch", schema: "audit").drop(.ignored, .cascade).query)
             #expect(rendering.sql == #"DROP FUNCTION IF EXISTS "audit"."touch"() CASCADE"#)
         }
     }
@@ -63,7 +63,7 @@ extension `Trigger Tests` {
 
         @Test func `a trigger drops from its table`() throws {
             let trigger = PostgreSQL.Trigger<Fixtures.Order>("orders_touch", .after, [.truncate], level: .statement, executing: touch)
-            #expect(try PostgreSQL().render(trigger.drop(.optional).query).sql == #"DROP TRIGGER IF EXISTS "orders_touch" ON "orders""#)
+            #expect(try PostgreSQL().render(trigger.drop(.ignored).query).sql == #"DROP TRIGGER IF EXISTS "orders_touch" ON "orders""#)
         }
     }
 }

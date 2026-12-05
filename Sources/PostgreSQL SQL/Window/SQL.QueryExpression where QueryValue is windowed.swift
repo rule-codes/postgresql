@@ -2,7 +2,7 @@ public import Cardinal
 internal import ISO_9075_Foundation
 public import SQL
 
-extension SQL.QueryExpression where QueryValue: SQL.QueryBindable {
+extension SQL.Query.Expression where QueryValue: SQL.Query.Bindable {
     public func lag(
         offset: Cardinal = 1,
         default defaultValue: QueryValue? = nil

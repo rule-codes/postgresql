@@ -34,8 +34,8 @@ extension PostgreSQL.Trigger.Event {
 
     public static var truncate: Self { Self("TRUNCATE") }
 
-    public static func update<each Value: SQL.QueryRepresentable & SQL.QueryBindable>(
-        of columns: repeat KeyPath<On.TableColumns, SQL.TableColumn<On, each Value>>
+    public static func update<each Value: SQL.Query.Representable & SQL.Query.Bindable>(
+        of columns: repeat KeyPath<On.TableColumns, SQL.Columns.Stored<On, each Value>>
     ) -> Self {
         var names: [String] = []
         for column in repeat each columns {

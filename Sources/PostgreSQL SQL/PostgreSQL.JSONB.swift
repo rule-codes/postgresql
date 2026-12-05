@@ -19,7 +19,7 @@ extension PostgreSQL.JSONB: Hashable where Value: Hashable {}
 
 extension PostgreSQL.JSONB: Sendable where Value: Sendable {}
 
-extension PostgreSQL.JSONB: SQL.QueryRepresentable {
+extension PostgreSQL.JSONB: SQL.Query.Representable {
     public init(queryOutput: Value) {
         self.init(queryOutput)
     }
@@ -27,24 +27,24 @@ extension PostgreSQL.JSONB: SQL.QueryRepresentable {
     public var queryOutput: Value { document }
 }
 
-extension PostgreSQL.JSONB: SQL.QueryBindable {
+extension PostgreSQL.JSONB: SQL.Query.Bindable {
     public var queryBinding: ISO.`9075`.Value {
         do throws(EncodingError) {
-            return .json(try JSON(encoding: document).serialize(sortKeys: true, as: [UInt8].self).map(Byte.init(bitPattern:)))
+            return .json(try JSON(encoding: document).serialize(keys: true ? .sorted : .preserved, as: [UInt8].self).map(Byte.init(bitPattern:)))
         } catch {
             return .invalid(ISO.`9075`.Value.Failure(error))
         }
     }
 }
 
-extension PostgreSQL.JSONB: SQL.QueryDecodable {
-    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
+extension PostgreSQL.JSONB: SQL.Query.Decodable {
+    public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
         try self.init(text: try String(decoder: &decoder))
     }
 }
 
 extension PostgreSQL.JSONB {
-    init(text: String) throws(SQL.QueryDecodingError) {
+    init(text: String) throws(SQL.Query.Decoding.Error) {
         let parsed: JSON
         do throws(JSON.Error) {
             parsed = try JSON.parse(text)
@@ -60,7 +60,7 @@ extension PostgreSQL.JSONB {
 
     var textBinding: ISO.`9075`.Value {
         do throws(EncodingError) {
-            return .text(try JSON(encoding: document).serialize(sortKeys: true))
+            return .text(try JSON(encoding: document).serialize(keys: true ? .sorted : .preserved))
         } catch {
             return .invalid(ISO.`9075`.Value.Failure(error))
         }

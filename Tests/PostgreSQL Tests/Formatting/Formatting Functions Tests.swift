@@ -22,7 +22,7 @@ extension `Formatting Tests` {
         }
 
         @Test func `parsing functions bind the format`() throws {
-            let date: some SQL.QueryExpression<Time.Instant> = columns.reference.date(format: "YYYY-MM-DD")
+            let date: some SQL.Query.Expression<Time.Instant> = columns.reference.date(format: "YYYY-MM-DD")
             #expect(
                 try PostgreSQL().render(date.queryFragment)
                     == ISO.`9075`.Rendering(
@@ -35,7 +35,7 @@ extension `Formatting Tests` {
         }
 
         @Test func `to_timestamp converts epoch seconds`() throws {
-            let timestamp: some SQL.QueryExpression<Time.Instant> = columns.amount.instant()
+            let timestamp: some SQL.Query.Expression<Time.Instant> = columns.amount.instant()
             #expect(try PostgreSQL().render(timestamp.queryFragment).sql == #"to_timestamp("invoices"."amount")"#)
         }
 

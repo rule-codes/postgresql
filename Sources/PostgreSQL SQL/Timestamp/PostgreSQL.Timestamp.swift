@@ -6,7 +6,7 @@ extension PostgreSQL {
 }
 
 extension PostgreSQL.Timestamp {
-    public static func now() -> some SQL.QueryExpression<Time.Instant> {
+    public static func now() -> some SQL.Query.Expression<Time.Instant> {
         SQL.Expression("now()", as: Time.Instant.self)
     }
 }

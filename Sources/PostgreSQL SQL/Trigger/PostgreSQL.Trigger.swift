@@ -39,7 +39,7 @@ extension PostgreSQL.Trigger {
     }
 
     public func drop(
-        _ existence: PostgreSQL.Existence = .required,
+        _ existence: PostgreSQL.Existence = .rejected,
         _ dependence: PostgreSQL.Dependence = .restrict
     ) -> SQL.Expression<()> {
         SQL.Expression("DROP TRIGGER \(raw: existence.exists)\(quote: name) ON \(On.self)\(raw: dependence.suffix)")

@@ -14,7 +14,7 @@
         @Suite(
             .postgreSQL { database in
                 seeds.withLock { $0 += 1 }
-                _ = try await database.autocommit { connection in
+                _ = try await database.write(transaction: .omitted) { connection in
                     _ = try connection.execute(#"CREATE TABLE "seeded" ("id" INTEGER PRIMARY KEY)"#)
                     _ = try connection.execute(#"INSERT INTO "seeded" VALUES (1), (2)"#)
                 }
@@ -50,7 +50,7 @@
             func `gets the seeded rows in a database of its own`(_ index: Int) async throws {
                 let database = PostgreSQL.TestDatabase.database
                 #expect(try await `Live Tests`.`Live test databases`.count(on: database) == 2)
-                _ = try await database.autocommit { connection in
+                _ = try await database.write(transaction: .omitted) { connection in
                     try connection.execute(#"INSERT INTO "seeded" VALUES (3)"#)
                 }
                 #expect(try await `Live Tests`.`Live test databases`.count(on: database) == 3)

@@ -15,7 +15,7 @@ extension PostgreSQL.Window {
             self.window = window
         }
 
-        public init(aggregate: some SQL.QueryExpression<QueryValue>) {
+        public init(aggregate: some SQL.Query.Expression<QueryValue>) {
             self.init(call: aggregate.queryFragment, window: "()")
         }
     }
@@ -23,7 +23,7 @@ extension PostgreSQL.Window {
 
 extension PostgreSQL.Window.Function: Sendable {}
 
-extension PostgreSQL.Window.Function: SQL.QueryExpression {
+extension PostgreSQL.Window.Function: SQL.Query.Expression {
     public var queryFragment: ISO.`9075`.Fragment {
         "\(call) OVER \(window)"
     }

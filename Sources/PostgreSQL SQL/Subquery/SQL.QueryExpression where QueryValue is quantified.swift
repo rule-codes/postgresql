@@ -1,28 +1,28 @@
 internal import ISO_9075_Foundation
 public import SQL
 
-extension SQL.QueryExpression where QueryValue: SQL.QueryRepresentable {
-    public func eq(_ other: PostgreSQL.Subquery.Quantified<QueryValue>) -> some SQL.QueryExpression<Bool> {
+extension SQL.Query.Expression where QueryValue: SQL.Query.Representable {
+    public func eq(_ other: PostgreSQL.Subquery.Quantified<QueryValue>) -> some SQL.Query.Expression<Bool> {
         compared("=", other)
     }
 
-    public func neq(_ other: PostgreSQL.Subquery.Quantified<QueryValue>) -> some SQL.QueryExpression<Bool> {
+    public func neq(_ other: PostgreSQL.Subquery.Quantified<QueryValue>) -> some SQL.Query.Expression<Bool> {
         compared("<>", other)
     }
 
-    public func lt(_ other: PostgreSQL.Subquery.Quantified<QueryValue>) -> some SQL.QueryExpression<Bool> {
+    public func lt(_ other: PostgreSQL.Subquery.Quantified<QueryValue>) -> some SQL.Query.Expression<Bool> {
         compared("<", other)
     }
 
-    public func gt(_ other: PostgreSQL.Subquery.Quantified<QueryValue>) -> some SQL.QueryExpression<Bool> {
+    public func gt(_ other: PostgreSQL.Subquery.Quantified<QueryValue>) -> some SQL.Query.Expression<Bool> {
         compared(">", other)
     }
 
-    public func lte(_ other: PostgreSQL.Subquery.Quantified<QueryValue>) -> some SQL.QueryExpression<Bool> {
+    public func lte(_ other: PostgreSQL.Subquery.Quantified<QueryValue>) -> some SQL.Query.Expression<Bool> {
         compared("<=", other)
     }
 
-    public func gte(_ other: PostgreSQL.Subquery.Quantified<QueryValue>) -> some SQL.QueryExpression<Bool> {
+    public func gte(_ other: PostgreSQL.Subquery.Quantified<QueryValue>) -> some SQL.Query.Expression<Bool> {
         compared(">=", other)
     }
 

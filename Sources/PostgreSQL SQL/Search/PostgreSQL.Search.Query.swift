@@ -11,16 +11,16 @@ extension PostgreSQL.Search {
     }
 }
 
-extension PostgreSQL.Search.Query: SQL.QueryRepresentable {}
+extension PostgreSQL.Search.Query: SQL.Query.Representable {}
 
-extension PostgreSQL.Search.Query: SQL.QueryBindable {
+extension PostgreSQL.Search.Query: SQL.Query.Bindable {
     public var queryBinding: ISO.`9075`.Value { .text(text) }
 
     public var queryFragment: ISO.`9075`.Fragment { "CAST(\(queryBinding) AS TSQUERY)" }
 }
 
-extension PostgreSQL.Search.Query: SQL.QueryDecodable {
-    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
+extension PostgreSQL.Search.Query: SQL.Query.Decodable {
+    public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
         self.init(try String(decoder: &decoder))
     }
 }

@@ -1,12 +1,12 @@
 public import Byte
 internal import ISO_9075_Foundation
-public import RFC_4122
+public import IETF_RFC_4122
 public import SQL
 public import Time
 
 extension PostgreSQL {
     /// A value that a column of PostgreSQL holds, with the type the column is declared with.
-    public protocol Declarable: SQL.QueryBindable {
+    public protocol Declarable: SQL.Query.Bindable {
         static var declaration: PostgreSQL.Declaration { get }
     }
 
@@ -84,31 +84,31 @@ extension PostgreSQL.Declarable where Self: RawRepresentable, RawValue: PostgreS
     public static var declaration: PostgreSQL.Declaration { RawValue.declaration }
 }
 
-extension SQL.QueryExpression where QueryValue: SQL.QueryBindable {
+extension SQL.Query.Expression where QueryValue: SQL.Query.Bindable {
     public func cast<Other: PostgreSQL.Declarable>(
         as _: Other.Type = Other.self
-    ) -> some SQL.QueryExpression<Other> {
+    ) -> some SQL.Query.Expression<Other> {
         SQL.Expression("CAST(\(self) AS \(raw: Other.declaration.name))", as: Other.self)
     }
 }
 
-extension SQL.QueryExpression where QueryValue: SQL.QueryBindable & _OptionalProtocol {
+extension SQL.Query.Expression where QueryValue: SQL.Query.Bindable & _OptionalProtocol {
     public func cast<Other: _OptionalPromotable & PostgreSQL.Declarable>(
         as _: Other.Type = Other.self
-    ) -> some SQL.QueryExpression<Other._Optionalized>
+    ) -> some SQL.Query.Expression<Other._Optionalized>
     where Other._Optionalized: PostgreSQL.Declarable {
         SQL.Expression("CAST(\(self) AS \(raw: Other.declaration.name))", as: Other._Optionalized.self)
     }
 }
 
-extension SQL.QueryExpression where QueryValue == Int {
-    public func cast() -> some SQL.QueryExpression<Double> {
+extension SQL.Query.Expression where QueryValue == Int {
+    public func cast() -> some SQL.Query.Expression<Double> {
         cast(as: Double.self)
     }
 }
 
-extension SQL.QueryExpression where QueryValue == Int? {
-    public func cast() -> some SQL.QueryExpression<Double?> {
+extension SQL.Query.Expression where QueryValue == Int? {
+    public func cast() -> some SQL.Query.Expression<Double?> {
         cast(as: Double.self)
     }
 }

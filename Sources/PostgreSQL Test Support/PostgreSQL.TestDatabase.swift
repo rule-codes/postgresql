@@ -21,7 +21,7 @@
             /// told otherwise, and each database holds connections of its own, so a test past this waits for one to end.
             public static let limit = 16
 
-            static let slots = Async.Semaphore(capacity: limit)
+            static let slots = Async.Semaphore.init(capacity: Cardinal(UInt(clamping: limit)))
 
             /// The seeded template the suite's tests are copied from.
             @TaskLocal static var template: ISO.`9075`.Identifier?

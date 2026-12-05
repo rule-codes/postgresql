@@ -1,5 +1,5 @@
 import Byte
-import RFC_4122
+import IETF_RFC_4122
 import SQL
 import SQL_Macros
 import Time

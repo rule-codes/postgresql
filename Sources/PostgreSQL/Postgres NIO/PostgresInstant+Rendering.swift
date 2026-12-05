@@ -5,7 +5,7 @@
     package import ISO_9075_Call_Level_Interface
     package import NIOCore
     package import PostgresNIO
-    internal import RFC_4122
+    internal import IETF_RFC_4122
     package import Time
 
     extension PostgresQuery {

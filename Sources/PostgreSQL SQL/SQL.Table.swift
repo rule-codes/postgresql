@@ -3,8 +3,8 @@ internal import ISO_9075_Foundation
 public import SQL
 
 extension SQL.Table {
-    public static func array<Value: SQL.QueryBindable & SQL.QueryDecodable>(
-        of expression: (TableColumns) -> some SQL.QueryExpression<Value>
+    public static func array<Value: SQL.Query.Bindable & SQL.Query.Decodable>(
+        of expression: (TableColumns) -> some SQL.Query.Expression<Value>
     ) -> SQL.Select<PostgreSQL.Array<Value>?, Self, ()> {
         select { expression($0).array() }
     }
@@ -16,9 +16,9 @@ extension SQL.Table {
         array(of: expression)
     }
 
-    public static func array<Value: SQL.QueryBindable & SQL.QueryDecodable>(
-        of expression: (TableColumns) -> some SQL.QueryExpression<Value>,
-        filter: (TableColumns) -> some SQL.QueryExpression<Bool>
+    public static func array<Value: SQL.Query.Bindable & SQL.Query.Decodable>(
+        of expression: (TableColumns) -> some SQL.Query.Expression<Value>,
+        filter: (TableColumns) -> some SQL.Query.Expression<Bool>
     ) -> SQL.Select<PostgreSQL.Array<Value>?, Self, ()> {
         select { expression($0).array(filter: filter($0)) }
     }
@@ -32,39 +32,39 @@ extension SQL.Table {
     }
 
     public static func stddev<Value: _OptionalPromotable>(
-        of expression: (TableColumns) -> some SQL.QueryExpression<Value>
+        of expression: (TableColumns) -> some SQL.Query.Expression<Value>
     ) -> SQL.Select<Double?, Self, ()>
     where Value._Optionalized.Wrapped: Numeric {
         select { expression($0).stddev() }
     }
 
     public static func stddev<Value: _OptionalPromotable>(
-        of expression: (TableColumns) -> some SQL.QueryExpression<Value>,
-        filter: (TableColumns) -> some SQL.QueryExpression<Bool>
+        of expression: (TableColumns) -> some SQL.Query.Expression<Value>,
+        filter: (TableColumns) -> some SQL.Query.Expression<Bool>
     ) -> SQL.Select<Double?, Self, ()>
     where Value._Optionalized.Wrapped: Numeric {
         select { expression($0).stddev(filter: filter($0)) }
     }
 
     public static func variance<Value: _OptionalPromotable>(
-        of expression: (TableColumns) -> some SQL.QueryExpression<Value>
+        of expression: (TableColumns) -> some SQL.Query.Expression<Value>
     ) -> SQL.Select<Double?, Self, ()>
     where Value._Optionalized.Wrapped: Numeric {
         select { expression($0).variance() }
     }
 
     public static func variance<Value: _OptionalPromotable>(
-        of expression: (TableColumns) -> some SQL.QueryExpression<Value>,
-        filter: (TableColumns) -> some SQL.QueryExpression<Bool>
+        of expression: (TableColumns) -> some SQL.Query.Expression<Value>,
+        filter: (TableColumns) -> some SQL.Query.Expression<Bool>
     ) -> SQL.Select<Double?, Self, ()>
     where Value._Optionalized.Wrapped: Numeric {
         select { expression($0).variance(filter: filter($0)) }
     }
 
     public static func jsonb(
-        of expression: (TableColumns) -> some SQL.QueryExpression
+        of expression: (TableColumns) -> some SQL.Query.Expression
     ) -> SQL.Select<[Byte]?, Self, ()> {
-        Self.all.asSelect().select { _ in expression(columns).jsonb() }
+        Self.all.select().select { _ in expression(columns).jsonb() }
     }
 
     @available(*, deprecated, renamed: "jsonb(of:)")
@@ -74,11 +74,11 @@ extension SQL.Table {
         jsonb(of: expression)
     }
 
-    public static func jsonb<Expression: SQL.QueryExpression, Filter: SQL.QueryExpression<Bool>>(
+    public static func jsonb<Expression: SQL.Query.Expression, Filter: SQL.Query.Expression<Bool>>(
         of expression: (TableColumns) -> Expression,
         filter: (TableColumns) -> Filter
     ) -> SQL.Select<[Byte]?, Self, ()> {
-        Self.all.asSelect().select { _ in expression(columns).jsonb(filter: filter(columns)) }
+        Self.all.select().select { _ in expression(columns).jsonb(filter: filter(columns)) }
     }
 
     @available(*, deprecated, renamed: "jsonb(of:filter:)")
@@ -94,7 +94,7 @@ extension SQL.Table {
     public static func index<Value: PostgreSQL.JSON.Document>(
         _ method: PostgreSQL.Index = .gin,
         name: String? = nil,
-        on column: KeyPath<TableColumns, SQL.TableColumn<Self, Value>>,
+        on column: KeyPath<TableColumns, SQL.Columns.Stored<Self, Value>>,
         operators: PostgreSQL.JSON.Operators = .jsonb
     ) -> SQL.Expression<()> {
         let columnName = columns[keyPath: column].name
@@ -108,7 +108,7 @@ extension SQL.Table {
     public static func index<Value: PostgreSQL.JSON.Document>(
         _ method: PostgreSQL.Index = .gin,
         name: String? = nil,
-        on column: KeyPath<TableColumns, SQL.TableColumn<Self, Value>>,
+        on column: KeyPath<TableColumns, SQL.Columns.Stored<Self, Value>>,
         path: [String],
         operators: PostgreSQL.JSON.Operators = .jsonb
     ) -> SQL.Expression<()> {
@@ -153,12 +153,12 @@ extension SQL.Table {
 
 extension SQL.Table {
     /// Adds a generated column `name` that holds the text search vector of `sources`, each weighted:
-    /// `ALTER TABLE … ADD COLUMN … TSVECTOR GENERATED ALWAYS AS (…) STORED`. With `existence` `.optional` the column
+    /// `ALTER TABLE … ADD COLUMN … TSVECTOR GENERATED ALWAYS AS (…) STORED`. With `existing` `.ignored` the column
     /// is added only if it does not exist yet.
     public static func vector(
         _ name: String,
         sources: [PostgreSQL.Search.Source<Self>],
-        existence: PostgreSQL.Existence = .required,
+        existing: PostgreSQL.Existence = .rejected,
         configuration: PostgreSQL.Search.Configuration
     ) -> SQL.Expression<()> {
         precondition(!sources.isEmpty, "a search vector needs at least one source column")
@@ -166,25 +166,35 @@ extension SQL.Table {
             "setweight(to_tsvector(\(configuration.queryFragment), coalesce(\(quote: source.column), '')), \(text: source.weight.rawValue))"
         }
         return SQL.Expression(
-            "ALTER TABLE \(Self.self) ADD COLUMN \(raw: existence.absent)\(quote: name) TSVECTOR GENERATED ALWAYS AS (\(vector.joined(separator: " || "))) STORED"
+            "ALTER TABLE \(Self.self) ADD COLUMN \(raw: existing.absent)\(quote: name) TSVECTOR GENERATED ALWAYS AS (\(vector.joined(separator: " || "))) STORED"
         )
     }
 
-    @available(*, deprecated, message: "rewrite: vector($0, sources: $1, existence: $2 ? .optional : .required, configuration: $3)")
+    @available(*, deprecated, renamed: "vector(_:sources:existing:configuration:)")
+    public static func vector(
+        _ name: String,
+        sources: [PostgreSQL.Search.Source<Self>],
+        existence: PostgreSQL.Existence,
+        configuration: PostgreSQL.Search.Configuration
+    ) -> SQL.Expression<()> {
+        vector(name, sources: sources, existing: existence, configuration: configuration)
+    }
+
+    @available(*, deprecated, message: "rewrite: vector($0, sources: $1, existing: $2 ? .ignored : .rejected, configuration: $3)")
     public static func addSearchVector(
         _ name: String,
         sources: [PostgreSQL.Search.Source<Self>],
         ifNotExists: Bool = false,
         configuration: PostgreSQL.Search.Configuration
     ) -> SQL.Expression<()> {
-        vector(name, sources: sources, existence: ifNotExists ? .optional : .required, configuration: configuration)
+        vector(name, sources: sources, existing: ifNotExists ? .ignored : .rejected, configuration: configuration)
     }
 
     /// Creates an index of a text search vector column: GIN by default, or GiST.
     public static func index<Value: PostgreSQL.Search.Document>(
         _ method: PostgreSQL.Index = .gin,
         name: String? = nil,
-        on column: KeyPath<TableColumns, SQL.TableColumn<Self, Value>>
+        on column: KeyPath<TableColumns, SQL.Columns.Stored<Self, Value>>
     ) -> SQL.Expression<()> {
         let column = columns[keyPath: column].name
         return SQL.Expression(

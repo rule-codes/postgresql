@@ -99,7 +99,7 @@ extension `Pattern Tests` {
         }
 
         @Test func `regexp_substr fills the start before an occurrence`() throws {
-            let expression: some SQL.QueryExpression<String?> = title.regexpSubstr("a+", occurrence: 2)
+            let expression: some SQL.Query.Expression<String?> = title.regexpSubstr("a+", occurrence: 2)
             #expect(try PostgreSQL().render(expression.queryFragment).sql == #"regexp_substr("documents"."title", $1, 1, 2)"#)
         }
 

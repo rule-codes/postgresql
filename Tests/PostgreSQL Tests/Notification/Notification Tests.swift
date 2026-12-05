@@ -2,7 +2,7 @@ import Byte
 import ISO_9075_Call_Level_Interface
 import ISO_9075_Foundation
 import PostgreSQL
-import RFC_4122
+import IETF_RFC_4122
 import SQL
 import SQL_Macros
 import Testing

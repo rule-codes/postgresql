@@ -6,19 +6,19 @@ extension PostgreSQL {
 }
 
 extension PostgreSQL.Math {
-    public static func pi() -> some SQL.QueryExpression<Double> {
+    public static func pi() -> some SQL.Query.Expression<Double> {
         SQL.Expression("pi()", as: Double.self)
     }
 
-    public static func random() -> some SQL.QueryExpression<Double> {
+    public static func random() -> some SQL.Query.Expression<Double> {
         SQL.Expression("random()", as: Double.self)
     }
 
-    public static func random(in range: ClosedRange<Int>) -> some SQL.QueryExpression<Int> {
+    public static func random(in range: ClosedRange<Int>) -> some SQL.Query.Expression<Int> {
         SQL.Expression("random(\(bind: range.lowerBound), \(bind: range.upperBound))", as: Int.self)
     }
 
-    public static func random(in range: ClosedRange<Double>) -> some SQL.QueryExpression<Double> {
+    public static func random(in range: ClosedRange<Double>) -> some SQL.Query.Expression<Double> {
         SQL.Expression(
             "random(CAST(\(bind: range.lowerBound) AS NUMERIC), CAST(\(bind: range.upperBound) AS NUMERIC))",
             as: Double.self
@@ -26,7 +26,7 @@ extension PostgreSQL.Math {
     }
 
     /// A random value from the normal distribution with `mean` and `deviation`: `random_normal`.
-    public static func random(mean: Double, deviation: Double) -> some SQL.QueryExpression<Double> {
+    public static func random(mean: Double, deviation: Double) -> some SQL.Query.Expression<Double> {
         SQL.Expression("random_normal(\(bind: mean), \(bind: deviation))", as: Double.self)
     }
 
@@ -35,7 +35,7 @@ extension PostgreSQL.Math {
         random(mean: mean, deviation: standardDeviation)
     }
 
-    public static func setseed(_ seed: some SQL.QueryExpression<Double>) -> some SQL.QueryExpression<Void> {
+    public static func setseed(_ seed: some SQL.Query.Expression<Double>) -> some SQL.Query.Expression<Void> {
         SQL.Expression("setseed(\(seed))", as: Void.self)
     }
 }
