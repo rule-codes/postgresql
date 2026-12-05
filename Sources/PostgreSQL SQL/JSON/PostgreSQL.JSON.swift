@@ -83,8 +83,8 @@ extension PostgreSQL.JSON {
         let instant = try ISO.`9075`.Literal.instant(local.contains("T") ? String(local) : local + "T00:00:00")
         return Time.Instant(
             _unchecked: (),
-            secondsSinceUnixEpoch: instant.secondsSinceUnixEpoch - offset,
-            nanosecondFraction: instant.nanosecondFraction
+            secondsSinceUnixEpoch: instant.seconds - offset,
+            nanosecondFraction: instant.nanoseconds
         )
     }
 

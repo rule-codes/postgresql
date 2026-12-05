@@ -97,8 +97,8 @@
             context: PostgresEncodingContext<JSONEncoder>
         ) {
             byteBuffer.writeInteger(
-                (instant.secondsSinceUnixEpoch - PostgresInstant.postgresEpoch) * 1_000_000
-                    + Int64(instant.nanosecondFraction / 1_000)
+                (instant.seconds - PostgresInstant.postgresEpoch) * 1_000_000
+                    + Int64(instant.nanoseconds / 1_000)
             )
         }
     }
