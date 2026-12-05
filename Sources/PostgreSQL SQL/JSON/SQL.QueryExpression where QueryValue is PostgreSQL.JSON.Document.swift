@@ -26,8 +26,14 @@ extension SQL.QueryExpression where QueryValue: PostgreSQL.JSON.Document {
         )
     }
 
-    public func strippingNulls() -> some SQL.QueryExpression<QueryValue> {
+    /// The document without its fields whose value is null: `jsonb_strip_nulls`.
+    public func compacted() -> some SQL.QueryExpression<QueryValue> {
         SQL.Expression("jsonb_strip_nulls(\(self))", as: QueryValue.self)
+    }
+
+    @available(*, deprecated, renamed: "compacted()")
+    public func strippingNulls() -> some SQL.QueryExpression<QueryValue> {
+        compacted()
     }
 
     public func pretty() -> some SQL.QueryExpression<String> {
@@ -44,7 +50,8 @@ extension SQL.QueryExpression where QueryValue: PostgreSQL.JSON.Document {
         SQL.Expression("jsonb_array_length(\(self))", as: Int.self)
     }
 
-    public func extractPath(
+    /// The value at `path`: `jsonb_extract_path`, `json_extract_path`.
+    public func extract(
         _ path: [String],
         format: PostgreSQL.JSON.Format = .jsonb
     ) -> some SQL.QueryExpression<[Byte]?> {
@@ -54,9 +61,11 @@ extension SQL.QueryExpression where QueryValue: PostgreSQL.JSON.Document {
         )
     }
 
-    public func extractPathText(
+    /// The value at `path` as text: `jsonb_extract_path_text`, `json_extract_path_text`.
+    public func extract(
         _ path: [String],
-        format: PostgreSQL.JSON.Format = .jsonb
+        format: PostgreSQL.JSON.Format = .jsonb,
+        as _: String.Type
     ) -> some SQL.QueryExpression<String?> {
         SQL.Expression(
             "\(raw: format.rawValue)_extract_path_text(\(self), VARIADIC \(PostgreSQL.JSON.textArray(path)))",
@@ -64,24 +73,70 @@ extension SQL.QueryExpression where QueryValue: PostgreSQL.JSON.Document {
         )
     }
 
-    public func pathExists(_ path: String) -> some SQL.QueryExpression<Bool> {
+    /// Whether the JSON path `path` finds an item in the document: `jsonb_path_exists`.
+    public func contains(path: String) -> some SQL.QueryExpression<Bool> {
         SQL.Expression("jsonb_path_exists(\(self), \(bind: path)::jsonpath)", as: Bool.self)
     }
 
-    public func pathQuery(_ path: String) -> some SQL.QueryExpression<[Byte]> {
+    /// The items that the JSON path `path` finds in the document: `jsonb_path_query`.
+    public func query(path: String) -> some SQL.QueryExpression<[Byte]> {
         SQL.Expression("jsonb_path_query(\(self), \(bind: path)::jsonpath)", as: [Byte].self)
     }
 
-    public func arrayElements(
+    /// The elements of the JSON array, one row each: `jsonb_array_elements`, `json_array_elements`.
+    public func elements(
         format: PostgreSQL.JSON.Format = .jsonb
     ) -> some SQL.QueryExpression<[Byte]> {
         SQL.Expression("\(raw: format.rawValue)_array_elements(\(self))", as: [Byte].self)
     }
 
+    /// The elements of the JSON array as text, one row each: `jsonb_array_elements_text`,
+    /// `json_array_elements_text`.
+    public func elements(
+        format: PostgreSQL.JSON.Format = .jsonb,
+        as _: String.Type
+    ) -> some SQL.QueryExpression<String> {
+        SQL.Expression("\(raw: format.rawValue)_array_elements_text(\(self))", as: String.self)
+    }
+
+    @available(*, deprecated, renamed: "extract(_:format:)")
+    public func extractPath(
+        _ path: [String],
+        format: PostgreSQL.JSON.Format = .jsonb
+    ) -> some SQL.QueryExpression<[Byte]?> {
+        extract(path, format: format)
+    }
+
+    @available(*, deprecated, message: "rewrite: extract($0, format: $1, as: String.self)")
+    public func extractPathText(
+        _ path: [String],
+        format: PostgreSQL.JSON.Format = .jsonb
+    ) -> some SQL.QueryExpression<String?> {
+        extract(path, format: format, as: String.self)
+    }
+
+    @available(*, deprecated, renamed: "contains(path:)")
+    public func pathExists(_ path: String) -> some SQL.QueryExpression<Bool> {
+        contains(path: path)
+    }
+
+    @available(*, deprecated, renamed: "query(path:)")
+    public func pathQuery(_ path: String) -> some SQL.QueryExpression<[Byte]> {
+        query(path: path)
+    }
+
+    @available(*, deprecated, renamed: "elements(format:)")
+    public func arrayElements(
+        format: PostgreSQL.JSON.Format = .jsonb
+    ) -> some SQL.QueryExpression<[Byte]> {
+        elements(format: format)
+    }
+
+    @available(*, deprecated, message: "rewrite: elements(format: $0, as: String.self)")
     public func arrayElementsText(
         format: PostgreSQL.JSON.Format = .jsonb
     ) -> some SQL.QueryExpression<String> {
-        SQL.Expression("\(raw: format.rawValue)_array_elements_text(\(self))", as: String.self)
+        elements(format: format, as: String.self)
     }
 
     public func each(
@@ -90,16 +145,33 @@ extension SQL.QueryExpression where QueryValue: PostgreSQL.JSON.Document {
         SQL.Expression("\(raw: format.rawValue)_each(\(self))", as: (String, [Byte]).self)
     }
 
-    public func eachText(
-        format: PostgreSQL.JSON.Format = .jsonb
+    /// The fields of the JSON object as key and text, one row each: `jsonb_each_text`, `json_each_text`.
+    public func each(
+        format: PostgreSQL.JSON.Format = .jsonb,
+        as _: String.Type
     ) -> some SQL.QueryExpression<(String, String)> {
         SQL.Expression("\(raw: format.rawValue)_each_text(\(self))", as: (String, String).self)
     }
 
-    public func objectKeys(
+    /// The keys of the JSON object, one row each: `jsonb_object_keys`, `json_object_keys`.
+    public func keys(
         format: PostgreSQL.JSON.Format = .jsonb
     ) -> some SQL.QueryExpression<String> {
         SQL.Expression("\(raw: format.rawValue)_object_keys(\(self))", as: String.self)
+    }
+
+    @available(*, deprecated, message: "rewrite: each(format: $0, as: String.self)")
+    public func eachText(
+        format: PostgreSQL.JSON.Format = .jsonb
+    ) -> some SQL.QueryExpression<(String, String)> {
+        each(format: format, as: String.self)
+    }
+
+    @available(*, deprecated, renamed: "keys(format:)")
+    public func objectKeys(
+        format: PostgreSQL.JSON.Format = .jsonb
+    ) -> some SQL.QueryExpression<String> {
+        keys(format: format)
     }
 
     public func field(_ key: String) -> some SQL.QueryExpression<[Byte]?> {

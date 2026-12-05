@@ -1,5 +1,6 @@
 #if PostgresNIO && !os(Windows)
     internal import PostgreSQL_SQL
+    internal import Cardinal
     internal import Logging
     internal import NIOCore
     internal import NIOPosix
@@ -26,8 +27,6 @@
             ) {
                 let attempts = Attempts()
                 let logger = Logger(label: "PostgreSQL", factory: { _ in Listener(attempts: attempts) })
-                // Sockets on every platform. The engine's default on Apple platforms is Network.framework, which
-                // waits for a path to a port that refuses instead of failing: a lease then learns no reason in time.
                 let client = PostgresClient(
                     configuration: client,
                     eventLoopGroup: MultiThreadedEventLoopGroup.singleton,
@@ -38,7 +37,7 @@
                 self.client = client
                 self.logger = logger
                 self.clock = clock
-                self.workers = Workers(count: max(1, configuration.poolSize))
+                self.workers = Workers(count: max(1, Int(clamping: configuration.poolSize)))
                 self.runner = Task { await client.run() }
             }
 

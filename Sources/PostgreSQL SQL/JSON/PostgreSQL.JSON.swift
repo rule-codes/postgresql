@@ -20,7 +20,8 @@ extension PostgreSQL.JSON {
         )
     }
 
-    public static func buildObject<each Value: SQL.QueryExpression>(
+    /// A JSON or JSONB object of the key and value `pairs`: `jsonb_build_object`, `json_build_object`.
+    public static func object<each Value: SQL.QueryExpression>(
         _ pairs: repeat (String, each Value),
         format: Format = .jsonb
     ) -> some SQL.QueryExpression<[Byte]> {
@@ -28,6 +29,14 @@ extension PostgreSQL.JSON {
             "\(raw: format.rawValue)_build_object(\(members(repeat each pairs).joined(separator: ", ")))",
             as: [Byte].self
         )
+    }
+
+    @available(*, deprecated, renamed: "object(_:format:)")
+    public static func buildObject<each Value: SQL.QueryExpression>(
+        _ pairs: repeat (String, each Value),
+        format: Format = .jsonb
+    ) -> some SQL.QueryExpression<[Byte]> {
+        object(repeat each pairs, format: format)
     }
 
     public static func object(

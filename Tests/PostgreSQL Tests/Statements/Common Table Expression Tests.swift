@@ -4,48 +4,52 @@ import SQL
 import SQL_Macros
 import Testing
 
-@Suite struct `Common table expressions` {
-    @Test func `a materialized expression renders its keyword`() throws {
-        let rendering = try PostgreSQL().render(
-            SQL.With {
-                WindowFixtures.Score.where { $0.points > 10 }.select { CommonTableExpressionFixtures.HighScore.Columns(id: $0.id) }.materialized()
-            } query: {
-                CommonTableExpressionFixtures.HighScore.all
-            }
-            .query
-        )
-        #expect(rendering.sql.hasPrefix(#"WITH "high_scores" AS MATERIALIZED ("#))
-        #expect(rendering.values == [ISO.`9075`.Value.int(10)])
-    }
+extension `With Tests` {
+    @Suite struct `Common table expressions` {
+        @Test func `a materialized expression renders its keyword`() throws {
+            let rendering = try PostgreSQL().render(
+                SQL.With {
+                    `Window Tests`.Fixtures.Score.where { $0.points > 10 }.select { Fixtures.Score.Columns(id: $0.id) }.materialized()
+                } query: {
+                    Fixtures.Score.all
+                }
+                .query
+            )
+            #expect(rendering.sql.hasPrefix(#"WITH "high_scores" AS MATERIALIZED ("#))
+            #expect(rendering.values == [ISO.`9075`.Value.int(10)])
+        }
 
-    @Test func `a not materialized expression renders its keyword`() throws {
-        let rendering = try PostgreSQL().render(
-            SQL.With {
-                WindowFixtures.Score.where { $0.points > 10 }.select { CommonTableExpressionFixtures.HighScore.Columns(id: $0.id) }.materialized(.notMaterialized)
-            } query: {
-                CommonTableExpressionFixtures.HighScore.all
-            }
-            .query
-        )
-        #expect(rendering.sql.hasPrefix(#"WITH "high_scores" AS NOT MATERIALIZED ("#))
-    }
+        @Test func `a not materialized expression renders its keyword`() throws {
+            let rendering = try PostgreSQL().render(
+                SQL.With {
+                    `Window Tests`.Fixtures.Score.where { $0.points > 10 }.select { Fixtures.Score.Columns(id: $0.id) }.materialized(.notMaterialized)
+                } query: {
+                    Fixtures.Score.all
+                }
+                .query
+            )
+            #expect(rendering.sql.hasPrefix(#"WITH "high_scores" AS NOT MATERIALIZED ("#))
+        }
 
-    @Test func `a plain expression has no materialization keyword`() throws {
-        let rendering = try PostgreSQL().render(
-            SQL.With {
-                WindowFixtures.Score.where { $0.points > 10 }.select { CommonTableExpressionFixtures.HighScore.Columns(id: $0.id) }
-            } query: {
-                CommonTableExpressionFixtures.HighScore.all
-            }
-            .query
-        )
-        #expect(rendering.sql.hasPrefix(#"WITH "high_scores" AS ("#))
+        @Test func `a plain expression has no materialization keyword`() throws {
+            let rendering = try PostgreSQL().render(
+                SQL.With {
+                    `Window Tests`.Fixtures.Score.where { $0.points > 10 }.select { Fixtures.Score.Columns(id: $0.id) }
+                } query: {
+                    Fixtures.Score.all
+                }
+                .query
+            )
+            #expect(rendering.sql.hasPrefix(#"WITH "high_scores" AS ("#))
+        }
     }
 }
 
-enum CommonTableExpressionFixtures {
-    @Table("high_scores")
-    struct HighScore {
-        let id: Int
+extension `With Tests` {
+    enum Fixtures {
+        @Table("high_scores")
+        struct Score {
+            let id: Int
+        }
     }
 }

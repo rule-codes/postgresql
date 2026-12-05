@@ -28,8 +28,9 @@ extension PostgreSQL.Comparison {
         )
     }
 
-    public static func numNulls<each Value: SQL.QueryExpression>(
-        _ values: repeat each Value
+    /// How many of `values` are null: `num_nulls`.
+    public static func count<each Value: SQL.QueryExpression>(
+        nulls values: repeat each Value
     ) -> some SQL.QueryExpression<Int> {
         SQL.Expression(
             "num_nulls(\(arguments(repeat each values).joined(separator: ", ")))",
@@ -37,13 +38,28 @@ extension PostgreSQL.Comparison {
         )
     }
 
-    public static func numNonNulls<each Value: SQL.QueryExpression>(
+    @available(*, deprecated, renamed: "count(nulls:)")
+    public static func numNulls<each Value: SQL.QueryExpression>(
         _ values: repeat each Value
+    ) -> some SQL.QueryExpression<Int> {
+        count(nulls: repeat each values)
+    }
+
+    /// How many of `values` are not null: `num_nonnulls`.
+    public static func count<each Value: SQL.QueryExpression>(
+        values: repeat each Value
     ) -> some SQL.QueryExpression<Int> {
         SQL.Expression(
             "num_nonnulls(\(arguments(repeat each values).joined(separator: ", ")))",
             as: Int.self
         )
+    }
+
+    @available(*, deprecated, renamed: "count(values:)")
+    public static func numNonNulls<each Value: SQL.QueryExpression>(
+        _ values: repeat each Value
+    ) -> some SQL.QueryExpression<Int> {
+        count(values: repeat each values)
     }
 
     private static func arguments<each Argument: SQL.QueryExpression>(

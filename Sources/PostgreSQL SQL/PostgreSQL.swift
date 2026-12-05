@@ -16,6 +16,7 @@ extension PostgreSQL: ISO.`9075`.Dialect {
         switch value {
         case .timestamp(let instant):
             "TIMESTAMPTZ " + ISO.`9075`.Literal.character(try ISO.`9075`.Literal.timestamp(instant) + "+00")
+
         case .blob(let bytes):
             ISO.`9075`.Literal.character(
                 "\\x"
@@ -24,9 +25,11 @@ extension PostgreSQL: ISO.`9075`.Dialect {
                         return hex.count == 1 ? "0" + hex : hex
                     }.joined()
             ) + "::BYTEA"
+
         case .array(let values, let kind):
             "ARRAY[" + (try values.map { value throws(ISO.`9075`.Value.Failure) in try literal(value) }).joined(separator: ", ") + "]::"
                 + typeName(kind) + "[]"
+
         default:
             try value.literal
         }

@@ -15,13 +15,15 @@
             package init(_ row: PostgresRow) {
                 self.cells = Swift.Array(row)
             }
+        }
+    }
 
-            public var columns: [String] { cells.map(\.columnName) }
+    extension PostgreSQL.Row {
+        public var columns: [String] { cells.map(\.columnName) }
 
-            public func value(at index: Int) throws(ISO.`9075`.Error) -> ISO.`9075`.Value {
-                guard cells.indices.contains(index) else { throw .decoding("no column \(index)") }
-                return try cells[index].value
-            }
+        public func value(at index: Int) throws(ISO.`9075`.Error) -> ISO.`9075`.Value {
+            guard cells.indices.contains(index) else { throw .decoding("no column \(index)") }
+            return try cells[index].value
         }
     }
 
@@ -38,9 +40,11 @@
                 case .timestamp, .timestamptz, .date: .timestamp(try decoded(PostgresInstant.self).instant)
                 case .uuid: .uuid(IETF.RFC.`4122`.UUID(bytes: try decoded(Foundation.UUID.self).uuid))
                 case .json, .jsonb: .json(try decoded(String.self).utf8.map(Byte.init(bitPattern:)))
+
                 case .boolArray, .int2Array, .int4Array, .int8Array, .float4Array, .float8Array, .textArray, .varcharArray,
                     .bpcharArray, .nameArray, .uuidArray, .timestampArray, .timestamptzArray, .dateArray:
                     .text(try arrayLiteral)
+
                 default: .text(try decoded(String.self))
                 }
             }
@@ -67,6 +71,7 @@
                 case .int2Array, .int4Array, .int8Array: try literal(Int64.self) { "\($0)" }
                 case .float4Array, .float8Array: try literal(Double.self) { "\($0)" }
                 case .uuidArray: try literal(Foundation.UUID.self) { $0.uuidString.lowercased() }
+
                 case .timestampArray, .timestamptzArray, .dateArray:
                     try literal(PostgresInstant.self) { instant throws(ISO.`9075`.Error) in
                         let instant = instant.instant
@@ -76,6 +81,7 @@
                             throw .decoding("\(instant) as a timestamp: \(error)")
                         }
                     }
+
                 default: try literal(String.self) { PostgresCell.quoted($0) }
                 }
             }

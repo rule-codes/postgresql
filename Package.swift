@@ -81,6 +81,7 @@ let package = Package(
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
                 .product(name: "ISO 9075 Information Schema", package: "iso-9075"),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Time", package: "time"),
                 .product(name: "RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "PostgresNIO", package: "postgres-nio", condition: postgresNIO),

@@ -1,4 +1,5 @@
 #if PostgresNIO && !os(Windows)
+    import Cardinal
     import ISO_9075_Call_Level_Interface
     import ISO_9075_Foundation
     import PostgreSQL
@@ -6,74 +7,76 @@
     import SQL
     import Testing
 
-    @Suite(.serialized, .postgreSQL(configuration: .test, setUp: []))
-    struct `Live faults` {
-        @Test(arguments: PostgreSQL.Fault.allCases)
-        func `the database gets through the fault`(_ fault: PostgreSQL.Fault) async throws {
-            try await fault.check(configuration: PostgreSQL.TestDatabase.database.configuration)
-        }
+    extension `Live Tests` {
+        @Suite(.serialized, .postgreSQL(configuration: .test, setUp: []))
+        struct `Live faults` {
+            @Test(arguments: PostgreSQL.Fault.allCases)
+            func `the database gets through the fault`(_ fault: PostgreSQL.Fault) async throws {
+                try await fault.check(configuration: PostgreSQL.TestDatabase.database.configuration)
+            }
 
-        @Test func `a statement that outwaits its limit fails with a timeout, and the next read gets a new connection`() async throws {
-            var configuration = PostgreSQL.TestDatabase.database.configuration
-            configuration.poolSize = 1
-            configuration.statementTimeout = .milliseconds(500)
-            let database = try PostgreSQL.Database(configuration: configuration)
-            let start = ContinuousClock.now
-            let error = await #expect(throws: PostgreSQL.Error.self) {
-                try await database.read { connection in _ = try connection.execute("SELECT pg_sleep(5)") }
-            }
-            #expect(ContinuousClock.now - start < .seconds(3), "the timeout came, and the connection closed, well before the statement ended")
-            #expect(error?.kind == .timeout)
-            #expect(error?.statement == "SELECT pg_sleep(5)")
-            let answer = try await database.read { connection in
-                try connection.fetchAll("SELECT 1") { row throws(ISO.`9075`.Error) -> ISO.`9075`.Value in try row.value(at: 0) }
-            }
-            #expect(answer == [.int(1)])
-            await database.close()
-        }
-
-        @Test func `the server gives up a statement that outwaited its limit`() async throws {
-            var configuration = PostgreSQL.TestDatabase.database.configuration
-            configuration.poolSize = 2
-            configuration.statementTimeout = .milliseconds(500)
-            let database = try PostgreSQL.Database(configuration: configuration)
-            await #expect(throws: PostgreSQL.Error.self) {
-                try await database.read { connection in _ = try connection.execute("SELECT pg_sleep(20)") }
-            }
-            try await Task.sleep(for: .seconds(3))
-            let running = try await database.read { connection in
-                try connection.fetchAll("SELECT COUNT(*) FROM pg_stat_activity WHERE state = 'active' AND query = 'SELECT pg_sleep(20)'") {
-                    row throws(ISO.`9075`.Error) -> ISO.`9075`.Value in try row.value(at: 0)
+            @Test func `a statement that outwaits its limit fails with a timeout, and the next read gets a new connection`() async throws {
+                var configuration = PostgreSQL.TestDatabase.database.configuration
+                configuration.poolSize = 1
+                configuration.timeout.statement = .milliseconds(500)
+                let database = try PostgreSQL.Database(configuration: configuration)
+                let start = ContinuousClock.now
+                let error = await #expect(throws: PostgreSQL.Error.self) {
+                    try await database.read { connection in _ = try connection.execute("SELECT pg_sleep(5)") }
                 }
+                #expect(ContinuousClock.now - start < .seconds(3), "the timeout came, and the connection closed, well before the statement ended")
+                #expect(error?.kind == .timeout)
+                #expect(error?.statement == "SELECT pg_sleep(5)")
+                let answer = try await database.read { connection in
+                    try connection.fetchAll("SELECT 1") { row throws(ISO.`9075`.Error) -> ISO.`9075`.Value in try row.value(at: 0) }
+                }
+                #expect(answer == [.int(1)])
+                await database.close()
             }
-            #expect(running == [.int(0)])
-            await database.close()
-        }
 
-        @Test(.timeLimit(.minutes(1)))
-        func `a listener whose connection goes silent ends with an error`() async throws {
-            let proxy = try await PostgreSQL.Fault.Proxy(to: PostgreSQL.TestDatabase.database.configuration)
-            var configuration = proxy.configuration
-            configuration.statementTimeout = .seconds(1)
-            let listening = try PostgreSQL.Database(configuration: configuration)
-            let direct = PostgreSQL.TestDatabase.database
-            let channel = PostgreSQL.Notification.Channel("faults")
-            let start = ContinuousClock.now
-            let error = await #expect(throws: ISO.`9075`.Error.self) {
-                try await listening.listen(on: channel) { stream throws(ISO.`9075`.Error) in
-                    try await direct.write { connection throws(ISO.`9075`.Error) in
-                        try channel.notify("before").execute(connection)
+            @Test func `the server gives up a statement that outwaited its limit`() async throws {
+                var configuration = PostgreSQL.TestDatabase.database.configuration
+                configuration.poolSize = 2
+                configuration.timeout.statement = .milliseconds(500)
+                let database = try PostgreSQL.Database(configuration: configuration)
+                await #expect(throws: PostgreSQL.Error.self) {
+                    try await database.read { connection in _ = try connection.execute("SELECT pg_sleep(20)") }
+                }
+                try await Task.sleep(for: .seconds(3))
+                let running = try await database.read { connection in
+                    try connection.fetchAll("SELECT COUNT(*) FROM pg_stat_activity WHERE state = 'active' AND query = 'SELECT pg_sleep(20)'") {
+                        row throws(ISO.`9075`.Error) -> ISO.`9075`.Value in try row.value(at: 0)
                     }
-                    var iterator = stream.makeAsyncIterator()
-                    #expect(try await iterator.next() == "before")
-                    proxy.put(.silentDrop)
-                    return try await iterator.next()
                 }
+                #expect(running == [.int(0)])
+                await database.close()
             }
-            #expect(ContinuousClock.now - start < .seconds(10))
-            #expect("\(String(describing: error))".contains("did not answer"))
-            await proxy.close()
-            await listening.close()
+
+            @Test(.timeLimit(.minutes(1)))
+            func `a listener whose connection goes silent ends with an error`() async throws {
+                let proxy = try await PostgreSQL.Fault.Proxy(to: PostgreSQL.TestDatabase.database.configuration)
+                var configuration = proxy.configuration
+                configuration.timeout.statement = .seconds(1)
+                let listening = try PostgreSQL.Database(configuration: configuration)
+                let direct = PostgreSQL.TestDatabase.database
+                let channel = PostgreSQL.Notification.Channel("faults")
+                let start = ContinuousClock.now
+                let error = await #expect(throws: ISO.`9075`.Error.self) {
+                    try await listening.listen(on: channel) { stream throws(ISO.`9075`.Error) in
+                        try await direct.write { connection throws(ISO.`9075`.Error) in
+                            try channel.notify("before").execute(connection)
+                        }
+                        var iterator = stream.makeAsyncIterator()
+                        #expect(try await iterator.next() == "before")
+                        proxy.put(.silentDrop)
+                        return try await iterator.next()
+                    }
+                }
+                #expect(ContinuousClock.now - start < .seconds(10))
+                #expect("\(String(describing: error))".contains("did not answer"))
+                await proxy.close()
+                await listening.close()
+            }
         }
     }
 #endif

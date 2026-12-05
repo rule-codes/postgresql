@@ -35,7 +35,7 @@ extension PostgreSQL.Array: SQL.QueryRepresentable {
     public var queryOutput: [Element.QueryOutput] { elements }
 }
 
-extension PostgreSQL.Array: SQL.QueryExpression, SQL.QueryBindable where Element: PostgreSQL.DataType {
+extension PostgreSQL.Array: SQL.QueryExpression, SQL.QueryBindable where Element: PostgreSQL.Declarable {
     public var queryBinding: ISO.`9075`.Value {
         .array(elements.map { Element(queryOutput: $0).queryBinding }, of: Element.declaration.kind)
     }
@@ -52,7 +52,7 @@ extension PostgreSQL.Array: SQL.QueryDecodable {
 }
 
 extension PostgreSQL.Array {
-    public static func empty() -> some SQL.QueryExpression<Self> where Element: PostgreSQL.DataType {
+    public static func empty() -> some SQL.QueryExpression<Self> where Element: PostgreSQL.Declarable {
         SQL.Expression("ARRAY[]::\(raw: Element.declaration.name)[]", as: Self.self)
     }
 
