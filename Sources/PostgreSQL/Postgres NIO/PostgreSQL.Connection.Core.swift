@@ -14,11 +14,14 @@
             let logger: Logger
             let failures: Failures
             let limit: Duration
+            let closing: PostgreSQL.Connection.Closing
             private let abandoned = Atomic<Bool>(false)
 
-            /// A core whose statements each wait at most `limit` for the server's answer.
-            package init(_ postgres: PostgresConnection, logger: Logger, limit: Duration) {
+            /// A core whose statements each wait at most `limit` for the server's answer, and are failed by
+            /// `closing` when the connection closes first.
+            package init(_ postgres: PostgresConnection, closing: PostgreSQL.Connection.Closing, logger: Logger, limit: Duration) {
                 self.postgres = postgres
+                self.closing = closing
                 self.logger = logger
                 self.failures = Failures()
                 self.limit = limit
@@ -75,7 +78,7 @@
         func waiting<Value: Sendable>(for future: EventLoopFuture<Value>, statement: String?) throws -> Value {
             let promise = postgres.eventLoop.makePromise(of: Value.self)
             future.cascade(to: promise)
-            postgres.closeFuture.whenComplete { _ in
+            closing.watch {
                 promise.fail(
                     PostgreSQL.Error(
                         kind: .closed,
@@ -84,6 +87,7 @@
                     )
                 )
             }
+            defer { closing.withdraw() }
             let (limit, postgres) = (limit, postgres)
             let timer = postgres.eventLoop.scheduleTask(in: TimeAmount(limit)) { [self] in
                 abandoned.store(true, ordering: .releasing)

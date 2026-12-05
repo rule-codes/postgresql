@@ -18,6 +18,7 @@
             let runner: Task<Void, Never>
             let closed = Atomic<Bool>(false)
             let attempts: Attempts
+            let closings = PostgreSQL.Database.Closings()
             let clock: any Clock<Duration>
 
             init(
