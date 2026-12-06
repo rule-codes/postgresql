@@ -46,8 +46,26 @@
     }
 
     extension PostgreSQL.Database {
-        /// Runs `body` in a read-only transaction. A body that throws another error than ``PostgreSQL/Error`` takes the
-        /// overload that throws `` ISO.`9075`.Failure ``: its error comes out as `.body`, the database's as `.database`.
+        /// Runs `body` in a read-only transaction. What `body` throws comes out unchanged, but for the connection's
+        /// own errors, which come out as the ``PostgreSQL/Error`` they were, as a failure of the database does.
+        @_disfavoredOverload
+        nonisolated(nonsending) public func read<T>(
+            // swift-linter:disable:next untyped throws
+            // REASON: a body may throw any error, and it comes out unchanged; typed throws cannot say "the body's error or the database's".
+            _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
+                // swift-linter:disable:next untyped throws
+                // REASON: what the body throws comes out unchanged, and the database's failures as PostgreSQL.Error.
+        ) async throws -> sending T {
+            do throws(Fault<any Swift.Error>) {
+                return try await engine.run(begin: "BEGIN TRANSACTION READ ONLY", end: "COMMIT", body)
+            } catch {
+                switch error {
+                case .database(let failure): throw failure
+                case .body(let thrown, let original): throw original ?? thrown
+                }
+            }
+        }
+
         nonisolated(nonsending) public func read<T>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
@@ -61,6 +79,24 @@
         }
 
         /// Runs `body` in a transaction, committed when `body` returns and rolled back when it throws.
+        @_disfavoredOverload
+        nonisolated(nonsending) public func write<T>(
+            // swift-linter:disable:next untyped throws
+            // REASON: a body may throw any error, and it comes out unchanged; typed throws cannot say "the body's error or the database's".
+            _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
+                // swift-linter:disable:next untyped throws
+                // REASON: what the body throws comes out unchanged, and the database's failures as PostgreSQL.Error.
+        ) async throws -> sending T {
+            do throws(Fault<any Swift.Error>) {
+                return try await engine.run(begin: "BEGIN", end: "COMMIT", body)
+            } catch {
+                switch error {
+                case .database(let failure): throw failure
+                case .body(let thrown, let original): throw original ?? thrown
+                }
+            }
+        }
+
         nonisolated(nonsending) public func write<T>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
@@ -74,6 +110,25 @@
         }
 
         /// Runs `body` in a transaction at `isolation`.
+        @_disfavoredOverload
+        nonisolated(nonsending) public func write<T>(
+            isolation: PostgreSQL.Isolation,
+            // swift-linter:disable:next untyped throws
+            // REASON: a body may throw any error, and it comes out unchanged; typed throws cannot say "the body's error or the database's".
+            _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
+                // swift-linter:disable:next untyped throws
+                // REASON: what the body throws comes out unchanged, and the database's failures as PostgreSQL.Error.
+        ) async throws -> sending T {
+            do throws(Fault<any Swift.Error>) {
+                return try await engine.run(begin: isolation.begin, end: "COMMIT", body)
+            } catch {
+                switch error {
+                case .database(let failure): throw failure
+                case .body(let thrown, let original): throw original ?? thrown
+                }
+            }
+        }
+
         nonisolated(nonsending) public func write<T>(
             isolation: PostgreSQL.Isolation,
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
@@ -90,6 +145,25 @@
         /// Runs `body` on a connection of the pool, in a transaction of its own when `transaction` is
         /// ``Transaction/opened``. With ``Transaction/omitted`` what it executes commits statement by statement,
         /// unless it opens a transaction itself.
+        @_disfavoredOverload
+        nonisolated(nonsending) public func write<T>(
+            transaction: PostgreSQL.Database.Transaction,
+            // swift-linter:disable:next untyped throws
+            // REASON: a body may throw any error, and it comes out unchanged; typed throws cannot say "the body's error or the database's".
+            _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
+                // swift-linter:disable:next untyped throws
+                // REASON: what the body throws comes out unchanged, and the database's failures as PostgreSQL.Error.
+        ) async throws -> sending T {
+            do throws(Fault<any Swift.Error>) {
+                return try await engine.run(begin: transaction.begin, end: transaction.end, body)
+            } catch {
+                switch error {
+                case .database(let failure): throw failure
+                case .body(let thrown, let original): throw original ?? thrown
+                }
+            }
+        }
+
         nonisolated(nonsending) public func write<T>(
             transaction: PostgreSQL.Database.Transaction,
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
@@ -150,35 +224,6 @@
         }
 
         @_disfavoredOverload
-        nonisolated(nonsending) public func write<Value, Thrown: Swift.Error>(
-            isolation: PostgreSQL.Isolation,
-            _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
-        ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
-            do throws(Fault<Thrown>) {
-                return try await engine.run(begin: isolation.begin, end: "COMMIT", body)
-            } catch {
-                switch error {
-                case .database(let failure): throw .database(ISO.`9075`.Error(failure))
-                case .body(let thrown, _): throw .body(thrown)
-                }
-            }
-        }
-
-        @_disfavoredOverload
-        nonisolated(nonsending) public func write<Value, Thrown: Swift.Error>(
-            transaction: PostgreSQL.Database.Transaction,
-            _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
-        ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
-            do throws(Fault<Thrown>) {
-                return try await engine.run(begin: transaction.begin, end: transaction.end, body)
-            } catch {
-                switch error {
-                case .database(let failure): throw .database(ISO.`9075`.Error(failure))
-                case .body(let thrown, _): throw .body(thrown)
-                }
-            }
-        }
-
         nonisolated(nonsending) public func write<Value>(
             isolation: PostgreSQL.Isolation,
             _ body: sending (borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> sending Value
@@ -193,6 +238,7 @@
             }
         }
 
+        @_disfavoredOverload
         nonisolated(nonsending) public func write<Value>(
             transaction: PostgreSQL.Database.Transaction,
             _ body: sending (borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> sending Value
