@@ -9,9 +9,6 @@ extension PostgreSQL {
     public protocol Declarable: SQL.Query.Bindable {
         static var declaration: PostgreSQL.Declaration { get }
     }
-
-    @available(*, deprecated, renamed: "Declarable")
-    public typealias DataType = Declarable
 }
 
 extension PostgreSQL.Declarable where Self: BinaryInteger {

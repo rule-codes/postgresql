@@ -3,9 +3,6 @@ public import SQL
 
 extension PostgreSQL {
     public enum Search {}
-
-    @available(*, deprecated, renamed: "Search")
-    public typealias TextSearch = Search
 }
 
 extension PostgreSQL.Search {

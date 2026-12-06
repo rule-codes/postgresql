@@ -31,14 +31,6 @@ extension PostgreSQL.JSON {
         )
     }
 
-    @available(*, deprecated, renamed: "object(_:format:)")
-    public static func buildObject<each Value: SQL.QueryExpression>(
-        _ pairs: repeat (String, each Value),
-        format: Format = .jsonb
-    ) -> some SQL.QueryExpression<[Byte]> {
-        object(repeat each pairs, format: format)
-    }
-
     public static func object(
         keys: [String],
         values: [String],

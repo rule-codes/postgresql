@@ -24,11 +24,3 @@ extension PostgreSQL.Existence {
         }
     }
 }
-
-extension PostgreSQL.Existence {
-    @available(*, deprecated, renamed: "rejected")
-    public static var required: Self { .rejected }
-
-    @available(*, deprecated, renamed: "ignored")
-    public static var optional: Self { .ignored }
-}

@@ -30,11 +30,6 @@ extension PostgreSQL.Math {
         SQL.Expression("random_normal(\(bind: mean), \(bind: deviation))", as: Double.self)
     }
 
-    @available(*, deprecated, renamed: "random(mean:deviation:)")
-    public static func randomNormal(mean: Double = 0, standardDeviation: Double = 1) -> some SQL.QueryExpression<Double> {
-        random(mean: mean, deviation: standardDeviation)
-    }
-
     public static func setseed(_ seed: some SQL.Query.Expression<Double>) -> some SQL.Query.Expression<Void> {
         SQL.Expression("setseed(\(seed))", as: Void.self)
     }

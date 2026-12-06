@@ -13,14 +13,5 @@
         ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<QueryOutput> {
             try all.cursor(connection, batch: batch)
         }
-
-        @available(*, deprecated, message: "rewrite: cursor($0, batch: Cardinal(UInt($1)))")
-        @_lifetime(borrow connection)
-        public static func fetchCursor(
-            _ connection: borrowing PostgreSQL.Connection,
-            batch: Int
-        ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<QueryOutput> {
-            try cursor(connection, batch: Cardinal(UInt(batch)))
-        }
     }
 #endif

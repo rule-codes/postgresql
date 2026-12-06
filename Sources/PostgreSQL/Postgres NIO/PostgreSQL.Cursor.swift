@@ -65,10 +65,5 @@
             }
             return elements
         }
-
-        @available(*, deprecated, renamed: "all()")
-        public mutating func fetchAll() throws(ISO.`9075`.Error) -> [Element] {
-            try all()
-        }
     }
 #endif

@@ -26,14 +26,5 @@ extension PostgreSQL.Search.Normalization {
     /// The normalizations that divide by one plus the logarithm of a measure.
     public static var logarithmic: Logarithmic { Logarithmic() }
 
-    @available(*, deprecated, renamed: "logarithmic.length")
-    public static var logLength: Self { logarithmic.length }
-
-    @available(*, deprecated, renamed: "unique")
-    public static var uniqueWords: Self { unique }
-
-    @available(*, deprecated, renamed: "logarithmic.unique")
-    public static var logUniqueWords: Self { logarithmic.unique }
-
     var fragment: ISO.`9075`.Fragment { "\(raw: rawValue)" }
 }

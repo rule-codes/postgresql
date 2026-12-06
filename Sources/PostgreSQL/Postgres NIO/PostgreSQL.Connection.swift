@@ -71,21 +71,6 @@
             try savepoint("savepoint_\(PostgreSQL.Connection.names.add(1, ordering: .relaxed).newValue)", body)
         }
 
-        @available(*, deprecated, renamed: "savepoint(_:_:)")
-        public func withSavepoint<Value>(
-            _ name: String,
-            _ body: (borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> Value
-        ) throws(ISO.`9075`.Error) -> Value {
-            try savepoint(name, body)
-        }
-
-        @available(*, deprecated, renamed: "savepoint(_:)")
-        public func withSavepoint<Value>(
-            _ body: (borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> Value
-        ) throws(ISO.`9075`.Error) -> Value {
-            try savepoint(body)
-        }
-
         static let names = Atomic<Int>(0)
     }
 

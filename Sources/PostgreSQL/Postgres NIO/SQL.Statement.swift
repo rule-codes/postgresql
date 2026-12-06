@@ -27,24 +27,5 @@
                 try decoder.decode(columns: (repeat each Value).self)
             }
         }
-
-        @available(*, deprecated, message: "rewrite: cursor($0, batch: Cardinal(UInt($1)))")
-        @_lifetime(borrow connection)
-        public func fetchCursor(
-            _ connection: borrowing PostgreSQL.Connection,
-            batch: Int
-        ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<QueryValue.QueryOutput> where QueryValue: SQL.QueryRepresentable {
-            try cursor(connection, batch: Cardinal(UInt(batch)))
-        }
-
-        @available(*, deprecated, message: "rewrite: cursor($0, batch: Cardinal(UInt($1)))")
-        @_lifetime(borrow connection)
-        public func fetchCursor<each Value: SQL.QueryRepresentable>(
-            _ connection: borrowing PostgreSQL.Connection,
-            batch: Int
-        ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<(repeat (each Value).QueryOutput)>
-        where QueryValue == (repeat each Value) {
-            try cursor(connection, batch: Cardinal(UInt(batch)))
-        }
     }
 #endif

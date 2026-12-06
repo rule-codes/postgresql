@@ -16,15 +16,6 @@ extension SQL.Query.Expression where QueryValue: SQL.Query.Bindable & SQL.Query.
             filter: filter?.queryFragment
         )
     }
-
-    @available(*, deprecated, renamed: "array(_:order:filter:)")
-    public func arrayAgg(
-        _ quantifier: PostgreSQL.Quantifier = .all,
-        order: (some SQL.QueryExpression)? = Bool?.none,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<PostgreSQL.Array<QueryValue>?> {
-        array(quantifier, order: order, filter: filter)
-    }
 }
 
 extension SQL.Query.Expression where QueryValue: _OptionalPromotable<String?> {
@@ -42,16 +33,6 @@ extension SQL.Query.Expression where QueryValue: _OptionalPromotable<String?> {
             order: order?.queryFragment,
             filter: filter?.queryFragment
         )
-    }
-
-    @available(*, deprecated, renamed: "joined(_:_:order:filter:)")
-    public func stringAgg(
-        _ separator: String = ",",
-        _ quantifier: PostgreSQL.Quantifier = .all,
-        order: (some SQL.QueryExpression)? = Bool?.none,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<String?> {
-        joined(separator, quantifier, order: order, filter: filter)
     }
 }
 
@@ -72,17 +53,6 @@ extension SQL.Query.Expression where QueryValue: SQL.Query.Bindable {
             filter: filter?.queryFragment
         )
     }
-
-    @_disfavoredOverload
-    @available(*, deprecated, renamed: "joined(_:_:order:filter:)")
-    public func stringAgg(
-        _ separator: String = ",",
-        _ quantifier: PostgreSQL.Quantifier = .all,
-        order: (some SQL.QueryExpression)? = Bool?.none,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<String?> {
-        joined(separator, quantifier, order: order, filter: filter)
-    }
 }
 
 extension SQL.Query.Expression
@@ -101,20 +71,6 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
         PostgreSQL.Aggregate<Double?>("stddev_\(basis.suffix)", [queryFragment], filter: filter?.queryFragment)
     }
 
-    @available(*, deprecated, message: "rewrite: stddev(.population, filter: $0)")
-    public func stddevPop(
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<Double?> {
-        stddev(.population, filter: filter)
-    }
-
-    @available(*, deprecated, message: "rewrite: stddev(.sample, filter: $0)")
-    public func stddevSamp(
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<Double?> {
-        stddev(.sample, filter: filter)
-    }
-
     public func variance(
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> PostgreSQL.Aggregate<Double?> {
@@ -127,20 +83,6 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> PostgreSQL.Aggregate<Double?> {
         PostgreSQL.Aggregate<Double?>("var_\(basis.suffix)", [queryFragment], filter: filter?.queryFragment)
-    }
-
-    @available(*, deprecated, message: "rewrite: variance(.population, filter: $0)")
-    public func varPop(
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<Double?> {
-        variance(.population, filter: filter)
-    }
-
-    @available(*, deprecated, message: "rewrite: variance(.sample, filter: $0)")
-    public func varSamp(
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<Double?> {
-        variance(.sample, filter: filter)
     }
 
     /// The value at `fraction` of the ordered group, interpolated between the two nearest values:
@@ -156,14 +98,6 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
             within: queryFragment,
             filter: filter?.queryFragment
         )
-    }
-
-    @available(*, deprecated, renamed: "percentile(continuous:filter:)")
-    public func percentileCont(
-        _ fraction: Double,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<Double?> {
-        percentile(continuous: fraction, filter: filter)
     }
 
     public func corr<Other: SQL.Query.Expression>(
@@ -185,24 +119,6 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
         PostgreSQL.Aggregate<Double?>("covar_\(basis.suffix)", [queryFragment, other.queryFragment], filter: filter?.queryFragment)
     }
 
-    @available(*, deprecated, message: "rewrite: covariance($0, .population, filter: $1)")
-    public func covarPop<Other: SQL.QueryExpression>(
-        _ other: Other,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<Double?>
-    where Other.QueryValue: _OptionalPromotable, Other.QueryValue._Optionalized.Wrapped: Numeric {
-        covariance(other, .population, filter: filter)
-    }
-
-    @available(*, deprecated, message: "rewrite: covariance($0, .sample, filter: $1)")
-    public func covarSamp<Other: SQL.QueryExpression>(
-        _ other: Other,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<Double?>
-    where Other.QueryValue: _OptionalPromotable, Other.QueryValue._Optionalized.Wrapped: Numeric {
-        covariance(other, .sample, filter: filter)
-    }
-
     /// A statistic of the least-squares line fitted to this value, the dependent one, against `other`, the
     /// independent one, in the group: `regr_slope`, `regr_intercept`, `regr_r2`.
     public func regression<Other: SQL.Query.Expression>(
@@ -212,33 +128,6 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
     ) -> PostgreSQL.Aggregate<Double?>
     where Other.QueryValue: _OptionalPromotable, Other.QueryValue._Optionalized.Wrapped: Numeric {
         PostgreSQL.Aggregate<Double?>("regr_\(statistic.rawValue)", [queryFragment, other.queryFragment], filter: filter?.queryFragment)
-    }
-
-    @available(*, deprecated, message: "rewrite: regression(.slope, against: $0, filter: $1)")
-    public func regrSlope<Other: SQL.QueryExpression>(
-        _ other: Other,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<Double?>
-    where Other.QueryValue: _OptionalPromotable, Other.QueryValue._Optionalized.Wrapped: Numeric {
-        regression(.slope, against: other, filter: filter)
-    }
-
-    @available(*, deprecated, message: "rewrite: regression(.intercept, against: $0, filter: $1)")
-    public func regrIntercept<Other: SQL.QueryExpression>(
-        _ other: Other,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<Double?>
-    where Other.QueryValue: _OptionalPromotable, Other.QueryValue._Optionalized.Wrapped: Numeric {
-        regression(.intercept, against: other, filter: filter)
-    }
-
-    @available(*, deprecated, message: "rewrite: regression(.determination, against: $0, filter: $1)")
-    public func regrR2<Other: SQL.QueryExpression>(
-        _ other: Other,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<Double?>
-    where Other.QueryValue: _OptionalPromotable, Other.QueryValue._Optionalized.Wrapped: Numeric {
-        regression(.determination, against: other, filter: filter)
     }
 }
 
@@ -255,14 +144,6 @@ extension SQL.Query.Expression where QueryValue: SQL.Query.Bindable & _OptionalP
             within: queryFragment,
             filter: filter?.queryFragment
         )
-    }
-
-    @available(*, deprecated, renamed: "percentile(discrete:filter:)")
-    public func percentileDisc(
-        _ fraction: Double,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<QueryValue._Optionalized> {
-        percentile(discrete: fraction, filter: filter)
     }
 
     public func mode(
@@ -285,19 +166,5 @@ extension SQL.Query.Expression where QueryValue: _OptionalPromotable<Bool?> {
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> PostgreSQL.Aggregate<Bool?> {
         PostgreSQL.Aggregate<Bool?>("bool_or", [queryFragment], filter: filter?.queryFragment)
-    }
-
-    @available(*, deprecated, renamed: "conjunction(filter:)")
-    public func boolAnd(
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<Bool?> {
-        conjunction(filter: filter)
-    }
-
-    @available(*, deprecated, renamed: "disjunction(filter:)")
-    public func boolOr(
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<Bool?> {
-        disjunction(filter: filter)
     }
 }

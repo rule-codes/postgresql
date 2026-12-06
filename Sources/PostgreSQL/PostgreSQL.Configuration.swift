@@ -70,56 +70,6 @@ extension PostgreSQL {
 }
 
 extension PostgreSQL.Configuration {
-    @available(
-        *,
-        deprecated,
-        message: "rewrite: PostgreSQL.Configuration(host: $0, port: $1, user: $2, password: $3, database: $4, tls: $5, poolSize: Cardinal(UInt($6)), timeout: .init(connect: $7, acquire: $8, statement: $9))"
-    )
-    @_disfavoredOverload
-    public init(
-        host: String,
-        port: Int = 5432,
-        user: String,
-        password: String? = nil,
-        database: String,
-        tls: TLS = .disabled,
-        poolSize: Int = 10,
-        connectTimeout: Duration = .seconds(10),
-        acquireTimeout: Duration = .seconds(30),
-        statementTimeout: Duration = .seconds(30)
-    ) {
-        self.init(
-            host: host,
-            port: port,
-            user: user,
-            password: password,
-            database: database,
-            tls: tls,
-            poolSize: Cardinal(UInt(clamping: poolSize)),
-            timeout: Timeout(connect: connectTimeout, acquire: acquireTimeout, statement: statementTimeout)
-        )
-    }
-
-    @available(*, deprecated, renamed: "timeout.connect")
-    public var connectTimeout: Duration {
-        get { timeout.connect }
-        set { timeout.connect = newValue }
-    }
-
-    @available(*, deprecated, renamed: "timeout.acquire")
-    public var acquireTimeout: Duration {
-        get { timeout.acquire }
-        set { timeout.acquire = newValue }
-    }
-
-    @available(*, deprecated, renamed: "timeout.statement")
-    public var statementTimeout: Duration {
-        get { timeout.statement }
-        set { timeout.statement = newValue }
-    }
-}
-
-extension PostgreSQL.Configuration {
     /// The path of the server's Unix-domain socket, when ``host`` names a directory: the file `.s.PGSQL.` and the
     /// ``port`` in that directory, where a PostgreSQL server puts it. `nil` for a host reached over TCP.
     ///

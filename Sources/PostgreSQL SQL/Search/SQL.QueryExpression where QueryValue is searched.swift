@@ -23,14 +23,6 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.Search.Document {
         SQL.Expression("ts_rank_cd(\(self), \(query), \(normalization.fragment))", as: Double.self)
     }
 
-    @available(*, deprecated, renamed: "rank(covering:normalization:)")
-    public func coverDensityRank(
-        _ query: some SQL.QueryExpression<PostgreSQL.Search.Query>,
-        normalization: PostgreSQL.Search.Normalization = []
-    ) -> some SQL.QueryExpression<Double> {
-        rank(covering: query, normalization: normalization)
-    }
-
     public func weighted(_ weight: PostgreSQL.Search.Weight) -> some SQL.Query.Expression<QueryValue> {
         SQL.Expression("setweight(\(self), \(text: weight.rawValue))", as: QueryValue.self)
     }
@@ -42,11 +34,6 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.Search.Document {
     /// How many lexemes the vector holds: `length`.
     public func lexemes() -> some SQL.Query.Expression<Int?> {
         SQL.Expression("length(\(self))", as: Int?.self)
-    }
-
-    @available(*, deprecated, renamed: "lexemes()")
-    public func lexemeCount() -> some SQL.QueryExpression<Int?> {
-        lexemes()
     }
 
     public func concatenated(
@@ -75,16 +62,6 @@ extension SQL.Query.Expression where QueryValue == PostgreSQL.Search.Query {
         distance: Cardinal = 1
     ) -> some SQL.Query.Expression<PostgreSQL.Search.Query> {
         SQL.Expression("tsquery_phrase(\(self), \(other), \(raw: distance.description))", as: PostgreSQL.Search.Query.self)
-    }
-
-    @available(*, deprecated, message: "rewrite: followed(by: $0, distance: Cardinal(UInt($1)))")
-    @_disfavoredOverload
-    public func followed(
-        by other: some SQL.QueryExpression<PostgreSQL.Search.Query>,
-        distance: Int
-    ) -> some SQL.QueryExpression<PostgreSQL.Search.Query> {
-        precondition(distance >= 0, "a phrase distance must not be negative, got \(distance)")
-        return followed(by: other, distance: Cardinal(UInt(distance)))
     }
 }
 

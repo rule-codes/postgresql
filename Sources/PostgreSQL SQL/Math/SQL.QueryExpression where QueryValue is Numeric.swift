@@ -96,25 +96,6 @@ extension SQL.Query.Expression where QueryValue: Numeric & SQL.Query.Bindable {
         return SQL.Expression("width_bucket(\(self), \(low), \(high), \(raw: buckets.description))", as: Int.self)
     }
 
-    @available(*, deprecated, message: "rewrite: scale(.minimum)")
-    public func minScale() -> some SQL.QueryExpression<Int> {
-        scale(.minimum)
-    }
-
-    @available(*, deprecated, renamed: "trimmed()")
-    public func trimScale() -> some SQL.QueryExpression<QueryValue> {
-        trimmed()
-    }
-
-    @available(*, deprecated, renamed: "bucket(from:to:of:)")
-    public func widthBucket(
-        from low: some SQL.QueryExpression<QueryValue>,
-        to high: some SQL.QueryExpression<QueryValue>,
-        buckets: Cardinal
-    ) -> some SQL.QueryExpression<Int> {
-        bucket(from: low, to: high, of: buckets)
-    }
-
     fileprivate var numeric: ISO.`9075`.Fragment {
         "CAST(\(self) AS NUMERIC)"
     }
