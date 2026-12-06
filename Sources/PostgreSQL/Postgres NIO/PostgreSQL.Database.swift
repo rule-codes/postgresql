@@ -35,11 +35,6 @@
     }
 
     extension PostgreSQL.Database {
-        public typealias Connection = PostgreSQL.Connection
-
-    }
-
-    extension PostgreSQL.Database {
         /// The configuration the database was made with.
         public var configuration: PostgreSQL.Configuration { engine.configuration }
 
@@ -51,22 +46,8 @@
     }
 
     extension PostgreSQL.Database {
-        /// Runs `body` in a read-only transaction. What `body` throws comes out unchanged, but for the connection's
-        /// own errors, which come out as the ``PostgreSQL/Error`` they were, as a failure of the database does.
-        @_disfavoredOverload
-        nonisolated(nonsending) public func read<T>(
-            _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
-        ) async throws -> sending T {
-            do throws(Fault<any Swift.Error>) {
-                return try await engine.run(begin: "BEGIN TRANSACTION READ ONLY", end: "COMMIT", body)
-            } catch {
-                switch error {
-                case .database(let failure): throw failure
-                case .body(let thrown, let original): throw original ?? thrown
-                }
-            }
-        }
-
+        /// Runs `body` in a read-only transaction. A body that throws another error than ``PostgreSQL/Error`` takes the
+        /// overload that throws `` ISO.`9075`.Failure ``: its error comes out as `.body`, the database's as `.database`.
         nonisolated(nonsending) public func read<T>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
@@ -80,20 +61,6 @@
         }
 
         /// Runs `body` in a transaction, committed when `body` returns and rolled back when it throws.
-        @_disfavoredOverload
-        nonisolated(nonsending) public func write<T>(
-            _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
-        ) async throws -> sending T {
-            do throws(Fault<any Swift.Error>) {
-                return try await engine.run(begin: "BEGIN", end: "COMMIT", body)
-            } catch {
-                switch error {
-                case .database(let failure): throw failure
-                case .body(let thrown, let original): throw original ?? thrown
-                }
-            }
-        }
-
         nonisolated(nonsending) public func write<T>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
@@ -107,21 +74,6 @@
         }
 
         /// Runs `body` in a transaction at `isolation`.
-        @_disfavoredOverload
-        nonisolated(nonsending) public func write<T>(
-            isolation: PostgreSQL.Isolation,
-            _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
-        ) async throws -> sending T {
-            do throws(Fault<any Swift.Error>) {
-                return try await engine.run(begin: isolation.begin, end: "COMMIT", body)
-            } catch {
-                switch error {
-                case .database(let failure): throw failure
-                case .body(let thrown, let original): throw original ?? thrown
-                }
-            }
-        }
-
         nonisolated(nonsending) public func write<T>(
             isolation: PostgreSQL.Isolation,
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
@@ -138,21 +90,6 @@
         /// Runs `body` on a connection of the pool, in a transaction of its own when `transaction` is
         /// ``Transaction/opened``. With ``Transaction/omitted`` what it executes commits statement by statement,
         /// unless it opens a transaction itself.
-        @_disfavoredOverload
-        nonisolated(nonsending) public func write<T>(
-            transaction: PostgreSQL.Database.Transaction,
-            _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
-        ) async throws -> sending T {
-            do throws(Fault<any Swift.Error>) {
-                return try await engine.run(begin: transaction.begin, end: transaction.end, body)
-            } catch {
-                switch error {
-                case .database(let failure): throw failure
-                case .body(let thrown, let original): throw original ?? thrown
-                }
-            }
-        }
-
         nonisolated(nonsending) public func write<T>(
             transaction: PostgreSQL.Database.Transaction,
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
@@ -197,6 +134,8 @@
         }
 
         @_disfavoredOverload
+        // swift-linter:disable:next compound identifier
+        // REASON: the witness of ISO.`9075`.Database's withRollback(_:), a requirement of iso-9075.
         nonisolated(nonsending) public func withRollback<Value, Thrown: Swift.Error>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
         ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
@@ -211,6 +150,35 @@
         }
 
         @_disfavoredOverload
+        nonisolated(nonsending) public func write<Value, Thrown: Swift.Error>(
+            isolation: PostgreSQL.Isolation,
+            _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
+        ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+            do throws(Fault<Thrown>) {
+                return try await engine.run(begin: isolation.begin, end: "COMMIT", body)
+            } catch {
+                switch error {
+                case .database(let failure): throw .database(ISO.`9075`.Error(failure))
+                case .body(let thrown, _): throw .body(thrown)
+                }
+            }
+        }
+
+        @_disfavoredOverload
+        nonisolated(nonsending) public func write<Value, Thrown: Swift.Error>(
+            transaction: PostgreSQL.Database.Transaction,
+            _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
+        ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+            do throws(Fault<Thrown>) {
+                return try await engine.run(begin: transaction.begin, end: transaction.end, body)
+            } catch {
+                switch error {
+                case .database(let failure): throw .database(ISO.`9075`.Error(failure))
+                case .body(let thrown, _): throw .body(thrown)
+                }
+            }
+        }
+
         nonisolated(nonsending) public func write<Value>(
             isolation: PostgreSQL.Isolation,
             _ body: sending (borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> sending Value
@@ -225,7 +193,6 @@
             }
         }
 
-        @_disfavoredOverload
         nonisolated(nonsending) public func write<Value>(
             transaction: PostgreSQL.Database.Transaction,
             _ body: sending (borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> sending Value
@@ -242,8 +209,6 @@
     }
 
     extension PostgreSQL.Database.Engine {
-        typealias Fault = PostgreSQL.Database.Fault
-
         /// Leases a connection of the pool, waiting at most the configured acquire timeout for one, and runs `body`
         /// on it on one of the database's threads, between `begin` and `end`. The connection goes back to the pool
         /// when the body is over, and not earlier, also when the task is cancelled.
@@ -251,7 +216,7 @@
             begin: ISO.`9075`.Fragment?,
             end: ISO.`9075`.Fragment?,
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
-        ) async throws(Fault<Thrown>) -> sending Value {
+        ) async throws(PostgreSQL.Database.Fault<Thrown>) -> sending Value {
             let lease: Lease
             do throws(PostgreSQL.Error) {
                 lease = try await self.lease()
@@ -279,18 +244,29 @@
         /// Why a connection can't be opened right now, found by opening one outside the pool; `nil` when it opens. A
         /// configuration the engine can't connect with, such as an unreadable root certificate, is that reason too.
         func connectFailure() async -> PostgreSQL.Error? {
+            do throws(PostgreSQL.Error) {
+                try await probe()
+                return nil
+            } catch {
+                return error
+            }
+        }
+
+        /// Opens one connection outside the pool and closes it again.
+        private func probe() async throws(PostgreSQL.Error) {
+            let configuration = try configuration.connection()
+            let connection: PostgresConnection
             do {
-                let connection = try await PostgresConnection.connect(
+                connection = try await PostgresConnection.connect(
                     on: MultiThreadedEventLoopGroup.singleton.any(),
-                    configuration: try configuration.connection(),
+                    configuration: configuration,
                     id: 0,
                     logger: logger
                 )
-                try? await connection.close()
-                return nil
             } catch {
-                return PostgreSQL.Error.translated(error)
+                throw PostgreSQL.Error.translated(error)
             }
+            do { try await connection.close() } catch {}
         }
     }
 #endif

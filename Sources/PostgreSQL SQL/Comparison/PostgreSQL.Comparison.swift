@@ -6,26 +6,58 @@ extension PostgreSQL {
 }
 
 extension PostgreSQL.Comparison {
+    /// The largest of the values, nulls ignored: `greatest`.
+    public static func greatest<Value>(
+        _ first: some SQL.Query.Expression<Value>,
+        _ second: some SQL.Query.Expression<Value>
+    ) -> some SQL.Query.Expression<Value> {
+        SQL.Expression("greatest(\(first), \(second))", as: Value.self)
+    }
+
+    /// The largest of the values, nulls ignored: `greatest`.
     public static func greatest<Value>(
         _ first: some SQL.Query.Expression<Value>,
         _ second: some SQL.Query.Expression<Value>,
-        _ others: any SQL.Query.Expression<Value>...
+        _ third: some SQL.Query.Expression<Value>
     ) -> some SQL.Query.Expression<Value> {
-        SQL.Expression(
-            "greatest(\(([first.queryFragment, second.queryFragment] + others.map(\.queryFragment)).joined(separator: ", ")))",
-            as: Value.self
-        )
+        SQL.Expression("greatest(\(first), \(second), \(third))", as: Value.self)
     }
 
+    /// The largest of the values, nulls ignored: `greatest`.
+    public static func greatest<Value>(
+        _ first: some SQL.Query.Expression<Value>,
+        _ second: some SQL.Query.Expression<Value>,
+        _ third: some SQL.Query.Expression<Value>,
+        _ fourth: some SQL.Query.Expression<Value>
+    ) -> some SQL.Query.Expression<Value> {
+        SQL.Expression("greatest(\(first), \(second), \(third), \(fourth))", as: Value.self)
+    }
+
+    /// The smallest of the values, nulls ignored: `least`.
+    public static func least<Value>(
+        _ first: some SQL.Query.Expression<Value>,
+        _ second: some SQL.Query.Expression<Value>
+    ) -> some SQL.Query.Expression<Value> {
+        SQL.Expression("least(\(first), \(second))", as: Value.self)
+    }
+
+    /// The smallest of the values, nulls ignored: `least`.
     public static func least<Value>(
         _ first: some SQL.Query.Expression<Value>,
         _ second: some SQL.Query.Expression<Value>,
-        _ others: any SQL.Query.Expression<Value>...
+        _ third: some SQL.Query.Expression<Value>
     ) -> some SQL.Query.Expression<Value> {
-        SQL.Expression(
-            "least(\(([first.queryFragment, second.queryFragment] + others.map(\.queryFragment)).joined(separator: ", ")))",
-            as: Value.self
-        )
+        SQL.Expression("least(\(first), \(second), \(third))", as: Value.self)
+    }
+
+    /// The smallest of the values, nulls ignored: `least`.
+    public static func least<Value>(
+        _ first: some SQL.Query.Expression<Value>,
+        _ second: some SQL.Query.Expression<Value>,
+        _ third: some SQL.Query.Expression<Value>,
+        _ fourth: some SQL.Query.Expression<Value>
+    ) -> some SQL.Query.Expression<Value> {
+        SQL.Expression("least(\(first), \(second), \(third), \(fourth))", as: Value.self)
     }
 
     /// How many of `values` are null: `num_nulls`.

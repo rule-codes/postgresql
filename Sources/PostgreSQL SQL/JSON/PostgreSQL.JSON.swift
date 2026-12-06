@@ -1,7 +1,7 @@
 public import Byte
+internal import IETF_RFC_8259
 internal import ISO_9075_Foundation
 internal import JSON
-internal import IETF_RFC_8259
 public import SQL
 internal import Time
 

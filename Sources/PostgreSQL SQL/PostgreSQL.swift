@@ -1,6 +1,6 @@
 internal import Byte
-public import ISO_9075_Foundation
 internal import IETF_RFC_4122
+public import ISO_9075_Foundation
 internal import Time
 
 public struct PostgreSQL {

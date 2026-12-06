@@ -8,7 +8,7 @@
     extension `Live Tests` {
         @Suite(.serialized, .postgreSQL(configuration: .test, setUp: [#"CREATE TABLE "keys" ("key" TEXT PRIMARY KEY)"#]))
         struct `Live errors` {
-            var database: PostgreSQL.Database { PostgreSQL.TestDatabase.database }
+            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
 
             struct Refusal: Swift.Error, Equatable {}
 

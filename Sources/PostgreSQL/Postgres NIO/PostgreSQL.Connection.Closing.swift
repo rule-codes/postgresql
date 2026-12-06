@@ -15,14 +15,6 @@
     }
 
     extension PostgreSQL.Connection.Closing {
-        enum State: Sendable {
-            /// The connection is open; the closure fails the statement that waits, when one does.
-            case open((@Sendable () -> Void)?)
-            case closed
-        }
-    }
-
-    extension PostgreSQL.Connection.Closing {
         /// Names what fails the statement that starts to wait. On a connection already closed it fails at once.
         package func watch(_ fail: @escaping @Sendable () -> Void) {
             state.withLock { state in

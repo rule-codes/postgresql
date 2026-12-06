@@ -14,6 +14,9 @@
 
     private struct Refused: Swift.Error, Equatable {}
 
+    /// The ids the test of more writes than connections inserts, one write each.
+    private let inserted: [Int64] = Array(100..<140)
+
     /// The rows with an id in `ids`: each test counts its own rows, since the tests of the suite share the table.
     private func counted(
         _ connection: borrowing PostgreSQL.Connection,
@@ -27,7 +30,7 @@
     extension `Live Tests` {
         @Suite(.postgreSQL(configuration: .test, setUp: [#"CREATE TABLE "lent_items" ("id" INTEGER PRIMARY KEY)"#]))
         struct `Live Lent Connection Tests` {
-            var database: PostgreSQL.Database { PostgreSQL.TestDatabase.database }
+            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
 
             @Test func `a body captures what is not Sendable and returns what is not Sendable`() async throws {
                 let captured = Tally()
@@ -89,10 +92,10 @@
             @Test func `more writes at once than the pool has connections all commit`() async throws {
                 let database = database
                 try await withThrowingTaskGroup(of: Void.self) { group in
-                    for index in 100..<140 {
+                    for index in inserted {
                         group.addTask {
                             _ = try await database.write { connection throws(ISO.`9075`.Error) in
-                                try connection.execute(#"INSERT INTO "lent_items" ("id") VALUES (\#(.int(Int64(index))))"#)
+                                try connection.execute(#"INSERT INTO "lent_items" ("id") VALUES (\#(.int(index)))"#)
                             }
                         }
                     }

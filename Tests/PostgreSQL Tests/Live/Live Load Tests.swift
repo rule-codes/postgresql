@@ -17,7 +17,7 @@
             .postgreSQL(configuration: .test, setUp: [#"CREATE TABLE "writes" ("writer" BIGINT PRIMARY KEY)"#])
         )
         struct `Live load` {
-            var database: PostgreSQL.Database { PostgreSQL.TestDatabase.database }
+            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
 
             /// A database of its own on the suite's database, with `poolSize` connections.
             func pool(_ poolSize: Cardinal, acquireTimeout: Duration = .seconds(30)) throws -> PostgreSQL.Database {
@@ -49,27 +49,26 @@
                 let busy = Atomic<Int>(0)
                 let peak = Atomic<Int>(0)
                 try await withThrowingTaskGroup { group in
-                    (0..<200).forEach { writer in
+                    let measure: @Sendable () -> Void = {
+                        let now = busy.add(1, ordering: .relaxed).newValue
+                        peak.max(now, ordering: .relaxed)
+                    }
+                    for writer in stride(from: 0, to: 200, by: 2) {
                         group.addTask {
-                            let measure: @Sendable () -> Void = {
-                                let now = busy.add(1, ordering: .relaxed).newValue
-                                peak.max(now, ordering: .relaxed)
+                            try await pool.write { connection in
+                                measure()
+                                defer { busy.subtract(1, ordering: .relaxed) }
+                                _ = try connection.execute(
+                                    #"INSERT INTO "writes" ("writer") VALUES (\#(ISO.9075.Value.int(Int64(writer))))"#
+                                )
+                                _ = try connection.execute("SELECT pg_sleep(0.01)")
                             }
-                            if writer.isMultiple(of: 2) {
-                                try await pool.write { connection in
-                                    measure()
-                                    defer { busy.subtract(1, ordering: .relaxed) }
-                                    _ = try connection.execute(
-                                        #"INSERT INTO "writes" ("writer") VALUES (\#(ISO.9075.Value.int(Int64(writer))))"#
-                                    )
-                                    _ = try connection.execute("SELECT pg_sleep(0.01)")
-                                }
-                            } else {
-                                _ = try await pool.read { connection in
-                                    measure()
-                                    defer { busy.subtract(1, ordering: .relaxed) }
-                                    return try Self.int(connection, #"SELECT count(*) FROM "writes""#)
-                                }
+                        }
+                        group.addTask {
+                            _ = try await pool.read { connection in
+                                measure()
+                                defer { busy.subtract(1, ordering: .relaxed) }
+                                return try Self.int(connection, #"SELECT count(*) FROM "writes""#)
                             }
                         }
                     }

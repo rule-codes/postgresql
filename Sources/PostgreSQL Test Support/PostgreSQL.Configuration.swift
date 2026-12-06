@@ -1,10 +1,9 @@
-internal import Foundation
 public import PostgreSQL
 
 extension PostgreSQL.Configuration {
     /// The configuration the test suites connect with: ``test(environment:)`` of the process environment.
     public static var test: Self {
-        test(environment: ProcessInfo.processInfo.environment)
+        test(environment: environment)
     }
 
     /// `POSTGRES_HOST` (default `localhost`), `POSTGRES_PORT` (5432), `POSTGRES_USER` (default the current user,
@@ -25,7 +24,7 @@ extension PostgreSQL.Configuration {
         }
         return Self(
             host: environment["POSTGRES_HOST"] ?? "localhost",
-            port: environment["POSTGRES_PORT"].flatMap(Int.init) ?? 5432,
+            port: environment["POSTGRES_PORT"].flatMap(UInt16.init) ?? 5432,
             user: environment["POSTGRES_USER"] ?? environment["USER"] ?? "postgres",
             password: environment["POSTGRES_PASSWORD"],
             database: environment["POSTGRES_DB"] ?? "swift_postgresql_test",

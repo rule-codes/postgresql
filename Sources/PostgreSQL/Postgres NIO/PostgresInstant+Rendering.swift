@@ -1,7 +1,6 @@
 #if PostgresNIO && !os(Windows)
     internal import PostgreSQL_SQL
     internal import Byte
-    internal import Foundation
     package import ISO_9075_Call_Level_Interface
     package import NIOCore
     package import PostgresNIO
@@ -29,8 +28,12 @@
             case .text(let text): bindings.append(text)
             case .blob(let bytes): bindings.append(ByteBuffer(bytes: bytes.map(\.underlying)))
             case .timestamp(let instant): bindings.append(PostgresInstant(instant))
-            case .uuid(let uuid): bindings.append(Foundation.UUID(uuid: uuid.bytes))
-            case .json(let bytes): bindings.append(PostgresData(jsonb: Data(bytes.map(\.underlying))))
+            case .uuid(let uuid): bindings.append(PostgresUUID(uuid))
+
+            case .json(let bytes):
+                var buffer = ByteBuffer(integer: UInt8(1))
+                buffer.writeBytes(bytes.map(\.underlying))
+                bindings.append(PostgresData(type: .jsonb, formatCode: .binary, value: buffer))
 
             case .decimal(let digits):
                 guard digits.wholeMatch(of: /[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?|NaN|[+-]?Infinity/) != nil else {
@@ -72,7 +75,7 @@
                 bindings.append(try homogeneous { if case .blob(let bytes) = $0 { ByteBuffer(bytes: bytes.map(\.underlying)) } else { nil } })
 
             case .uuid:
-                bindings.append(try homogeneous { if case .uuid(let uuid) = $0 { Foundation.UUID(uuid: uuid.bytes) } else { nil } })
+                bindings.append(try homogeneous { if case .uuid(let uuid) = $0 { PostgresUUID(uuid) } else { nil } })
 
             case .timestamp:
                 bindings.append(try homogeneous { if case .timestamp(let instant) = $0 { PostgresInstant(instant) } else { nil } })
@@ -118,11 +121,11 @@
             type: PostgresDataType,
             format: PostgresFormat,
             context: PostgresDecodingContext<JSONDecoder>
-        ) throws {
+        ) throws(PostgresDecodingError.Code) {
             switch (type, format) {
             case (.timestamptz, .binary), (.timestamp, .binary):
                 guard buffer.readableBytes == 8, let microseconds = buffer.readInteger(as: Int64.self) else {
-                    throw PostgresDecodingError.Code.failure
+                    throw .failure
                 }
                 let (seconds, remainder) = microseconds.quotientAndRemainder(dividingBy: 1_000_000)
                 self.init(
@@ -135,12 +138,12 @@
 
             case (.date, .binary):
                 guard buffer.readableBytes == 4, let days = buffer.readInteger(as: Int32.self) else {
-                    throw PostgresDecodingError.Code.failure
+                    throw .failure
                 }
                 self.init(Time.Instant(secondsSinceUnixEpoch: PostgresInstant.postgresEpoch + Int64(days) * 86_400))
 
             default:
-                throw PostgresDecodingError.Code.typeMismatch
+                throw .typeMismatch
             }
         }
 

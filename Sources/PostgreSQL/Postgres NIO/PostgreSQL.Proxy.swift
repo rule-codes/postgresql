@@ -1,40 +1,45 @@
 #if PostgresNIO && !os(Windows)
-    public import PostgreSQL
     internal import NIOCore
     internal import NIOPosix
+    package import PostgreSQL_SQL
     internal import Synchronization
 
-    extension PostgreSQL.Fault {
-        /// A TCP proxy on this machine in front of a PostgreSQL server, which can put a ``PostgreSQL/Fault`` between
-        /// a database and that server, and take it away again.
+    extension PostgreSQL {
+        /// A TCP proxy on this machine in front of a PostgreSQL server, which can silence the connections through it
+        /// and decide how it meets a new one: what `PostgreSQL Test Support` puts a fault between a database and its
+        /// server with.
         ///
-        /// A database made from ``configuration`` connects through the proxy. While no fault is put, the proxy
-        /// forwards every byte both ways. ``put(_:)`` silences every connection open at that moment for good and
-        /// decides what a new connection meets; ``heal()`` lets new connections through again.
-        public final class Proxy: Sendable {
+        /// A database made from ``configuration`` connects through the proxy. Until ``silence(then:)``, the proxy
+        /// forwards every byte both ways.
+        package final class Proxy: Sendable {
             /// The configuration given, pointed at the proxy: its host is `localhost`, so verified TLS checks the
             /// server's certificate against that name, and a server whose certificate is for `localhost` passes.
-            public let configuration: PostgreSQL.Configuration
+            package let configuration: PostgreSQL.Configuration
 
             private let servers: [any Channel]
             private let state: Board
 
             /// Starts a proxy on this machine's loopback addresses, 127.0.0.1 and ::1 where there is one, on one free
             /// port, in front of the server `target` names, over its Unix-domain socket when it names one.
-            public init(to target: PostgreSQL.Configuration) async throws {
+            package init(to target: PostgreSQL.Configuration) async throws(PostgreSQL.Error) {
                 let state = Board()
-                let upstream = (host: target.host, port: target.port, socket: target.socket)
+                let upstream = Upstream(host: target.host, port: Int(target.port), socket: target.socket)
                 let bootstrap = ServerBootstrap(group: MultiThreadedEventLoopGroup.singleton)
                     .serverChannelOption(.socketOption(.so_reuseaddr), value: 1)
                     .childChannelOption(.autoRead, value: false)
                     .childChannelInitializer { client in
                         Self.accept(client, upstream: upstream, state: state)
                     }
-                let first = try await bootstrap.bind(host: "127.0.0.1", port: 0).get()
-                let port = first.localAddress?.port ?? 0
+                let first: any Channel
+                do {
+                    first = try await bootstrap.bind(host: "127.0.0.1", port: 0).get()
+                } catch {
+                    throw PostgreSQL.Error.translated(error)
+                }
+                let port = first.localAddress?.port.flatMap(UInt16.init(exactly:)) ?? 0
                 var servers = [first]
                 do {
-                    servers.append(try await bootstrap.bind(host: "::1", port: port).get())
+                    servers.append(try await bootstrap.bind(host: "::1", port: Int(port)).get())
                 } catch {}
                 self.servers = servers
                 self.state = state
@@ -46,29 +51,29 @@
         }
     }
 
-    extension PostgreSQL.Fault.Proxy {
-        /// The fault in place, if any.
-        public var fault: PostgreSQL.Fault? { state.lock.withLock { $0.fault } }
+    extension PostgreSQL.Proxy {
+        /// How the proxy meets a new connection, if not by forwarding it.
+        package var reception: Reception { state.lock.withLock { $0.reception } }
 
         /// How many connections the proxy has passed on to the server so far.
-        public var forwarded: Int { state.lock.withLock { $0.forwarded } }
+        package var forwarded: Int { state.lock.withLock { $0.forwarded } }
 
-        /// Silences every connection open now, and from now on meets a new connection as `fault` says.
-        public func put(_ fault: PostgreSQL.Fault) {
+        /// Silences every connection open now for good, and from now on meets a new connection as `reception` says.
+        package func silence(then reception: Reception) {
             let links = state.lock.withLock { state in
-                state.fault = fault
+                state.reception = reception
                 return state.links
             }
             for link in links { link.silence() }
         }
 
-        /// Lets new connections through again. The connections silenced stay silent: what they lost is lost.
-        public func heal() {
-            state.lock.withLock { $0.fault = nil }
+        /// Forwards new connections again. The connections silenced stay silent: what they lost is lost.
+        package func heal() {
+            state.lock.withLock { $0.reception = .forwarded }
         }
 
         /// Closes the proxy and every connection through it.
-        public func close() async {
+        package func close() async {
             let links = state.lock.withLock { state in
                 defer { state.links = [] }
                 return state.links
@@ -80,22 +85,22 @@
         }
 
         private static func accept(
-            _ client: any Channel,
-            upstream: (host: String, port: Int, socket: String?),
+            _ client: some Channel,
+            upstream: Upstream,
             state: Board
         ) -> EventLoopFuture<Void> {
-            let fault = state.lock.withLock { $0.fault }
-            switch fault {
-            case .offline?:
+            let reception = state.lock.withLock { $0.reception }
+            switch reception {
+            case .refused:
                 return client.close()
 
-            case .frozen?:
+            case .unanswered:
                 let link = Link(client: client)
                 link.silence()
                 state.lock.withLock { $0.links.append(link) }
-                return client.pipeline.addHandler(Relay(link: link, toward: nil))
+                return client.pipeline.addHandler(Relay(link: link))
 
-            case .silentDrop?, nil:
+            case .forwarded:
                 let link = Link(client: client)
                 state.lock.withLock { state in
                     state.links.append(link)

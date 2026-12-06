@@ -37,7 +37,7 @@
         /// Closes the connection, so the pool opens a new one in its place: for a connection whose transaction
         /// state is unknown.
         func discard() -> String {
-            do {
+            do throws(PostgreSQL.Error) {
                 try waiting(for: postgres.close(), statement: nil)
                 return "the connection was closed"
             } catch {
@@ -47,12 +47,11 @@
 
         func result(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> PostgresQueryResult {
             let query = try PostgresQuery(statement)
-            do {
+            do throws(PostgreSQL.Error) {
                 return try waiting(for: postgres.query(query, logger: logger), statement: statement.sql)
             } catch {
-                let failure = PostgreSQL.Error.translated(error, statement: statement.sql)
-                let reported = ISO.`9075`.Error(failure)
-                failures.record(failure, as: reported)
+                let reported = ISO.`9075`.Error(error)
+                failures.record(error, as: reported)
                 throw reported
             }
         }
@@ -75,7 +74,10 @@
         /// fails with ``PostgreSQL/Error/Kind/timeout`` and closes the connection, so the pool opens a new one
         /// in its place. It returns once the connection is closed: the pool would otherwise lend it again while it
         /// closes.
-        func waiting<Value: Sendable>(for future: EventLoopFuture<Value>, statement: String?) throws -> Value {
+        func waiting<Value: Sendable>(
+            for future: EventLoopFuture<Value>,
+            statement: String?
+        ) throws(PostgreSQL.Error) -> Value {
             let promise = postgres.eventLoop.makePromise(of: Value.self)
             future.cascade(to: promise)
             closing.watch {
@@ -104,11 +106,16 @@
             do {
                 return try promise.futureResult.wait()
             } catch {
-                if isAbandoned {
-                    do { try postgres.closeFuture.wait() } catch {}
-                }
-                throw error
+                throw failed(error, statement: statement)
             }
+        }
+
+        /// The error a statement failed with, once the connection is closed if the statement outwaited ``limit``.
+        private func failed(_ error: any Swift.Error, statement: String?) -> PostgreSQL.Error {
+            if isAbandoned {
+                do { try postgres.closeFuture.wait() } catch {}
+            }
+            return PostgreSQL.Error.translated(error, statement: statement)
         }
     }
 #endif

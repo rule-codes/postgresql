@@ -44,15 +44,11 @@
             let failures = attempts.failures
 
             let holder = Task {
-                do {
-                    try await client.withConnection { postgres in
-                        acquired.set()
-                        source.yield(postgres)
-                        await released.wait()
-                    }
+                do throws(PostgreSQL.Error) {
+                    try await Self.hold(client, acquired: acquired, source: source, released: released)
                     source.finish()
                 } catch {
-                    source.finish(throwing: PostgreSQL.Error.translated(error))
+                    source.finish(throwing: error)
                 }
             }
             let watcher = Task {
@@ -74,24 +70,47 @@
                 }
             }
             var iterator = connections.makeAsyncIterator()
+            let abandon = {
+                holder.cancel()
+                released.fire()
+                watcher.cancel()
+                timer.cancel()
+            }
             let leased: PostgresConnection?
             do {
                 leased = try await iterator.next()
             } catch {
-                holder.cancel()
-                released.fire()
-                watcher.cancel()
-                timer.cancel()
-                throw PostgreSQL.Error.translated(error)
+                throw Self.abandoned(abandon, error)
             }
             guard let leased else {
-                holder.cancel()
-                released.fire()
-                watcher.cancel()
-                timer.cancel()
+                abandon()
                 throw PostgreSQL.Error(kind: .cancelled, message: "the task was cancelled")
             }
             return Lease(connection: leased, released: released, watcher: watcher, timer: timer)
+        }
+
+        /// Holds a connection of `client`'s pool until `released` fires, after handing it to `source`.
+        private static func hold(
+            _ client: PostgresClient,
+            acquired: PostgreSQL.Database.Flag,
+            source: AsyncThrowingStream<PostgresConnection, any Swift.Error>.Continuation,
+            released: PostgreSQL.Database.Signal
+        ) async throws(PostgreSQL.Error) {
+            do {
+                try await client.withConnection { postgres in
+                    acquired.set()
+                    source.yield(postgres)
+                    await released.wait()
+                }
+            } catch {
+                throw PostgreSQL.Error.translated(error)
+            }
+        }
+
+        /// The error a lease that waited for a connection fails with, once it has let go of what it started.
+        private static func abandoned(_ abandon: () -> Void, _ error: any Swift.Error) -> PostgreSQL.Error {
+            abandon()
+            return PostgreSQL.Error.translated(error)
         }
     }
 #endif

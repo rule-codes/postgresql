@@ -162,6 +162,14 @@ extension SQL.Query.Expression where QueryValue == String {
         _ options: [ISO.`9075`.Fragment?],
         defaults: [ISO.`9075`.Fragment]
     ) -> ISO.`9075`.Fragment {
-        "\(raw: name)(\(([queryFragment] + arguments + options.positional(defaults: defaults)).joined(separator: ", ")))"
+        "\(raw: name)(\(([queryFragment] + arguments + Self.positional(options, defaults: defaults)).joined(separator: ", ")))"
+    }
+
+    /// The positional arguments up to the last one given, each missing one replaced by its default.
+    private static func positional(
+        _ options: [ISO.`9075`.Fragment?],
+        defaults: [ISO.`9075`.Fragment]
+    ) -> [ISO.`9075`.Fragment] {
+        zip(options, defaults).prefix((options.lastIndex { $0 != nil } ?? -1) + 1).map { $0 ?? $1 }
     }
 }

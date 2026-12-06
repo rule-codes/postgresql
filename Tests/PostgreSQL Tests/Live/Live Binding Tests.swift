@@ -14,7 +14,7 @@
         struct `Live bindings` {
             typealias Sample = Fixtures.Sample
 
-            var database: PostgreSQL.Database { PostgreSQL.TestDatabase.database }
+            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
 
             @Test func `every binding type round-trips through a row`() async throws {
                 let draft = try Fixtures.sample("round trip")

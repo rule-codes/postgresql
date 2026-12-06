@@ -14,7 +14,7 @@
             typealias Article = Fixtures.Article
             typealias Sample = Fixtures.Sample
 
-            var database: PostgreSQL.Database { PostgreSQL.TestDatabase.database }
+            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
 
             @Test func `window functions rank within partitions`() async throws {
                 let ranks = try await database.read { connection throws(ISO.`9075`.Error) in
@@ -61,7 +61,7 @@
                 #expect(agg.map(\.0) == ["ada", "bob"])
                 #expect(agg.map(\.1) == [[20, 30, 50], [10, 40]])
                 #expect(agg.map(\.2) == ["20-30-50", "10-40"])
-                #expect(abs(((deviation ?? nil) ?? 0) - 15.811) < 0.001)
+                #expect(abs((deviation.flatMap { $0 } ?? 0) - 15.811) < 0.001)
                 #expect(rounded == 3.33)
             }
 

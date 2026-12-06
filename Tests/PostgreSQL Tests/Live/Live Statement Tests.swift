@@ -12,7 +12,7 @@
         struct `Live statements` {
             typealias Account = Fixtures.Account
 
-            var database: PostgreSQL.Database { PostgreSQL.TestDatabase.database }
+            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
 
             @Test func `insert, update and delete return their rows`() async throws {
                 let (inserted, updated, deleted, remaining) = try await database.write { connection throws(ISO.`9075`.Error) in
@@ -56,7 +56,7 @@
         struct `Live transactions` {
             typealias Account = Fixtures.Account
 
-            var database: PostgreSQL.Database { PostgreSQL.TestDatabase.database }
+            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
 
             func count() async throws -> Cardinal {
                 try await database.read { connection throws(ISO.`9075`.Error) in try Account.fetch.count(connection) }
@@ -113,7 +113,7 @@
         struct `Live cursors` {
             typealias Score = Fixtures.Score
 
-            var database: PostgreSQL.Database { PostgreSQL.TestDatabase.database }
+            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
 
             @Test func `a cursor fetches every row in batches`() async throws {
                 let (batched, closedEarly) = try await database.write { connection throws(ISO.`9075`.Error) in

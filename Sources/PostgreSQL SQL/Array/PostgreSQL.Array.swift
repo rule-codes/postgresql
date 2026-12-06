@@ -1,7 +1,7 @@
 internal import Byte
 public import Cardinal
-public import ISO_9075_Foundation
 internal import IETF_RFC_4122
+public import ISO_9075_Foundation
 public import SQL
 internal import Time
 

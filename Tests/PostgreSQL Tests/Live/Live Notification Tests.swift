@@ -11,7 +11,7 @@
         struct `Live notifications` {
             typealias Account = Fixtures.Account
 
-            var database: PostgreSQL.Database { PostgreSQL.TestDatabase.database }
+            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
 
             @Test func `a typed stream receives a notification`() async throws {
                 let channel = PostgreSQL.Notification.Channel("greetings")

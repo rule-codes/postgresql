@@ -1,5 +1,5 @@
-internal import ISO_9075_Foundation
 public import IETF_RFC_4122
+internal import ISO_9075_Foundation
 public import SQL
 
 extension PostgreSQL {

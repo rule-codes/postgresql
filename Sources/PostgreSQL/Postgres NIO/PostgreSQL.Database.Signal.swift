@@ -14,10 +14,6 @@
     }
 
     extension PostgreSQL.Database.Signal {
-        enum State {
-            case waiting(CheckedContinuation<Void, Never>?)
-            case fired
-        }
 
         func fire() {
             let waiter: CheckedContinuation<Void, Never>? = state.withLock { state in

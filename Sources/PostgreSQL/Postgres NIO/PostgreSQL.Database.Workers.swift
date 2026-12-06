@@ -20,10 +20,6 @@
     }
 
     extension PostgreSQL.Database.Workers {
-        struct Lease {
-            let worker: PostgreSQL.Database.Worker
-            let index: Int?
-        }
 
         func lease() -> Lease {
             if let index = idle.withLock({ $0.popLast() }) { return Lease(worker: workers[index], index: index) }

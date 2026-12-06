@@ -31,7 +31,7 @@
                     }
                     let text = try String(contentsOf: graphs.appending(path: file), encoding: .utf8)
                     for name in Self.engine {
-                        for leak in Self.mentions(of: name, in: text) {
+                        for leak in try Self.mentions(of: name, in: text) {
                             Issue.record("\(file) names \(name): …\(leak)…")
                         }
                     }
@@ -42,9 +42,9 @@
             /// Where the symbol graph mentions `module`: a mangled name of one of its symbols, as in a USR
             /// (`s:11PostgresNIO14PostgresClientC`), or a qualified name, as in a conformance's fallback
             /// (`PostgresNIO.PostgresEncodable`).
-            static func mentions(of module: String, in text: String) -> [String] {
-                let mangled = try! Regex("(?:^|[^0-9])\(module.utf8.count)\(module)")
-                let qualified = try! Regex("(?:^|[^A-Za-z0-9_])\(module)\\.[A-Za-z_]")
+            static func mentions(of module: String, in text: String) throws -> [String] {
+                let mangled = try Regex("(?:^|[^0-9])\(module.utf8.count)\(module)")
+                let qualified = try Regex("(?:^|[^A-Za-z0-9_])\(module)\\.[A-Za-z_]")
                 return (text.matches(of: mangled) + text.matches(of: qualified)).map { match in
                     let start = text.index(match.range.lowerBound, offsetBy: -40, limitedBy: text.startIndex) ?? text.startIndex
                     let end = text.index(match.range.upperBound, offsetBy: 40, limitedBy: text.endIndex) ?? text.endIndex

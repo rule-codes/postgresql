@@ -14,11 +14,11 @@
 
     extension PostgreSQL.Database.Test.Integration {
         @Test func `swift-sql's statements run on PostgreSQL as the laws expect`() async throws {
-            #expect(try await Laws.violations(of: PostgreSQL.TestDatabase.database) == [])
+            #expect(try await Laws.violations(of: PostgreSQL.Test.Database.database) == [])
         }
 
         @Test func `PostgreSQL reads a schema as the Information Schema describes it, as SQLite does`() async throws {
-            let database = PostgreSQL.TestDatabase.database
+            let database = PostgreSQL.Test.Database.database
             for statement in Laws.describing { _ = try await database.execute(statement) }
             #expect(Laws.violations(of: try await database.schema(), snapshot: Laws.described) == [])
         }

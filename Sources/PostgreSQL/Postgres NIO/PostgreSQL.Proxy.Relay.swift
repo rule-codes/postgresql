@@ -1,15 +1,22 @@
 #if PostgresNIO && !os(Windows)
-    internal import PostgreSQL
     internal import NIOCore
+    internal import PostgreSQL_SQL
 
-    extension PostgreSQL.Fault.Proxy {
+    extension PostgreSQL.Proxy {
         /// Passes what one side of a ``Link`` reads to the other side, until the link is silenced; then drops it.
         final class Relay: Sendable {
             let link: Link
             let partner: (any Channel)?
             let isClient: Bool
 
-            init(link: Link, toward partner: (any Channel)?, isClient: Bool = true) {
+            /// A relay of a client's connection that goes nowhere: what it reads is dropped.
+            init(link: Link) {
+                self.link = link
+                self.partner = nil
+                self.isClient = true
+            }
+
+            init(link: Link, toward partner: some Channel, isClient: Bool = true) {
                 self.link = link
                 self.partner = partner
                 self.isClient = isClient
@@ -17,7 +24,7 @@
         }
     }
 
-    extension PostgreSQL.Fault.Proxy.Relay: ChannelInboundHandler {
+    extension PostgreSQL.Proxy.Relay: ChannelInboundHandler {
         typealias InboundIn = ByteBuffer
         typealias OutboundOut = ByteBuffer
 

@@ -38,9 +38,9 @@ let package = Package(
             traits: [.trait(name: "Tagged", condition: .when(traits: ["Tagged"]))]
         ),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
-        .package(url: "https://github.com/rule-codes/async", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9945", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9075", branch: "main"),
+        .package(url: "https://github.com/rule-codes/kernel", branch: "main"),
         .package(url: "https://github.com/rule-codes/thread", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
@@ -87,6 +87,7 @@ let package = Package(
                 .product(name: "PostgresNIO", package: "postgres-nio", condition: postgresNIO),
                 .product(name: "Thread Executor", package: "thread", condition: postgresNIO),
                 .product(name: "Thread Actor", package: "thread", condition: postgresNIO),
+                .product(name: "Kernel Core", package: "kernel", condition: postgresNIO),
                 .product(name: "NIOCore", package: "swift-nio", condition: postgresNIO),
                 .product(name: "NIOPosix", package: "swift-nio", condition: postgresNIO),
                 .product(name: "NIOSSL", package: "swift-nio-ssl", condition: postgresNIO),
@@ -96,15 +97,7 @@ let package = Package(
         .target(
             name: "PostgreSQL Test Support",
             dependencies: [
-                .target(name: "PostgreSQL"),
-                .product(name: "SQL", package: "sql"),
-                .product(name: "SQL Test Support", package: "sql"),
-                .product(name: "ISO 9075 Foundation", package: "iso-9075"),
-                .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
-                .product(name: "Async Semaphore", package: "async", condition: postgresNIO),
-                .product(name: "ISO 9945 Kernel Process", package: "iso-9945", condition: postgresNIO),
-                .product(name: "NIOCore", package: "swift-nio", condition: postgresNIO),
-                .product(name: "NIOPosix", package: "swift-nio", condition: postgresNIO),
+                .target(name: "PostgreSQL")
             ]
         ),
         .testTarget(

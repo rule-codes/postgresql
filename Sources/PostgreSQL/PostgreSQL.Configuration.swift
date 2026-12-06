@@ -16,7 +16,7 @@ extension PostgreSQL {
         // swift-linter:disable:next raw concept
         // REASON: libpq's port, which also names the socket file `.s.PGSQL.<port>`; ietf-rfc-3986 is not in this package's graph.
         /// The server's port. 5432 by default. A server names its Unix-domain socket after its port too.
-        public var port: Int
+        public var port: UInt16
 
         /// The role to connect as.
         public var user: String
@@ -47,9 +47,7 @@ extension PostgreSQL {
             host: String,
             // swift-linter:disable:next raw concept
             // REASON: libpq's port, which also names the socket file `.s.PGSQL.<port>`; ietf-rfc-3986 is not in this package's graph.
-            // swift-linter:disable:next int public parameter
-            // REASON: a TCP port number, which is neither a count nor a position.
-            port: Int = 5432,
+            port: UInt16 = 5432,
             user: String,
             password: String? = nil,
             database: String,
@@ -117,7 +115,7 @@ extension PostgreSQL.Configuration {
             return value
         }
         let port = try value("DATABASE_PORT", "POSTGRES_PORT")
-        guard let number = Int(port), (1...65535).contains(number) else { throw .invalidPort(port) }
+        guard let number = UInt16(port), number > 0 else { throw .invalidPort(port) }
         var tls = TLS.disabled
         if let mode {
             tls.mode = try Self.mode(mode)
@@ -214,9 +212,9 @@ extension PostgreSQL.Configuration {
         }
         var host = try Self.decoded(named, .host)
 
-        var number = 5432
+        var number: UInt16 = 5432
         if let port {
-            guard let parsed = Int(port), (1...65535).contains(parsed) else { throw .invalidURL(.port, String(port)) }
+            guard let parsed = UInt16(port), parsed > 0 else { throw .invalidURL(.port, String(port)) }
             number = parsed
         }
 
@@ -252,6 +250,15 @@ extension PostgreSQL.Configuration {
         let database = path.isEmpty ? user : try Self.decoded(path, .database)
 
         self.init(host: host, port: number, user: user, password: password, database: database, tls: tls)
+    }
+
+    /// The environment of the process.
+    package static var environment: [String: String] {
+        #if canImport(Foundation)
+            ProcessInfo.processInfo.environment
+        #else
+            [:]
+        #endif
     }
 
     /// The name of the account the process runs as, which a server's `peer` rule compares the role with.
@@ -334,7 +341,7 @@ extension PostgreSQL.Configuration {
                 try requireNamedHostForVerifiedTLS()
                 configuration = PostgresClient.Configuration(
                     host: host,
-                    port: port,
+                    port: Int(port),
                     username: user,
                     password: password,
                     database: database,
@@ -393,7 +400,7 @@ extension PostgreSQL.Configuration {
             }
             var connection = PostgresConnection.Configuration(
                 host: host,
-                port: port,
+                port: Int(port),
                 username: user,
                 password: password,
                 database: database,

@@ -27,10 +27,14 @@
     extension PostgreSQL.Connection {
         public var dialect: PostgreSQL { PostgreSQL() }
 
+        // swift-linter:disable:next int public parameter
+        // REASON: the witness of ISO.`9075`.Connection's execute(_:), whose requirement returns an Int.
         public func execute(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> Int {
             statement.sql.isEmpty ? 0 : try core.result(statement).metadata.rows ?? 0
         }
 
+        // swift-linter:disable:next compound identifier
+        // REASON: the witness of ISO.`9075`.Connection's fetchAll(_:decode:), a requirement of iso-9075.
         public func fetchAll<Value>(
             _ statement: ISO.`9075`.Rendering,
             decode: (PostgreSQL.Row) throws(ISO.`9075`.Error) -> Value
@@ -51,12 +55,12 @@
         ) throws(ISO.`9075`.Error) -> Value {
             let savepoint = ISO.`9075`.Identifier(name)
             _ = try execute("SAVEPOINT \(savepoint)")
-            do {
+            do throws(ISO.`9075`.Error) {
                 let value = try body(self)
                 _ = try execute("RELEASE SAVEPOINT \(savepoint)")
                 return value
             } catch {
-                do {
+                do throws(ISO.`9075`.Error) {
                     _ = try execute("ROLLBACK TO SAVEPOINT \(savepoint)")
                 } catch let rollback {
                     throw .transaction("\(error); rolling back to savepoint \(name) failed: \(rollback)")

@@ -12,11 +12,11 @@
         struct `Live faults` {
             @Test(arguments: PostgreSQL.Fault.allCases)
             func `the database gets through the fault`(_ fault: PostgreSQL.Fault) async throws {
-                try await fault.check(configuration: PostgreSQL.TestDatabase.database.configuration)
+                await fault.check(configuration: PostgreSQL.Test.Database.database.configuration)
             }
 
             @Test func `a statement that outwaits its limit fails with a timeout, and the next read gets a new connection`() async throws {
-                var configuration = PostgreSQL.TestDatabase.database.configuration
+                var configuration = PostgreSQL.Test.Database.database.configuration
                 configuration.poolSize = 1
                 configuration.timeout.statement = .milliseconds(500)
                 let database = try PostgreSQL.Database(configuration: configuration)
@@ -35,7 +35,7 @@
             }
 
             @Test func `the server gives up a statement that outwaited its limit`() async throws {
-                var configuration = PostgreSQL.TestDatabase.database.configuration
+                var configuration = PostgreSQL.Test.Database.database.configuration
                 configuration.poolSize = 2
                 configuration.timeout.statement = .milliseconds(500)
                 let database = try PostgreSQL.Database(configuration: configuration)
@@ -54,11 +54,11 @@
 
             @Test(.timeLimit(.minutes(1)))
             func `a listener whose connection goes silent ends with an error`() async throws {
-                let proxy = try await PostgreSQL.Fault.Proxy(to: PostgreSQL.TestDatabase.database.configuration)
+                let proxy = try await PostgreSQL.Proxy(to: PostgreSQL.Test.Database.database.configuration)
                 var configuration = proxy.configuration
                 configuration.timeout.statement = .seconds(1)
                 let listening = try PostgreSQL.Database(configuration: configuration)
-                let direct = PostgreSQL.TestDatabase.database
+                let direct = PostgreSQL.Test.Database.database
                 let channel = PostgreSQL.Notification.Channel("faults")
                 let start = ContinuousClock.now
                 let error = await #expect(throws: ISO.`9075`.Error.self) {
@@ -68,7 +68,7 @@
                         }
                         var iterator = stream.makeAsyncIterator()
                         #expect(try await iterator.next() == "before")
-                        proxy.put(.silentDrop)
+                        proxy.silence(then: .forwarded)
                         return try await iterator.next()
                     }
                 }
