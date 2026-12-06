@@ -41,6 +41,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/iso-9945", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9075", branch: "main"),
         .package(url: "https://github.com/rule-codes/kernel", branch: "main"),
+        .package(url: "https://github.com/rule-codes/environment", branch: "main"),
         .package(url: "https://github.com/rule-codes/thread", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
@@ -88,6 +89,12 @@ let package = Package(
                 .product(name: "Thread Executor", package: "thread", condition: postgresNIO),
                 .product(name: "Thread Actor", package: "thread", condition: postgresNIO),
                 .product(name: "Kernel Core", package: "kernel", condition: postgresNIO),
+                .product(name: "Environment", package: "environment"),
+                .product(
+                    name: "ISO 9945 Kernel Identity",
+                    package: "iso-9945",
+                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd])
+                ),
                 .product(name: "NIOCore", package: "swift-nio", condition: postgresNIO),
                 .product(name: "NIOPosix", package: "swift-nio", condition: postgresNIO),
                 .product(name: "NIOSSL", package: "swift-nio-ssl", condition: postgresNIO),

@@ -1,5 +1,10 @@
 public import Cardinal
+internal import Environment
 public import PostgreSQL_SQL
+
+#if canImport(ISO_9945_Kernel_Identity)
+    internal import ISO_9945_Kernel_Identity
+#endif
 
 extension PostgreSQL {
     /// Where a ``PostgreSQL/Database`` connects, as whom, how securely, and how many connections it keeps.
@@ -134,10 +139,6 @@ extension PostgreSQL.Configuration {
     }
 }
 
-#if canImport(Foundation)
-    internal import Foundation
-#endif
-
 extension PostgreSQL.Configuration {
     // swift-linter:disable:next raw concept
     // REASON: a libpq connection URI, which RFC 3986 does not cover: its host can be a socket directory, given percent-encoded or as the `host` parameter; ietf-rfc-3986 is not in this package's graph.
@@ -254,18 +255,20 @@ extension PostgreSQL.Configuration {
 
     /// The environment of the process.
     package static var environment: [String: String] {
-        #if canImport(Foundation)
-            ProcessInfo.processInfo.environment
-        #else
-            [:]
-        #endif
+        Environment.read.all()
     }
 
     /// The name of the account the process runs as, which a server's `peer` rule compares the role with.
     static var account: String? {
-        #if canImport(Foundation)
-            let name = ProcessInfo.processInfo.userName
-            return name.isEmpty ? nil : name
+        #if canImport(ISO_9945_Kernel_Identity)
+            let id = ISO.`9945`.Kernel.User.Effective.id()
+            do throws(ISO.`9945`.Kernel.User.Database.Error) {
+                guard let entry = try ISO.`9945`.Kernel.User.Database.find(uid: id), !entry.name.isEmpty else { return nil }
+                return entry.name
+            } catch {
+                // WHY: an account the user database cannot name leaves the role to be given.
+                return nil
+            }
         #else
             return nil
         #endif
