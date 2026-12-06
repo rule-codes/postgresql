@@ -1,6 +1,6 @@
 #if PostgresNIO && !os(Windows)
     import Byte
-    import ISO_9075_Foundation
+    import ISO_9075
     import PostgreSQL
     import IETF_RFC_4122
     import SQL

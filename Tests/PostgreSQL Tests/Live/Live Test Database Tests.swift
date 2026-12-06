@@ -1,6 +1,6 @@
 #if PostgresNIO && !os(Windows)
     import ISO_9075_Call_Level_Interface
-    import ISO_9075_Foundation
+    import ISO_9075
     import PostgreSQL
     @testable import PostgreSQL_Test_Support
     import ISO_9945_Kernel_Process

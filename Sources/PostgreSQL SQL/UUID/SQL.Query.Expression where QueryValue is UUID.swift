@@ -1,5 +1,5 @@
 public import IETF_RFC_4122
-internal import ISO_9075_Foundation
+internal import ISO_9075
 public import SQL
 public import Time
 

@@ -1,4 +1,4 @@
-internal import ISO_9075_Foundation
+internal import ISO_9075
 
 extension PostgreSQL.Search {
     public struct Configuration: Sendable, Hashable {

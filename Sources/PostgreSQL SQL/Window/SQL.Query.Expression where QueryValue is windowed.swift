@@ -1,5 +1,5 @@
 public import Cardinal
-internal import ISO_9075_Foundation
+internal import ISO_9075
 public import SQL
 
 extension SQL.Query.Expression where QueryValue: SQL.Query.Bindable {

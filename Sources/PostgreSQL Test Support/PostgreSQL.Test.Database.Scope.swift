@@ -2,7 +2,7 @@
     public import PostgreSQL
     internal import Cardinal
     public import ISO_9075_Call_Level_Interface
-    public import ISO_9075_Foundation
+    public import ISO_9075
     public import Testing
 
     extension PostgreSQL.Test.Database {

@@ -1,5 +1,5 @@
 internal import IETF_RFC_8259
-internal import ISO_9075_Foundation
+internal import ISO_9075
 internal import SQL
 
 extension PostgreSQL.Notification {

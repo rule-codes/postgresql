@@ -1,5 +1,5 @@
 public import ISO_9075_Call_Level_Interface
-public import ISO_9075_Foundation
+public import ISO_9075
 public import SQL
 
 extension PostgreSQL.Notification {

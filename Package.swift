@@ -59,7 +59,7 @@ let package = Package(
             name: "PostgreSQL SQL",
             dependencies: [
                 .product(name: "SQL", package: "sql"),
-                .product(name: "ISO 9075 Foundation", package: "iso-9075"),
+                .product(name: "ISO 9075", package: "iso-9075"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Time", package: "time"),
@@ -78,7 +78,7 @@ let package = Package(
             dependencies: [
                 .target(name: "PostgreSQL SQL"),
                 .product(name: "SQL", package: "sql"),
-                .product(name: "ISO 9075 Foundation", package: "iso-9075"),
+                .product(name: "ISO 9075", package: "iso-9075"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
                 .product(name: "ISO 9075 Information Schema", package: "iso-9075"),
                 .product(name: "Byte", package: "byte"),
@@ -118,7 +118,7 @@ let package = Package(
                 .product(name: "SQL Macros", package: "sql"),
                 .product(name: "ISO 9945 Kernel Process", package: "iso-9945", condition: postgresNIO),
                 .product(name: "SQL Migrations", package: "sql"),
-                .product(name: "ISO 9075 Foundation", package: "iso-9075"),
+                .product(name: "ISO 9075", package: "iso-9075"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Time", package: "time"),

@@ -1,4 +1,4 @@
-internal import ISO_9075_Foundation
+internal import ISO_9075
 
 extension PostgreSQL.JSON {
     /// The operator class of a GIN index over a JSONB column: `jsonb_ops` or `jsonb_path_ops`.

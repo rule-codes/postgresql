@@ -1,5 +1,5 @@
 internal import Byte
-public import ISO_9075_Foundation
+public import ISO_9075
 internal import JSON
 public import SQL
 

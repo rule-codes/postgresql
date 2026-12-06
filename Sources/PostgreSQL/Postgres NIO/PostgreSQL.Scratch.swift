@@ -1,5 +1,5 @@
 #if PostgresNIO && !os(Windows)
-    package import ISO_9075_Foundation
+    package import ISO_9075
     package import Kernel_Core
     package import PostgreSQL_SQL
 

@@ -1,4 +1,4 @@
-public import ISO_9075_Foundation
+public import ISO_9075
 
 extension PostgreSQL {
     /// How PostgreSQL declares a data type: its name in a column or a cast, and the kind of value it binds.
