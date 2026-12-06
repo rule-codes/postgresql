@@ -1,19 +1,18 @@
 #if PostgresNIO && !os(Windows)
-    internal import Thread_Executor
+    internal import Thread
     internal import ISO_9075_Call_Level_Interface
     internal import PostgreSQL_SQL
     internal import Synchronization
-    internal import Thread_Actor
 
     extension PostgreSQL.Database {
         /// One thread that bodies run on: an actor whose executor is a thread of its own. A body is synchronous and
         /// its statements block, so it runs here and never on a thread of the cooperative pool. The body runs inside
         /// the caller's task, so it can ask whether that task was cancelled.
         actor Worker {
-            nonisolated let executor: Kernel.Thread.Executor
+            nonisolated let executor: Thread.Executor
 
             init() {
-                self.executor = Kernel.Thread.Executor()
+                self.executor = Thread.Executor()
             }
         }
     }

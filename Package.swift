@@ -86,8 +86,7 @@ let package = Package(
                 .product(name: "Time", package: "time"),
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "PostgresNIO", package: "postgres-nio", condition: postgresNIO),
-                .product(name: "Thread Executor", package: "thread", condition: postgresNIO),
-                .product(name: "Thread Actor", package: "thread", condition: postgresNIO),
+                .product(name: "Thread", package: "thread", condition: postgresNIO),
                 .product(name: "Kernel Core", package: "kernel", condition: postgresNIO),
                 .product(name: "Environment", package: "environment"),
                 .product(

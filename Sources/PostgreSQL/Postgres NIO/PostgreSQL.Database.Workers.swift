@@ -1,9 +1,8 @@
 #if PostgresNIO && !os(Windows)
-    internal import Thread_Executor
+    internal import Thread
     internal import ISO_9075_Call_Level_Interface
     internal import PostgreSQL_SQL
     internal import Synchronization
-    internal import Thread_Actor
 
     extension PostgreSQL.Database {
         /// The database's threads: one per connection of the pool, so a leased connection always finds one free.
