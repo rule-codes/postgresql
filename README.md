@@ -1,6 +1,6 @@
 # postgresql
 
-Use this package when your queries are written with swift-sql and run against PostgreSQL, or when you need PostgreSQL features the standard SQL layer doesn't have: arrays, JSONB, full-text search, window functions, triggers and LISTEN/NOTIFY. Depend on `PostgreSQL SQL` to build statements without a database, and on `PostgreSQL` with its `PostgresNIO` trait on to run them: start from `PostgreSQL.Configuration` and `PostgreSQL.Database`. For tests that need a real server, use `PostgreSQL.Test.Database.Scope` from `PostgreSQL Test Support`. If your database is SQLite, use swift-sqlite.
+Use this package when your queries are written with sql and run against PostgreSQL, or when you need PostgreSQL features the standard SQL layer doesn't have: arrays, JSONB, full-text search, window functions, triggers and LISTEN/NOTIFY. Depend on `PostgreSQL SQL` to build statements without a database, and on `PostgreSQL` with its `PostgresNIO` trait on to run them: start from `PostgreSQL.Configuration` and `PostgreSQL.Database`. For tests that need a real server, use `PostgreSQL.Test.Database.Scope` from `PostgreSQL Test Support`. If your database is SQLite, use sqlite.
 
 ## Laws
 
