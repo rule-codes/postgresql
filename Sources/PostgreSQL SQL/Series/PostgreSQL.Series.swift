@@ -1,5 +1,6 @@
 internal import Cardinal
 internal import ISO_9075
+public import Order
 public import SQL
 public import Time
 
@@ -39,7 +40,7 @@ extension PostgreSQL.Series {
     public static func subscripts(
         of array: some SQL.Query.Expression<some PostgreSQL.Collection>,
         dimension: Cardinal = 1,
-        _ order: PostgreSQL.Series.Order = .ascending
+        _ order: Order.Direction = .ascending
     ) -> some SQL.Query.Expression<Int> {
         SQL.Expression(
             "generate_subscripts(\(array), \(raw: dimension.description)\(raw: order == .descending ? ", TRUE" : ""))",
