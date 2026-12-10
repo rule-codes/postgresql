@@ -19,6 +19,7 @@ let package = Package(
     products: [
         .library(name: "PostgreSQL SQL", targets: ["PostgreSQL SQL"]),
         .library(name: "PostgreSQL", targets: ["PostgreSQL"]),
+        .library(name: "PostgreSQL Migrations", targets: ["PostgreSQL Migrations"]),
         .library(name: "PostgreSQL Test Support", targets: ["PostgreSQL Test Support"]),
     ],
     traits: [
@@ -102,6 +103,17 @@ let package = Package(
                 .product(name: "Logging", package: "swift-log", condition: postgresNIO),
             ]
         ),
+        // Several sets of migrations in one database, each in a schema of its own.
+        .target(
+            name: "PostgreSQL Migrations",
+            dependencies: [
+                .target(name: "PostgreSQL"),
+                .product(name: "SQL", package: "sql"),
+                .product(name: "SQL Migrations", package: "sql"),
+                .product(name: "ISO 9075", package: "iso-9075"),
+                .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
+            ]
+        ),
         .target(
             name: "PostgreSQL Test Support",
             dependencies: [
@@ -113,6 +125,7 @@ let package = Package(
             dependencies: [
                 .target(name: "PostgreSQL SQL"),
                 .target(name: "PostgreSQL"),
+                .target(name: "PostgreSQL Migrations"),
                 .target(name: "PostgreSQL Test Support"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "SQL Test Support", package: "sql"),
