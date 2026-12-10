@@ -105,4 +105,16 @@
             }
         }
     }
+
+    extension PostgreSQL.Schemas.Failure: CustomStringConvertible {
+        public var description: String {
+            switch self {
+            case .path(let found, let wanted):
+                "the database's connections search \(found.isEmpty ? "nothing" : found), not \(wanted.joined(separator: ", "))"
+
+            case .shared(let tables): "two schemas hold a table named \(tables.joined(separator: ", ")) in the one database"
+            case .database(let error): "\(error)"
+            }
+        }
+    }
 #endif

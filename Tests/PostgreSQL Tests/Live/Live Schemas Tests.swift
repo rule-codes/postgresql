@@ -120,6 +120,8 @@
             await #expect(throws: PostgreSQL.Schemas.Failure.shared(tables: ["books"])) {
                 try await schemas.install(on: database)
             }
+            #expect("\(PostgreSQL.Schemas.Failure.shared(tables: ["books"]))" == "two schemas hold a table named books in the one database")
+            #expect("\(PostgreSQL.Schemas.Failure.path(found: "", wanted: ["shelves", "public"]))" == "the database's connections search nothing, not shelves, public")
             #expect(try await Self.tables(of: database) == [])
             await database.close()
         }
