@@ -1,10 +1,11 @@
 internal import Byte
 public import ISO_9075
 internal import JSON
+internal import JSON_Standard_Library_Integration
 public import SQL
 
 extension PostgreSQL {
-    public struct JSONB<Value: Codable> {
+    @frozen public struct JSONB<Value: Codable> {
         public var document: Value
 
         public init(_ document: Value) {

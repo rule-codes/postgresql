@@ -70,6 +70,7 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Difference", package: "difference"),
                 .product(name: "JSON", package: "json"),
+                .product(name: "JSON Standard Library Integration", package: "json"),
                 .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
                 .product(name: "Order", package: "order"),
             ]
