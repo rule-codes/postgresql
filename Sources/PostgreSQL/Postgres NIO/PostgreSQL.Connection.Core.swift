@@ -7,8 +7,6 @@
     internal import Synchronization
 
     extension PostgreSQL.Connection {
-        /// What a lease of the pool gives: the engine's connection, and the errors it reported. Sendable, as the
-        /// engine's connection is; the lent ``PostgreSQL/Connection`` over it is what a body sees.
         package final class Core: Sendable {
             package let postgres: PostgresConnection
             let logger: Logger
@@ -17,8 +15,6 @@
             let closing: PostgreSQL.Connection.Closing
             private let abandoned = Atomic<Bool>(false)
 
-            /// A core whose statements each wait at most `limit` for the server's answer, and are failed by
-            /// `closing` when the connection closes first.
             package init(_ postgres: PostgresConnection, closing: PostgreSQL.Connection.Closing, logger: Logger, limit: Duration) {
                 self.postgres = postgres
                 self.closing = closing
@@ -30,12 +26,8 @@
     }
 
     extension PostgreSQL.Connection.Core {
-        /// Whether a statement outwaited ``limit``: the connection was then closed, and its transaction is gone
-        /// with it, so there is nothing to roll back.
         var isAbandoned: Bool { abandoned.load(ordering: .acquiring) }
 
-        /// Closes the connection, so the pool opens a new one in its place: for a connection whose transaction
-        /// state is unknown.
         func discard() -> String {
             do throws(PostgreSQL.Error) {
                 try waiting(for: postgres.close(), statement: nil)
@@ -56,7 +48,6 @@
             }
         }
 
-        /// Executes `fragment`, throwing what fails as ``PostgreSQL/Error``.
         func run(_ fragment: ISO.`9075`.Fragment) throws(PostgreSQL.Error) {
             do throws(ISO.`9075`.Error) {
                 _ = try PostgreSQL.Connection(self).execute(fragment)
@@ -65,15 +56,6 @@
             }
         }
 
-        /// Blocks until `future` completes, until the connection closes, or until ``limit`` has passed, whichever
-        /// is first.
-        ///
-        /// When the server ends a TLS connection while a statement runs, PostgresNIO can close the channel
-        /// without failing that statement's future (#26), and a bare `wait()` then blocks its thread for ever.
-        /// When the other end goes silent without closing, nothing ends the wait but the limit (#37): it then
-        /// fails with ``PostgreSQL/Error/Kind/timeout`` and closes the connection, so the pool opens a new one
-        /// in its place. It returns once the connection is closed: the pool would otherwise lend it again while it
-        /// closes.
         func waiting<Value: Sendable>(
             for future: EventLoopFuture<Value>,
             statement: String?
@@ -110,7 +92,6 @@
             }
         }
 
-        /// The error a statement failed with, once the connection is closed if the statement outwaited ``limit``.
         private func failed(_ error: any Swift.Error, statement: String?) -> PostgreSQL.Error {
             if isAbandoned {
                 do { try postgres.closeFuture.wait() } catch {}

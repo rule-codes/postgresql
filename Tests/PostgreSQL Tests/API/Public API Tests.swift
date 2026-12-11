@@ -2,9 +2,6 @@
     import Foundation
     import Testing
 
-    /// The engine stays sealed: no public symbol, signature, conformance or extension of `PostgreSQL SQL`, `PostgreSQL`
-    /// or `PostgreSQL Test Support` names a module of the engine underneath, so replacing the engine changes nothing a
-    /// consumer can see (#23, decision 5).
     extension `API Tests` {
         @Suite struct `The public API` {
             static let engine = ["PostgresNIO", "NIOCore", "NIOPosix", "NIOSSL", "NIOConcurrencyHelpers", "Logging"]
@@ -39,9 +36,6 @@
                 #expect(checked >= Self.products.count)
             }
 
-            /// Where the symbol graph mentions `module`: a mangled name of one of its symbols, as in a USR
-            /// (`s:11PostgresNIO14PostgresClientC`), or a qualified name, as in a conformance's fallback
-            /// (`PostgresNIO.PostgresEncodable`).
             static func mentions(of module: String, in text: String) throws -> [String] {
                 let mangled = try Regex("(?:^|[^0-9])\(module.utf8.count)\(module)")
                 let qualified = try Regex("(?:^|[^A-Za-z0-9_])\(module)\\.[A-Za-z_]")
@@ -52,8 +46,6 @@
                 }
             }
 
-            /// Builds the package with every trait on, in a scratch folder of its own, and dumps the public symbol graph of
-            /// each of its modules. Returns the folder the graphs were written to.
             static func dumpSymbolGraphs() throws -> URL {
                 let package = URL(filePath: #filePath)
                     .deletingLastPathComponent()
@@ -78,9 +70,6 @@
                     "dump-symbol-graph",
                     "--enable-all-traits",
                     "--minimum-access-level", "public",
-                    // Inherited default implementations are left out: the graph would otherwise list the engine's own
-                    // extensions of standard protocols (PostgresNIO's `RawRepresentable.postgresData`) as members of every
-                    // public RawRepresentable type here, which a consumer sees only by importing the engine itself.
                     "--skip-synthesized-members",
                 ]
                 swift.standardOutput = output

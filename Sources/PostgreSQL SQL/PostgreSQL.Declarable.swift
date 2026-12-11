@@ -5,7 +5,6 @@ public import SQL
 public import Time
 
 extension PostgreSQL {
-    /// A value that a column of PostgreSQL holds, with the type the column is declared with.
     public protocol Declarable: SQL.Query.Bindable {
         static var declaration: PostgreSQL.Declaration { get }
     }

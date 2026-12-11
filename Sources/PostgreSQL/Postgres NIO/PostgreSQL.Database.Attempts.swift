@@ -4,10 +4,6 @@
     internal import Synchronization
 
     extension PostgreSQL.Database {
-        /// Counts the pool's failed attempts to open a connection, and wakes whoever waits for the next one.
-        ///
-        /// The engine's pool retries a failed connection without end and tells only its logger, so a lease would
-        /// otherwise wait out its whole timeout behind a wrong password. The database listens to that logger.
         final class Attempts: Sendable {
             private let state = Mutex(State())
         }
@@ -31,7 +27,6 @@
             for waiter in waiters { waiter.resume() }
         }
 
-        /// Returns once more than `count` attempts have failed, or the task is cancelled.
         func failure(after count: Int) async {
             let id = state.withLock { state in
                 defer { state.next += 1 }

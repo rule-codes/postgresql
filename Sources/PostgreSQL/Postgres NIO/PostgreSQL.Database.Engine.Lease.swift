@@ -4,7 +4,6 @@
     internal import Synchronization
 
     extension PostgreSQL.Database.Engine {
-        /// A connection of the pool, held until ``release()``: also when the task that holds it is cancelled.
         struct Lease: Sendable {
             let connection: PostgresConnection
             let released: PostgreSQL.Database.Signal
@@ -14,7 +13,6 @@
     }
 
     extension PostgreSQL.Database.Engine.Lease {
-        /// Gives the connection back to the pool.
         func release() {
             released.fire()
             watcher.cancel()
@@ -23,11 +21,6 @@
     }
 
     extension PostgreSQL.Database.Engine {
-        /// Leases a connection of the pool, waiting at most the configured acquire timeout for one.
-        ///
-        /// A task holds the lease until ``Lease/release()``. The failed attempts to open a connection are counted
-        /// before the lease is asked for, so an attempt that fails at once is not missed: the pool retries a failed
-        /// connection without end, so a lease that waits learns why from outside it, by opening one outside the pool.
         nonisolated(nonsending) func lease() async throws(PostgreSQL.Error) -> Lease {
             guard !closed.load(ordering: .acquiring) else {
                 throw PostgreSQL.Error(kind: .closed, message: "the database is closed")
@@ -89,7 +82,6 @@
             return Lease(connection: leased, released: released, watcher: watcher, timer: timer)
         }
 
-        /// Holds a connection of `client`'s pool until `released` fires, after handing it to `source`.
         private static func hold(
             _ client: PostgresClient,
             acquired: PostgreSQL.Database.Flag,
@@ -107,7 +99,6 @@
             }
         }
 
-        /// The error a lease that waited for a connection fails with, once it has let go of what it started.
         private static func abandoned(_ abandon: () -> Void, _ error: any Swift.Error) -> PostgreSQL.Error {
             abandon()
             return PostgreSQL.Error.translated(error)

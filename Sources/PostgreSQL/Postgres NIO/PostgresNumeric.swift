@@ -2,7 +2,6 @@
     package import NIOCore
     package import PostgresNIO
 
-    /// A `numeric` as the engine decodes it: its decimal digits as PostgreSQL writes them, to its scale.
     package struct PostgresNumeric: Sendable {
         package let digits: String
     }
@@ -45,8 +44,6 @@
             }
         }
 
-        /// The decimal digits of base-10000 `groups`, the first of which stands for 10000 to the power `weight`,
-        /// written to `scale` places after the point.
         private static func text(_ groups: [Int16], weight: Int, scale: Int) -> String {
             func group(_ index: Int) -> Int16 { groups.indices.contains(index) ? groups[index] : 0 }
             func padded(_ value: Int16) -> String {

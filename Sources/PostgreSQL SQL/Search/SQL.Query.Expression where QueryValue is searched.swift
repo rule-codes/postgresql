@@ -14,8 +14,6 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.Search.Document {
         SQL.Expression("ts_rank(\(self), \(query), \(normalization.fragment))", as: Double.self)
     }
 
-    /// How well the document matches `query`, by how close and how many the covers of the query's terms are:
-    /// `ts_rank_cd`.
     public func rank(
         covering query: some SQL.Query.Expression<PostgreSQL.Search.Query>,
         normalization: PostgreSQL.Search.Normalization = []
@@ -31,7 +29,6 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.Search.Document {
         SQL.Expression("strip(\(self))", as: QueryValue.self)
     }
 
-    /// How many lexemes the vector holds: `length`.
     public func lexemes() -> some SQL.Query.Expression<Int?> {
         SQL.Expression("length(\(self))", as: Int?.self)
     }
@@ -56,7 +53,6 @@ extension SQL.Query.Expression where QueryValue == PostgreSQL.Search.Query {
         SQL.Expression("(!! \(self))", as: PostgreSQL.Search.Query.self)
     }
 
-    /// The query that matches `other` `distance` lexemes after this one: `tsquery_phrase`.
     public func followed(
         by other: some SQL.Query.Expression<PostgreSQL.Search.Query>,
         distance: Cardinal = 1

@@ -20,7 +20,6 @@ extension PostgreSQL.JSON {
         )
     }
 
-    /// A JSON or JSONB object of the key and value `pairs`: `jsonb_build_object`, `json_build_object`.
     public static func object<each Value: SQL.Query.Expression>(
         _ pairs: repeat (String, each Value),
         format: Format = .jsonb

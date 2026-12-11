@@ -3,7 +3,6 @@
     internal import Synchronization
 
     extension PostgreSQL.Fault {
-        /// Resumes a continuation once, with whichever outcome comes first.
         final class Once: Sendable {
             private let continuation = Mutex<CheckedContinuation<Outcome, Never>?>(nil)
         }

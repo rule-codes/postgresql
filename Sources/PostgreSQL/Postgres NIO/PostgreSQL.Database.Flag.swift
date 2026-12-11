@@ -8,7 +8,6 @@
     internal import Synchronization
 
     extension PostgreSQL.Database {
-        /// Set once, read from another task.
         final class Flag: Sendable {
             private let value = Atomic<Bool>(false)
         }

@@ -3,9 +3,6 @@
     package import NIOCore
     package import PostgresNIO
 
-    /// A UUID as the engine binds and decodes it: its 16 bytes, as `uuid`.
-    ///
-    /// A type of the package's own, so that `IETF.RFC.4122.UUID` never conforms to the engine's protocols in public.
     package struct PostgresUUID: Sendable {
         package let uuid: IETF.RFC.`4122`.UUID
 

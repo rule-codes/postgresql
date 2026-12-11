@@ -5,7 +5,6 @@
     public import Cardinal
 
     extension SQL.Query.Select where QueryValue == (), Joins == () {
-        /// A cursor over the rows of this statement on `connection`, fetched `batch` rows at a time.
         @_lifetime(borrow connection)
         public func cursor(
             _ connection: borrowing PostgreSQL.Connection,

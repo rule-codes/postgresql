@@ -23,8 +23,6 @@ extension PostgreSQL.Function {
         schema.map { schema -> ISO.`9075`.Fragment in "\(quote: schema).\(quote: name)" } ?? "\(quote: name)"
     }
 
-    /// `CREATE FUNCTION … RETURNS trigger LANGUAGE plpgsql` with `body` dollar-quoted, under `$function$` or, when
-    /// the body contains that, the first of `$function_1$`, `$function_2$`, … it doesn't contain.
     public func create(_ creation: PostgreSQL.Creation = .replace, body: String) -> SQL.Expression<()> {
         let tag = Self.tag(for: body)
         return SQL.Expression(
@@ -32,7 +30,6 @@ extension PostgreSQL.Function {
         )
     }
 
-    /// A dollar-quote tag that `body` does not contain, so the body can't end the quote early.
     static func tag(for body: String) -> String {
         var tag = "$function$"
         var number = 0

@@ -29,7 +29,6 @@
                 return count
             }
 
-            /// The names of the server's databases, read over a connection of its own.
             static func names() async throws -> Set<String> {
                 var configuration = PostgreSQL.Configuration.test
                 configuration.database = "postgres"

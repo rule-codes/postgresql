@@ -1,5 +1,5 @@
-public import ISO_9075_Call_Level_Interface
 public import ISO_9075
+public import ISO_9075_Call_Level_Interface
 public import SQL
 
 extension PostgreSQL.Notification {
@@ -98,7 +98,6 @@ extension PostgreSQL.Notification.Channel {
         PostgreSQL.Trigger("\(On.tableName)_\(name)_trigger", timing, events, executing: function(on: table))
     }
 
-    /// The statements that create the channel's notifying function and trigger on the table.
     public func install<On: SQL.Table>(
         on table: On.Type,
         _ events: [PostgreSQL.Trigger<On>.Event] = [.insert, .update, .delete],
@@ -114,7 +113,6 @@ extension PostgreSQL.Notification.Channel {
         ]
     }
 
-    /// The statements that drop the channel's notifying trigger and function from the table.
     public func uninstall<On: SQL.Table>(on table: On.Type) -> [SQL.Expression<()>]
     where Payload == PostgreSQL.Notification.Change<On> {
         [

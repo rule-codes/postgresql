@@ -1,19 +1,13 @@
 internal import Cardinal
 
 extension PostgreSQL.Search {
-    /// The options of `ts_headline`: how a matched excerpt is marked, how long it is, and how many fragments it has.
-    /// An option left `nil` is not written, so PostgreSQL's default applies.
     public struct Headline: Sendable, Hashable {
-        /// The text around each match.
         public var selection: Selection
 
-        /// How many words the excerpt has.
         public var words: Words
 
-        /// Whether the whole document is the excerpt: `HighlightAll`.
         public var highlightAll: Bool?
 
-        /// How the excerpt is cut into fragments.
         public var fragments: Fragments
 
         public init(

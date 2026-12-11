@@ -7,43 +7,27 @@ public import PostgreSQL_SQL
 #endif
 
 extension PostgreSQL {
-    /// Where a ``PostgreSQL/Database`` connects, as whom, how securely, and how many connections it keeps.
-    ///
-    /// Made directly, from a `postgres://` URL with ``init(url:)``, or from the process environment with
-    /// ``init(environment:)``.
     public struct Configuration: Sendable, Hashable {
         // swift-linter:disable:next raw concept
         // REASON: libpq's host, which is a host name, an address, or the directory of a Unix-domain socket; RFC_3986.URI.Host holds only the first two, and ietf-rfc-3986 is not in this package's graph.
-        /// The server's host name or address, or, when it starts with `/`, the directory that holds the server's
-        /// Unix-domain socket, as libpq reads `host`: `/var/run/postgresql`, `/tmp`. See ``socket``.
         public var host: String
 
         // swift-linter:disable:next raw concept
         // REASON: libpq's port, which also names the socket file `.s.PGSQL.<port>`; ietf-rfc-3986 is not in this package's graph.
-        /// The server's port. 5432 by default. A server names its Unix-domain socket after its port too.
         public var port: UInt16
 
-        /// The role to connect as.
         public var user: String
 
-        /// The role's password, when the server asks for one.
         public var password: String?
 
-        /// The database to connect to.
         public var database: String
 
-        /// Whether, and how strictly, the connection is encrypted. ``TLS/disabled`` by default. A connection over a
-        /// Unix-domain socket never leaves the machine and is not encrypted, whatever this says, as with libpq.
         public var tls: TLS
 
-        /// The most connections the database holds open at once. Work beyond that many waits for one to come free.
         public var poolSize: Cardinal
 
-        /// How long opening a connection, waiting for one, and waiting for a statement's answer may take.
         public var timeout: Timeout
 
-        /// The schemas a name without a schema is looked up in, in order, on every connection: the server's
-        /// `search_path`. Empty leaves the server's own. A new table without a schema goes to the first that exists.
         public var schemas: [String] = []
 
         public init(
@@ -73,11 +57,6 @@ extension PostgreSQL {
 }
 
 extension PostgreSQL.Configuration {
-    /// The path of the server's Unix-domain socket, when ``host`` names a directory: the file `.s.PGSQL.` and the
-    /// ``port`` in that directory, where a PostgreSQL server puts it. `nil` for a host reached over TCP.
-    ///
-    /// A server on the same machine is usually reached this way, and it can then tell which account connects, so
-    /// its `peer` and `trust` rules for local connections ask for no password.
     public var socket: String? {
         guard host.hasPrefix("/") else { return nil }
         return "\(host)\(host.hasSuffix("/") ? "" : "/").s.PGSQL.\(port)"
@@ -85,9 +64,6 @@ extension PostgreSQL.Configuration {
 
     // swift-linter:disable:next raw concept
     // REASON: a directory that ``host`` names as text, as libpq does; file-system's File.Directory is not in this package's graph.
-    /// The directory a server puts its Unix-domain socket in when nothing says otherwise: `/var/run/postgresql` on
-    /// Linux, where the distributions' packages and the official container image put it, and PostgreSQL's own
-    /// default `/tmp` elsewhere.
     public static var defaultSocketDirectory: String {
         #if os(Linux) || os(Android)
             "/var/run/postgresql"
@@ -98,15 +74,6 @@ extension PostgreSQL.Configuration {
 }
 
 extension PostgreSQL.Configuration {
-    /// The configuration the environment names: `DATABASE_URL` when it is set, read by ``init(url:defaultMode:)`` with
-    /// `DATABASE_SSLMODE` or `POSTGRES_SSLMODE` as the mode when the URL names none; otherwise the
-    /// host, port, user, password and database from `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USER`,
-    /// `DATABASE_PASSWORD` and `DATABASE_NAME`, each falling back to `POSTGRES_HOST`, `POSTGRES_PORT`,
-    /// `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`. TLS comes from `DATABASE_SSLMODE` or
-    /// `POSTGRES_SSLMODE` (`disable`, `require`, `verify-full`) and `DATABASE_SSLROOTCERT` or `POSTGRES_SSLROOTCERT`.
-    ///
-    /// - Throws: ``Error/missing(variable:)`` naming a variable that has to be set, ``Error/invalidPort(_:)``, or the
-    ///   URL's ``Error/invalidURL(_:_:)``.
     public init(environment: [String: String]) throws(Error) {
         let mode = environment["DATABASE_SSLMODE"] ?? environment["POSTGRES_SSLMODE"]
         if let url = environment["DATABASE_URL"] {
@@ -142,28 +109,6 @@ extension PostgreSQL.Configuration {
 extension PostgreSQL.Configuration {
     // swift-linter:disable:next raw concept
     // REASON: a libpq connection URI, which RFC 3986 does not cover: its host can be a socket directory, given percent-encoded or as the `host` parameter; ietf-rfc-3986 is not in this package's graph.
-    /// The configuration a `postgres://` or `postgresql://` URL names, as managed hosts hand them out:
-    /// `postgres://user:password@host:port/database?sslmode=verify-full&sslrootcert=/path/to/root.pem`.
-    ///
-    /// The user, password, host and database are percent-decoded. The port defaults to 5432 and the database to the
-    /// user.
-    ///
-    /// A server on the same machine is named by the directory of its Unix-domain socket, as libpq reads it: a host
-    /// that starts with `/`, written percent-encoded (`postgres://%2Ftmp/database`) or as the `host` parameter
-    /// (`postgres:///database?host=/tmp`). A URL that names no host means the socket in
-    /// ``defaultSocketDirectory``. A socket URL that names no user means the account the process runs as, which is
-    /// who a server's `peer` rule lets in: `postgres:///database` is that server, that account and the database
-    /// named. See ``socket``.
-    ///
-    /// `sslmode` is `disable`, `require` or `verify-full`; a URL that names none takes `defaultMode`. `sslrootcert`
-    /// names a PEM file of extra roots for `verify-full`, or `system` for the system's alone. `host` names the host
-    /// in place of the one before the path. Other query parameters are ignored. The pool size and timeouts take their
-    /// defaults.
-    ///
-    /// A managed host's address often names no mode while its server requires TLS: pass `defaultMode: .required`
-    /// for such an address, and an address that names its own mode keeps it.
-    ///
-    /// - Throws: ``Error/invalidURL(_:_:)`` naming the part that is wrong.
     public init(url: String, defaultMode: TLS.Mode = .disabled) throws(Error) {
         guard let schemeEnd = url.firstRange(of: "://") else { throw .invalidURL(.scheme, url) }
         let scheme = String(url[..<schemeEnd.lowerBound])
@@ -253,12 +198,10 @@ extension PostgreSQL.Configuration {
         self.init(host: host, port: number, user: user, password: password, database: database, tls: tls)
     }
 
-    /// The environment of the process.
     package static var environment: [String: String] {
         Environment.read.all()
     }
 
-    /// The name of the account the process runs as, which a server's `peer` rule compares the role with.
     static var account: String? {
         #if canImport(ISO_9945_Kernel_Identity)
             let id = ISO.`9945`.Kernel.User.Effective.id()
@@ -266,7 +209,6 @@ extension PostgreSQL.Configuration {
                 guard let entry = try ISO.`9945`.Kernel.User.Database.find(uid: id), !entry.name.isEmpty else { return nil }
                 return entry.name
             } catch {
-                // WHY: an account the user database cannot name leaves the role to be given.
                 return nil
             }
         #else
@@ -274,7 +216,6 @@ extension PostgreSQL.Configuration {
         #endif
     }
 
-    /// The TLS mode an `sslmode` value names.
     static func mode(_ value: String) throws(Error) -> TLS.Mode {
         switch value {
         case "disable": .disabled
@@ -284,7 +225,6 @@ extension PostgreSQL.Configuration {
         }
     }
 
-    /// `text` with its `%XX` escapes decoded, as UTF-8.
     static func decoded(_ text: Substring, _ part: Error.Part) throws(Error) -> String {
         guard text.contains("%") else { return String(text) }
         var bytes: [UInt8] = []
@@ -324,13 +264,6 @@ extension PostgreSQL.Configuration {
     package import PostgresNIO
 
     extension PostgreSQL.Configuration {
-        /// The engine's configuration for this one: over the Unix-domain socket ``socket`` names, unencrypted, or
-        /// else over TCP. Reads the root certificate files, so it throws
-        /// ``PostgreSQL/Error/Kind/tls`` for one that can't be read or holds no certificate.
-        ///
-        /// The pool runs no keep-alive query: the engine's has no time limit, so on a connection whose other end went
-        /// silent it waits for ever, and the pool can then neither lend that connection nor close it (#37). A dead
-        /// idle connection is closed by the idle timeout instead, or given up by the statement limit once lent.
         package func client() throws(PostgreSQL.Error) -> PostgresClient.Configuration {
             var configuration: PostgresClient.Configuration
             if let socket {
@@ -370,15 +303,12 @@ extension PostgreSQL.Configuration {
     }
 
     extension PostgreSQL.Configuration {
-        /// ``schemas`` as the server reads `search_path`: each name quoted, so a name is taken as it is written.
         var path: String {
             schemas.map { "\"" + $0.replacing("\"", with: "\"\"") + "\"" }.joined(separator: ",")
         }
     }
 
     extension PostgreSQL.Configuration {
-        /// The engine's configuration for one connection outside the pool: the probe that finds out why the pool
-        /// can't connect.
         package func connection() throws(PostgreSQL.Error) -> PostgresConnection.Configuration {
             if let socket {
                 var connection = PostgresConnection.Configuration(
@@ -418,8 +348,6 @@ extension PostgreSQL.Configuration {
     }
 
     extension PostgreSQL.Configuration {
-        /// ``TLS/Mode/verified`` checks the certificate against the host's name, and an address has none: the engine
-        /// would then check no name at all. So an address with verified TLS is refused before anything connects.
         func requireNamedHostForVerifiedTLS() throws(PostgreSQL.Error) {
             guard tls.mode == .verified, isAddress(host) else { return }
             throw PostgreSQL.Error(

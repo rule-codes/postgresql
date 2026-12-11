@@ -10,7 +10,6 @@ extension SQL.Query.Expression where QueryValue == String {
         matching("ILIKE", pattern, escape: escape)
     }
 
-    /// `SIMILAR TO`; negate it with `!`.
     public func similar(
         to pattern: some StringProtocol,
         escape: Character? = nil
@@ -18,7 +17,6 @@ extension SQL.Query.Expression where QueryValue == String {
         matching("SIMILAR TO", pattern, escape: escape)
     }
 
-    /// The POSIX regular expression match `~`, or `~*` when insensitive; negate it with `!`.
     public func matches(
         _ pattern: some StringProtocol,
         _ sensitivity: PostgreSQL.Pattern.Sensitivity = .sensitive
@@ -165,7 +163,6 @@ extension SQL.Query.Expression where QueryValue == String {
         "\(raw: name)(\(([queryFragment] + arguments + Self.positional(options, defaults: defaults)).joined(separator: ", ")))"
     }
 
-    /// The positional arguments up to the last one given, each missing one replaced by its default.
     private static func positional(
         _ options: [ISO.`9075`.Fragment?],
         defaults: [ISO.`9075`.Fragment]

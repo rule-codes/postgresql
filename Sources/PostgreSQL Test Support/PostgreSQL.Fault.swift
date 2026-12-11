@@ -5,26 +5,16 @@
     public import Testing
 
     extension PostgreSQL {
-        /// A way the path to the database fails without telling the client: what a proxy puts between a database
-        /// and its server, and what ``Fault/check(configuration:open:request:close:sourceLocation:)`` runs a store through.
-        ///
-        /// In each, the connections already open go silent: they stay open, and nothing they send arrives, in either
-        /// direction. The faults differ in what a new connection meets.
         public enum Fault: String, Sendable, CaseIterable {
-            /// The server's process stops: a new connection is accepted and is never answered.
             case frozen
 
-            /// The server is taken off the network: a new connection is refused at once.
             case offline
 
-            /// Something between the client and the server stops forwarding the connections it holds and keeps them
-            /// open: a new connection works.
             case silentDrop
         }
     }
 
     extension PostgreSQL.Fault {
-        /// How the proxy meets a new connection while this fault is put.
         var reception: PostgreSQL.Proxy.Reception {
             switch self {
             case .frozen: .unanswered
@@ -39,20 +29,6 @@
     }
 
     extension PostgreSQL.Fault {
-        /// Puts this fault between a store and the server `configuration` names, and records an issue for every way the
-        /// store does not get through it.
-        ///
-        /// The store is opened by `open` over a database made from the configuration it is given: the one passed,
-        /// pointed at a proxy, with a pool of three connections and limits of two seconds on opening a connection,
-        /// on waiting for one, and on each statement. `request` is one request of the store that reads the database.
-        ///
-        /// After a few requests that open the pool's connections, the fault is put. Then every request has to end, with
-        /// an answer or an error, within the sum of those limits and a margin. Through ``silentDrop`` a request has to
-        /// succeed again over a new connection within as many requests as the pool held connections, and one more.
-        /// Through ``frozen`` and ``offline`` requests fail; once the fault is healed, a request has to succeed again
-        /// within the same count.
-        ///
-        /// A proxy that does not start, or a store that does not open, is recorded as an issue too.
         public func check<Store: Sendable, Opening: Swift.Error, Failure: Swift.Error>(
             configuration: PostgreSQL.Configuration,
             open: @Sendable (PostgreSQL.Configuration) async throws(Opening) -> Store,
@@ -121,7 +97,6 @@
             await close(store)
         }
 
-        /// The same check for a ``PostgreSQL/Database`` itself, whose request is a read of `SELECT 1`.
         public func check(
             configuration: PostgreSQL.Configuration,
             sourceLocation: SourceLocation = #_sourceLocation
@@ -160,8 +135,6 @@
     }
 
     extension PostgreSQL.Fault {
-        /// Runs `request` and waits for it at most `bound`. A request that has not ended by then is left running: what
-        /// it waits for may never come.
         static func attempt<Failure: Swift.Error>(
             within bound: Duration,
             _ request: @escaping @Sendable () async throws(Failure) -> Void

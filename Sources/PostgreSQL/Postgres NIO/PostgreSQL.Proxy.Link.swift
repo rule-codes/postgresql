@@ -4,7 +4,6 @@
     internal import Synchronization
 
     extension PostgreSQL.Proxy {
-        /// One client connection through the proxy, and its connection to the server once there is one.
         final class Link: Sendable {
             let client: any Channel
             private let server = Mutex<(any Channel)?>(nil)

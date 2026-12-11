@@ -2,7 +2,6 @@ public import Cardinal
 internal import ISO_9075
 
 extension PostgreSQL.Window {
-    /// Where a window frame starts or ends.
     public enum Bound: Sendable, Hashable {
         case unboundedPreceding
         case preceding(Cardinal)

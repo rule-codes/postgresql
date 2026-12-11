@@ -4,9 +4,6 @@
     import PostgreSQL
     import Testing
 
-    /// Against a server on this machine that listens on a Unix-domain socket in the default directory, has a role
-    /// named after the account the tests run as, and lets that account in without a password, as a server's `peer`
-    /// or `trust` rule for local connections does.
     extension `Live Tests` {
         @Suite(
             .enabled(
@@ -33,7 +30,6 @@
                     throw error
                 }
                 await database.close()
-                // A connection over a Unix-domain socket has no server address.
                 #expect(rows == [[.bool(true), .text(configuration.user)]])
             }
         }

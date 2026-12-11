@@ -4,7 +4,6 @@
     internal import Synchronization
 
     extension PostgreSQL.Database {
-        /// The engine's logger: it drops everything, but tells ``Attempts`` of every failed connection attempt.
         struct Listener: LogHandler {
             let attempts: Attempts
             var metadata: Logger.Metadata = [:]

@@ -5,9 +5,6 @@
     internal import Synchronization
 
     extension PostgreSQL.Database {
-        /// One thread that bodies run on: an actor whose executor is a thread of its own. A body is synchronous and
-        /// its statements block, so it runs here and never on a thread of the cooperative pool. The body runs inside
-        /// the caller's task, so it can ask whether that task was cancelled.
         actor Worker {
             nonisolated let executor: Thread.Executor
 
@@ -22,8 +19,6 @@
             unsafe executor.asUnownedSerialExecutor()
         }
 
-        /// Opens `begin`, lends the connection to `body`, and ends with `end`; rolls back when `body` throws or
-        /// the task was cancelled meanwhile. The body comes in by `sending` and its result leaves by `sending`.
         func run<Value, Thrown: Swift.Error>(
             on core: PostgreSQL.Connection.Core,
             begin: ISO.`9075`.Fragment?,
@@ -56,9 +51,6 @@
             return value
         }
 
-        /// Rolls back. When that fails, closes the connection and gives the failure to throw in place of `reason`.
-        /// A connection abandoned after a statement outwaited its limit is closed already, and its transaction with
-        /// it: nothing is rolled back, and what failed is thrown as it was.
         private static func rollback(_ core: PostgreSQL.Connection.Core, after reason: Swift.String) -> PostgreSQL.Error? {
             guard !core.isAbandoned else { return nil }
             do throws(PostgreSQL.Error) {

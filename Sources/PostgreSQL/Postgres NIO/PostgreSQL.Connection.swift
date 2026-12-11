@@ -9,11 +9,6 @@
     internal import Synchronization
 
     extension PostgreSQL {
-        /// One open connection, lent to the body of a ``PostgreSQL/Database`` read or write for as long as the body
-        /// runs: what every typed statement executes against.
-        ///
-        /// A connection is neither copyable nor escapable. A body cannot return it, store it, or capture it in a task
-        /// or an escaping closure, so no statement runs on it after it went back to the pool.
         public struct Connection: ISO.`9075`.Connection, ~Copyable, ~Escapable {
             let core: Core
 
@@ -79,7 +74,6 @@
     }
 
     extension PostgreSQL.Connection {
-        /// A cursor over the rows of `statement`, fetched `batch` rows at a time and decoded with `decoding`.
         @_lifetime(borrow self)
         public func cursor<Value>(
             _ statement: ISO.`9075`.Fragment,

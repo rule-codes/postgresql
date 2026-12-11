@@ -7,7 +7,6 @@ extension SQL.Query.Expression where QueryValue == Time.Instant {
         SQL.Expression("EXTRACT(\(raw: field.name) FROM \(self))", as: Value.self)
     }
 
-    /// The instant truncated to the precision: PostgreSQL's `date_trunc`.
     public func truncated(to precision: PostgreSQL.Timestamp.Precision) -> some SQL.Query.Expression<Time.Instant> {
         SQL.Expression("DATE_TRUNC(\(text: precision.rawValue), \(self))", as: Time.Instant.self)
     }

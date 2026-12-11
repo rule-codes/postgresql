@@ -2,7 +2,6 @@
     internal import PostgreSQL
 
     extension PostgreSQL.Fault {
-        /// How one request ended, or that it had not ended in time.
         enum Outcome: Sendable {
             case succeeded
             case failed(String)

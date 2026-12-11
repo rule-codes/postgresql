@@ -5,11 +5,6 @@
     internal import PostgresNIO
 
     extension PostgreSQL.Database {
-        /// Asks a listening connection for an answer every `limit`, and closes it when none comes within `limit`.
-        ///
-        /// A listener's connection sends nothing while no notification comes, so a connection whose other end went
-        /// silent would hold its listener for ever (#37). Closed, it ends the listener's notifications with an
-        /// error that ``failure(_:on:)`` describes.
         final class Heartbeat: Sendable {
             let limit: Duration
             private let task: Task<Void, Never>
@@ -41,12 +36,10 @@
     }
 
     extension PostgreSQL.Database.Heartbeat {
-        /// Stops asking.
         func stop() {
             task.cancel()
         }
 
-        /// What the listener on `channel` failed with, given what its connection reported.
         func failure(_ error: any Swift.Error, on channel: String) -> String {
             silent.isSet
                 ? "the server did not answer in \(limit) while listening on \(channel): the connection was closed"

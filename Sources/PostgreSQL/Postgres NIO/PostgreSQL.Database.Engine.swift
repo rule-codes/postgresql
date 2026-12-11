@@ -8,8 +8,6 @@
     internal import Synchronization
 
     extension PostgreSQL.Database {
-        /// What a database runs on: the engine's client, the task that runs it, the thread actors bodies run on, and
-        /// the clock its acquire timeout runs on.
         package final class Engine: Sendable {
             let configuration: PostgreSQL.Configuration
             package let client: PostgresClient

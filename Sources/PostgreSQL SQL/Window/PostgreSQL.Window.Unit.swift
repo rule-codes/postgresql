@@ -1,5 +1,4 @@
 extension PostgreSQL.Window {
-    /// What a window frame's bounds count: rows, values of the ordering, or peer groups.
     public enum Unit: Sendable, Hashable, CaseIterable {
         case rows
         case range

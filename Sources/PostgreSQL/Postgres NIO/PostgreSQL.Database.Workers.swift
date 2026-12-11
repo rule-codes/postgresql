@@ -5,7 +5,6 @@
     internal import Synchronization
 
     extension PostgreSQL.Database {
-        /// The database's threads: one per connection of the pool, so a leased connection always finds one free.
         final class Workers: Sendable {
             private let workers: [Worker]
             private let idle: Mutex<[Int]>

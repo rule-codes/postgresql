@@ -26,7 +26,6 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.JSON.Document {
         )
     }
 
-    /// The document without its fields whose value is null: `jsonb_strip_nulls`.
     public func pruned() -> some SQL.Query.Expression<QueryValue> {
         SQL.Expression("jsonb_strip_nulls(\(self))", as: QueryValue.self)
     }
@@ -45,7 +44,6 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.JSON.Document {
         SQL.Expression("jsonb_array_length(\(self))", as: Int.self)
     }
 
-    /// The value at `path`: `jsonb_extract_path`, `json_extract_path`.
     public func extract(
         _ path: [String],
         format: PostgreSQL.JSON.Format = .jsonb
@@ -56,7 +54,6 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.JSON.Document {
         )
     }
 
-    /// The value at `path` as text: `jsonb_extract_path_text`, `json_extract_path_text`.
     public func extract(
         _ path: [String],
         format: PostgreSQL.JSON.Format = .jsonb,
@@ -68,25 +65,20 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.JSON.Document {
         )
     }
 
-    /// Whether the JSON path `path` finds an item in the document: `jsonb_path_exists`.
     public func contains(path: String) -> some SQL.Query.Expression<Bool> {
         SQL.Expression("jsonb_path_exists(\(self), \(bind: path)::jsonpath)", as: Bool.self)
     }
 
-    /// The items that the JSON path `path` finds in the document: `jsonb_path_query`.
     public func query(path: String) -> some SQL.Query.Expression<[Byte]> {
         SQL.Expression("jsonb_path_query(\(self), \(bind: path)::jsonpath)", as: [Byte].self)
     }
 
-    /// The elements of the JSON array, one row each: `jsonb_array_elements`, `json_array_elements`.
     public func elements(
         format: PostgreSQL.JSON.Format = .jsonb
     ) -> some SQL.Query.Expression<[Byte]> {
         SQL.Expression("\(raw: format.rawValue)_array_elements(\(self))", as: [Byte].self)
     }
 
-    /// The elements of the JSON array as text, one row each: `jsonb_array_elements_text`,
-    /// `json_array_elements_text`.
     public func elements(
         format: PostgreSQL.JSON.Format = .jsonb,
         as _: String.Type
@@ -100,7 +92,6 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.JSON.Document {
         SQL.Expression("\(raw: format.rawValue)_each(\(self))", as: (String, [Byte]).self)
     }
 
-    /// The fields of the JSON object as key and text, one row each: `jsonb_each_text`, `json_each_text`.
     public func each(
         format: PostgreSQL.JSON.Format = .jsonb,
         as _: String.Type
@@ -108,7 +99,6 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.JSON.Document {
         SQL.Expression("\(raw: format.rawValue)_each_text(\(self))", as: (String, String).self)
     }
 
-    /// The keys of the JSON object, one row each: `jsonb_object_keys`, `json_object_keys`.
     public func keys(
         format: PostgreSQL.JSON.Format = .jsonb
     ) -> some SQL.Query.Expression<String> {

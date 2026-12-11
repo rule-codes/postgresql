@@ -72,8 +72,6 @@ extension SQL.Query.Expression where QueryValue: Numeric & SQL.Query.Bindable {
         SQL.Expression("power(\(self), \(exponent))", as: Double.self)
     }
 
-    /// The number of decimal digits after the point: as the value is stored, `scale`, or the fewest that represent
-    /// it exactly, `min_scale`.
     public func scale(_ kind: PostgreSQL.Scale = .stored) -> some SQL.Query.Expression<Int> {
         switch kind {
         case .stored: SQL.Expression("scale(\(numeric))", as: Int.self)
@@ -81,12 +79,10 @@ extension SQL.Query.Expression where QueryValue: Numeric & SQL.Query.Bindable {
         }
     }
 
-    /// The value without its trailing zeros after the point: `trim_scale`.
     public func trimmed() -> some SQL.Query.Expression<QueryValue> {
         SQL.Expression("trim_scale(\(numeric))", as: QueryValue.self)
     }
 
-    /// Which of `buckets` equal-width buckets between `low` and `high` the value falls in: `width_bucket`.
     public func bucket(
         from low: some SQL.Query.Expression<QueryValue>,
         to high: some SQL.Query.Expression<QueryValue>,

@@ -5,8 +5,6 @@
     internal import Synchronization
 
     extension PostgreSQL {
-        /// The rows of one statement, fetched from the server a batch at a time. It reads through the connection it
-        /// was made on, so it cannot outlive the scope that lent that connection.
         public struct Cursor<Element>: ~Copyable, ~Escapable {
             let core: PostgreSQL.Connection.Core
             let name: ISO.`9075`.Identifier

@@ -1,6 +1,4 @@
 extension PostgreSQL {
-    /// What a `DROP` does with the objects that depend on the one it drops: refuse (`RESTRICT`), or drop them too
-    /// (`CASCADE`).
     public enum Dependence: Sendable, Hashable, CaseIterable {
         case restrict
         case cascade

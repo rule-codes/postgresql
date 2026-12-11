@@ -59,8 +59,6 @@ extension SQL.Table {
         Self.all.select().select { _ in expression(columns).jsonb(filter: filter(columns)) }
     }
 
-    /// Creates an index of a JSON document column. A GIN index serves containment and key existence with
-    /// `operators`; a B-tree index serves equality and order of whole documents and ignores `operators`.
     public static func index<Value: PostgreSQL.JSON.Document>(
         _ method: PostgreSQL.Index = .gin,
         name: String? = nil,
@@ -74,7 +72,6 @@ extension SQL.Table {
         )
     }
 
-    /// Creates an index of the value at `path` in a JSON document column.
     public static func index<Value: PostgreSQL.JSON.Document>(
         _ method: PostgreSQL.Index = .gin,
         name: String? = nil,
@@ -95,9 +92,6 @@ extension SQL.Table {
 }
 
 extension SQL.Table {
-    /// Adds a generated column `name` that holds the text search vector of `sources`, each weighted:
-    /// `ALTER TABLE … ADD COLUMN … TSVECTOR GENERATED ALWAYS AS (…) STORED`. With `existing` `.ignored` the column
-    /// is added only if it does not exist yet.
     public static func vector(
         _ name: String,
         sources: [PostgreSQL.Search.Source<Self>],
@@ -113,7 +107,6 @@ extension SQL.Table {
         )
     }
 
-    /// Creates an index of a text search vector column: GIN by default, or GiST.
     public static func index<Value: PostgreSQL.Search.Document>(
         _ method: PostgreSQL.Index = .gin,
         name: String? = nil,

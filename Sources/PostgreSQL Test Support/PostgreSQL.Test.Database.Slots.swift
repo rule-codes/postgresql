@@ -3,7 +3,6 @@
     internal import Synchronization
 
     extension PostgreSQL.Test.Database {
-        /// The test databases this process may still open, and the tests that wait for one to end.
         final class Slots: Sendable {
             private let state: Mutex<State>
 
@@ -14,7 +13,6 @@
     }
 
     extension PostgreSQL.Test.Database.Slots {
-        /// Takes a slot, waiting for one to be given back when none is free.
         func wait() async {
             await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
                 let taken = state.withLock { state in
@@ -29,7 +27,6 @@
             }
         }
 
-        /// Gives a slot back, to the test that has waited longest when one waits.
         func signal() {
             let next: CheckedContinuation<Void, Never>? = state.withLock { state in
                 guard !state.waiting.isEmpty else {

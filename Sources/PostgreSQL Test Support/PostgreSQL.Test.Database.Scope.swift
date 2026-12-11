@@ -6,12 +6,6 @@
     public import Testing
 
     extension PostgreSQL.Test.Database {
-        /// The trait that gives each test a database of its own, copied from a template seeded once for the suite.
-        ///
-        /// On the outermost suite that carries it, the scope sweeps the test databases of runs that died, creates the
-        /// template and seeds it, and drops it when the suite ends; a nested suite uses the outer template. Each test
-        /// case gets a copy of the template as ``PostgreSQL/Test/Database/database``, dropped when the case ends. Put
-        /// it on a base suite that other suites extend, so one seed serves them all.
         public struct Scope<Failure: Swift.Error>: SuiteTrait, TestTrait, TestScoping {
             public let configuration: PostgreSQL.Configuration
             public let seed: @Sendable (PostgreSQL.Database) async throws(Failure) -> Void
@@ -114,8 +108,6 @@
     extension Trait {
         // swift-linter:disable:next compound identifier
         // REASON: the product's name, PostgreSQL, written in lower camel case: one brand word, as `gitHub` would be.
-        /// Each test gets a database of its own on `configuration`'s server, copied from a template that `seed` wrote
-        /// once for the suite.
         public static func postgreSQL<Failure: Swift.Error>(
             configuration: PostgreSQL.Configuration = .test,
             seed: @escaping @Sendable (PostgreSQL.Database) async throws(Failure) -> Void
@@ -125,7 +117,6 @@
 
         // swift-linter:disable:next compound identifier
         // REASON: the product's name, PostgreSQL, written in lower camel case: one brand word, as `gitHub` would be.
-        /// Each test gets an empty database of its own on `configuration`'s server.
         public static func postgreSQL(
             configuration: PostgreSQL.Configuration = .test
         ) -> Self where Self == PostgreSQL.Test.Database.Scope<Never> {
@@ -134,7 +125,6 @@
 
         // swift-linter:disable:next compound identifier
         // REASON: the product's name, PostgreSQL, written in lower camel case: one brand word, as `gitHub` would be.
-        /// Each test gets a database of its own on `configuration`'s server, in which `setUp` ran first.
         public static func postgreSQL(
             configuration: PostgreSQL.Configuration = .test,
             setUp: [ISO.`9075`.Fragment]

@@ -106,7 +106,6 @@ extension SQL.Query.Expression where QueryValue == String {
 }
 
 extension SQL.Query.Expression where QueryValue: _OptionalPromotable<String?> {
-    /// The text split at each separator, with the parts equal to `null` read as NULL: `string_to_array`.
     public func split(separator: String, null: String? = nil) -> some SQL.Query.Expression<PostgreSQL.Array<String?>?> {
         let null: ISO.`9075`.Fragment = null.map { ", \(bind: $0)" } ?? ""
         return SQL.Expression(

@@ -9,8 +9,6 @@
     import Synchronization
     import Testing
 
-    /// What a website does to its database that the other suites don't: many callers at once, more work than
-    /// connections, callers that give up, and connections that die under them (#27).
     extension `Live Tests` {
         @Suite(
             .serialized,
@@ -19,7 +17,6 @@
         struct `Live load` {
             var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
 
-            /// A database of its own on the suite's database, with `poolSize` connections.
             func pool(_ poolSize: Cardinal, acquireTimeout: Duration = .seconds(30)) throws -> PostgreSQL.Database {
                 var configuration = database.configuration
                 configuration.poolSize = poolSize

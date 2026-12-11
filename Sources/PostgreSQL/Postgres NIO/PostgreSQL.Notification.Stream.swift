@@ -28,10 +28,6 @@
     }
 
     extension PostgreSQL.Database {
-        /// Listens on `channel` on a connection of the pool for as long as `consume` runs.
-        ///
-        /// The connection is asked for an answer every ``PostgreSQL/Configuration/Timeout/statement``: when none comes
-        /// in that time, it is closed, and the stream throws, so the caller can listen again on a new connection.
         @concurrent
         public func listen<Payload, Value: Sendable>(
             on channel: PostgreSQL.Notification.Channel<Payload>,

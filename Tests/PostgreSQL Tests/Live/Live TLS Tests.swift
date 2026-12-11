@@ -6,10 +6,6 @@
     import PostgreSQL_Test_Support
     import Testing
 
-    /// Against a server that requires TLS, whose certificate is for the test configuration's host name and signed by
-    /// the root in `POSTGRES_SSLROOTCERT`, and that is also reachable as `POSTGRES_TLS_MISMATCHED_HOST`, a host name
-    /// its certificate is not for. The `live` job's TLS leg in `.github/workflows/ci.yml` makes such a certificate for
-    /// `localhost`, serves it, and adds `mismatched.test` for 127.0.0.1 to /etc/hosts.
     extension `Live Tests` {
         @Suite(
             .serialized,
@@ -29,7 +25,6 @@
 
             static var mismatched: String { ProcessInfo.processInfo.environment["POSTGRES_TLS_MISMATCHED_HOST"]! }
 
-            /// Whether the connection `configuration` opens is encrypted.
             func encrypted(_ configuration: PostgreSQL.Configuration) async throws -> Bool {
                 let database = try PostgreSQL.Database(configuration: configuration)
                 defer { Task { await database.close() } }

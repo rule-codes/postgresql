@@ -5,7 +5,6 @@
     import PostgreSQL_Test_Support
     import Testing
 
-    /// Neither Sendable nor a value: what a body may capture and what it may return.
     private final class Tally {
         var count: Cardinal = 0
     }
@@ -14,10 +13,8 @@
 
     private struct Refused: Swift.Error, Equatable {}
 
-    /// The ids the test of more writes than connections inserts, one write each.
     private let inserted: [Int64] = Array(100..<140)
 
-    /// The rows with an id in `ids`: each test counts its own rows, since the tests of the suite share the table.
     private func counted(
         _ connection: borrowing PostgreSQL.Connection,
         _ ids: ClosedRange<Int64>
@@ -75,7 +72,6 @@
                         _ = try connection.execute(#"INSERT INTO "lent_items" ("id") VALUES (3)"#)
                         signal.yield()
                         release.wait()
-                        // The task is cancelled by now. The connection is still this body's: the statement runs.
                         return try counted(connection, 3...3)
                     }
                 }

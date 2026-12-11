@@ -5,8 +5,6 @@
     internal import Synchronization
 
     extension PostgreSQL.Database {
-        /// Fires once. A wait for it is not ended by cancellation: what waits holds a connection that a body may
-        /// still be using.
         final class Signal: Sendable {
             private let state = Mutex<State>(.waiting(nil))
         }

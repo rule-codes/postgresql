@@ -6,7 +6,6 @@ extension PostgreSQL {
 }
 
 extension PostgreSQL.Notification {
-    /// Stops listening on every channel: `UNLISTEN *`.
     public static func unlisten() -> SQL.Expression<()> {
         SQL.Expression("UNLISTEN *")
     }

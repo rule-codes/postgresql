@@ -8,7 +8,6 @@
     package import Time
 
     extension PostgresQuery {
-        /// The engine's query for a rendering: its SQL, and each value bound in order.
         package init(_ rendering: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) {
             var bindings = PostgresBindings(capacity: rendering.values.count)
             for value in rendering.values {
@@ -86,9 +85,6 @@
         }
     }
 
-    /// An instant as the engine binds and decodes it: microseconds since 2000-01-01 UTC, as `timestamptz`.
-    ///
-    /// A type of the package's own, so that `Time.Instant` never conforms to the engine's protocols in public.
     package struct PostgresInstant: Sendable {
         package let instant: Time.Instant
 

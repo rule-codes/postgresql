@@ -1,16 +1,10 @@
 public import PostgreSQL
 
 extension PostgreSQL.Configuration {
-    /// The configuration the test suites connect with: ``test(environment:)`` of the process environment.
     public static var test: Self {
         test(environment: environment)
     }
 
-    /// `POSTGRES_HOST` (default `localhost`), `POSTGRES_PORT` (5432), `POSTGRES_USER` (default the current user,
-    /// `USER`, as libpq does, since a local server's role is named after the account that installed it), `POSTGRES_PASSWORD`,
-    /// `POSTGRES_DB` (`swift_postgresql_test`), and TLS from `POSTGRES_SSLMODE` (`disable`, `require`,
-    /// `verify-full`; default `disable`) with extra roots from `POSTGRES_SSLROOTCERT`. A value that can't be read
-    /// stops the test run.
     public static func test(environment: [String: String]) -> Self {
         var tls = TLS.disabled
         switch environment["POSTGRES_SSLMODE"] {

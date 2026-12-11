@@ -4,13 +4,10 @@
     internal import ISO_9075_Call_Level_Interface
 
     extension PostgreSQL.Test.Database {
-        /// A connection to the server's administration database for the length of one scope: the configuration's own
-        /// database, or `postgres`, which every server has, when that one does not exist.
         struct Administration {
             let configuration: PostgreSQL.Configuration
             private let connection: PostgreSQL.Database
 
-            /// - Throws: the server's error.
             init(configuration: PostgreSQL.Configuration) async throws(PostgreSQL.Error) {
                 var single = configuration
                 single.poolSize = 1
@@ -51,7 +48,6 @@
             try await run("DROP DATABASE IF EXISTS \(name) WITH (FORCE)")
         }
 
-        /// The database `name` on `configuration`'s server, with a pool of `poolSize`.
         func opened(_ name: ISO.`9075`.Identifier, poolSize: Cardinal) throws(PostgreSQL.Error) -> PostgreSQL.Database {
             var named = configuration
             named.database = name.name
@@ -59,8 +55,6 @@
             return try PostgreSQL.Database(configuration: named)
         }
 
-        /// Drops the test databases of processes that no longer run. One that cannot be dropped is left for the
-        /// next sweep.
         func sweep() async throws(PostgreSQL.Error) {
             let names = try await connection.read { connection throws(PostgreSQL.Error) -> [String] in
                 do throws(ISO.`9075`.Error) {
@@ -80,8 +74,6 @@
             }
         }
 
-        /// Drops `name` if it can and closes the administration, after a failure that matters more than one of the
-        /// drop's.
         func discard(_ name: ISO.`9075`.Identifier) async {
             do throws(PostgreSQL.Error) {
                 try await drop(name)
@@ -89,7 +81,6 @@
             await close()
         }
 
-        /// Runs `statement` outside a transaction, as `CREATE DATABASE` and `DROP DATABASE` have to.
         private func run(_ statement: ISO.`9075`.Fragment) async throws(PostgreSQL.Error) {
             try await connection.write(transaction: .omitted) { connection throws(PostgreSQL.Error) in
                 do throws(ISO.`9075`.Error) {
@@ -100,7 +91,6 @@
             }
         }
 
-        /// Reads `SELECT 1`, which fails as a missing database does when the configuration's database is missing.
         private static func check(_ connection: PostgreSQL.Database) async throws(PostgreSQL.Error) {
             try await connection.read { connection throws(PostgreSQL.Error) in
                 do throws(ISO.`9075`.Error) {

@@ -11,19 +11,14 @@ extension PostgreSQL.Search {
 }
 
 extension PostgreSQL.Search.Normalization {
-    /// Divides the rank by the document's length.
     public static let length = Self(rawValue: 2)
 
-    /// Divides the rank by the mean harmonic distance between extents; `ts_rank_cd` only.
     public static let harmonicDistance = Self(rawValue: 4)
 
-    /// Divides the rank by the number of unique words in the document.
     public static let unique = Self(rawValue: 8)
 
-    /// Divides the rank by itself plus one.
     public static let unitRange = Self(rawValue: 32)
 
-    /// The normalizations that divide by one plus the logarithm of a measure.
     public static var logarithmic: Logarithmic { Logarithmic() }
 
     var fragment: ISO.`9075`.Fragment { "\(raw: rawValue)" }

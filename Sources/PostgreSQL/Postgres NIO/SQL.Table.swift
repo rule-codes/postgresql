@@ -5,7 +5,6 @@
     public import Cardinal
 
     extension SQL.Table {
-        /// A cursor over every row of the table on `connection`, fetched `batch` rows at a time.
         @_lifetime(borrow connection)
         public static func cursor(
             _ connection: borrowing PostgreSQL.Connection,

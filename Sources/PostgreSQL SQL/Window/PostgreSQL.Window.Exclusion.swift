@@ -1,5 +1,4 @@
 extension PostgreSQL.Window {
-    /// The rows a window frame leaves out.
     public enum Exclusion: Sendable, Hashable, CaseIterable {
         case currentRow
         case group

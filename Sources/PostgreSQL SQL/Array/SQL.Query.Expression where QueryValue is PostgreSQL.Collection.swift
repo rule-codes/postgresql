@@ -81,7 +81,6 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.Collection {
         SQL.Expression("array_upper(\(self), \(raw: dimension.description))", as: Int?.self)
     }
 
-    /// The number of the array's dimensions: PostgreSQL's `array_ndims`.
     public func rank() -> some SQL.Query.Expression<Int?> {
         SQL.Expression("array_ndims(\(self))", as: Int?.self)
     }
@@ -90,7 +89,6 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.Collection {
         SQL.Expression("array_dims(\(self))", as: String?.self)
     }
 
-    /// The elements as text between separators: PostgreSQL's `array_to_string`.
     public func joined(separator: String, null: String? = nil) -> some SQL.Query.Expression<String?> {
         let null: ISO.`9075`.Fragment = null.map { ", \(bind: $0)" } ?? ""
         return SQL.Expression("array_to_string(\(self), \(bind: separator)\(null))", as: String?.self)
