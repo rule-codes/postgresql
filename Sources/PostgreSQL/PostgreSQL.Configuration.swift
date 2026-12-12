@@ -80,9 +80,9 @@ extension PostgreSQL.Configuration {
             try self.init(url: url, defaultMode: try mode.map(Self.mode) ?? .disabled)
             return
         }
-        func value(_ names: String...) throws(Error) -> String {
-            guard let value = names.lazy.compactMap({ environment[$0] }).first else {
-                throw .missing(variable: names.joined(separator: " or "))
+        func value(_ name: String, _ alternative: String) throws(Error) -> String {
+            guard let value = environment[name] ?? environment[alternative] else {
+                throw .missing(variable: name + " or " + alternative)
             }
             return value
         }

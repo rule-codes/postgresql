@@ -25,11 +25,28 @@ extension PostgreSQL {
 
 extension PostgreSQL.Error {
     public var description: String {
-        var description = "PostgreSQL \(kind) error"
-        if let code { description += " \(code)" }
-        description += ": \(message)"
-        if let detail { description += " (\(detail))" }
-        if let statement { description += " - while executing `\(statement)`" }
+        var description = "PostgreSQL "
+        description.reserveCapacity(
+            48 + message.utf8.count + (code?.description.utf8.count ?? 0) + (detail?.utf8.count ?? 0) + (statement?.utf8.count ?? 0)
+        )
+        description += kind.rawValue
+        description += " error"
+        if let code {
+            description += " "
+            description += code.description
+        }
+        description += ": "
+        description += message
+        if let detail {
+            description += " ("
+            description += detail
+            description += ")"
+        }
+        if let statement {
+            description += " - while executing `"
+            description += statement
+            description += "`"
+        }
         return description
     }
 }
