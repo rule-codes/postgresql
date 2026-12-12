@@ -4,6 +4,8 @@ public import PostgreSQL_SQL
 
 #if canImport(ISO_9945_Kernel_Identity)
     internal import ISO_9945_Kernel_Identity
+#elseif os(Windows)
+    internal import Microsoft_Windows_32_Identity
 #endif
 
 extension PostgreSQL {
@@ -211,6 +213,9 @@ extension PostgreSQL.Configuration {
             } catch {
                 return nil
             }
+        #elseif os(Windows)
+            guard let name = Microsoft.Windows.`32`.Identity.Account.name, !name.isEmpty else { return nil }
+            return name
         #else
             return nil
         #endif

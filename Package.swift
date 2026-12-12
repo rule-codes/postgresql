@@ -40,6 +40,7 @@ let package = Package(
         ),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9945", branch: "main"),
+        .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9075", branch: "main"),
         .package(url: "https://github.com/rule-codes/kernel", branch: "main"),
         .package(url: "https://github.com/rule-codes/environment", branch: "main"),
@@ -97,6 +98,11 @@ let package = Package(
                     name: "ISO 9945 Kernel Identity",
                     package: "iso-9945",
                     condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd])
+                ),
+                .product(
+                    name: "Microsoft Windows 32 Identity",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows])
                 ),
                 .product(name: "NIOCore", package: "swift-nio", condition: postgresNIO),
                 .product(name: "NIOPosix", package: "swift-nio", condition: postgresNIO),
