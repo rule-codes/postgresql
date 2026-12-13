@@ -23,7 +23,7 @@
                 "DATABASE_NAME": "database",
             ]
             Self.record("PostgreSQL.Configuration.init(environment:)", expected: 0) {
-                Benchmark.consume(try? PostgreSQL.Configuration(environment: environment))
+                Benchmark.consume(Result { () throws(PostgreSQL.Configuration.Error) in try PostgreSQL.Configuration(environment: environment) })
             }
         }
     }

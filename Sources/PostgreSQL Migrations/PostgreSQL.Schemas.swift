@@ -1,8 +1,9 @@
 #if PostgresNIO && !os(Windows)
-    public import ISO_9075_Call_Level_Interface
+    public import Cardinal
+    import ISO_9075_Call_Level_Interface
     public import PostgreSQL
-    public import SQL
-    public import SQL_Migrations
+    import SQL
+    import SQL_Migrations
 
     extension PostgreSQL {
         public struct Schemas: Sendable {
@@ -15,29 +16,13 @@
     }
 
     extension PostgreSQL.Schemas {
-        public struct Member: Sendable {
-            public var name: String
-            public var migrator: SQL.Migrator<PostgreSQL.Database>
-
-            public init(_ name: String, _ migrator: SQL.Migrator<PostgreSQL.Database>) {
-                self.name = name
-                self.migrator = migrator
-            }
-        }
-
-        public enum Failure: Swift.Error, Equatable, Sendable {
-            case path(found: String, wanted: [String])
-            case shared(tables: [String])
-            case database(ISO.`9075`.Error)
-        }
-    }
-
-    extension PostgreSQL.Schemas {
+        // swift-linter:disable:next raw concept
+        // REASON: PostgreSQL's search_path, a list of schema names; it is no path in a file system.
         public var path: [String] { members.map(\.name) + ["public"] }
 
         public func install(
             on database: PostgreSQL.Database,
-            attempts: Int = 5,
+            attempts: Cardinal = 5,
             clock: some Clock<Duration> = ContinuousClock()
         ) async throws(Failure) {
             let searched: [String]
@@ -50,7 +35,7 @@
             }
             let names = searched.first.map { $0.split(separator: ",").map { String($0.filter { $0 != "\"" && $0 != " " }) } } ?? []
             guard names == path else { throw .path(found: searched.first ?? "", wanted: path) }
-            var attempt = 1
+            var attempt: Cardinal = 1
             while true {
                 do throws(ISO.`9075`.Failure<Failure>) {
                     try await database.write { (connection: borrowing PostgreSQL.Connection) throws(Failure) in
@@ -68,7 +53,11 @@
                     case .database(let error), .body(.database(let error)):
                         guard error.state?.class == "40", attempt < attempts else { throw .database(error) }
                         attempt += 1
-                        try? await clock.sleep(for: .seconds(1))
+                        do {
+                            try await clock.sleep(for: .seconds(1))
+                        } catch _ {
+                            throw .database(error)
+                        }
 
                     case .body(let failure): throw failure
                     }
@@ -102,18 +91,6 @@
                 case .text(let text): text
                 case let value: throw .decoding("a text, not \(value)")
                 }
-            }
-        }
-    }
-
-    extension PostgreSQL.Schemas.Failure: CustomStringConvertible {
-        public var description: String {
-            switch self {
-            case .path(let found, let wanted):
-                "the database's connections search \(found.isEmpty ? "nothing" : found), not \(wanted.joined(separator: ", "))"
-
-            case .shared(let tables): "two schemas hold a table named \(tables.joined(separator: ", ")) in the one database"
-            case .database(let error): "\(error)"
             }
         }
     }

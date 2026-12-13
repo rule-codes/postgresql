@@ -10,7 +10,26 @@
 
     extension PostgreSQL.Schemas {
         @Suite(.postgreSQL(configuration: .test, setUp: []), .timeLimit(.minutes(1)))
-        struct Test {}
+        struct Test {
+            static func searching(_ schemas: PostgreSQL.Schemas) throws -> PostgreSQL.Database {
+                var configuration = PostgreSQL.Test.Database.database.configuration
+                configuration.schemas = schemas.path
+                configuration.poolSize = 2
+                return try PostgreSQL.Database(configuration: configuration)
+            }
+
+            static func tables(of database: PostgreSQL.Database) async throws -> Set<String> {
+                let values = try await database.read { connection in
+                    try connection.fetchAll(
+                        """
+                        SELECT table_schema || '.' || table_name FROM information_schema.tables
+                        WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
+                        """
+                    ) { row throws(ISO.`9075`.Error) in try row.value(at: 0) }
+                }
+                return Set(values.compactMap { value in if case .text(let name) = value { name } else { nil } })
+            }
+        }
     }
 
     extension PostgreSQL.Schemas.Test {
@@ -24,25 +43,6 @@
 
         static var schemas: PostgreSQL.Schemas {
             .init([.init("shelves", migrator(making: "books")), .init("desk", migrator(making: "loans"))])
-        }
-
-        static func searching(_ schemas: PostgreSQL.Schemas) throws -> PostgreSQL.Database {
-            var configuration = PostgreSQL.Test.Database.database.configuration
-            configuration.schemas = schemas.path
-            configuration.poolSize = 2
-            return try PostgreSQL.Database(configuration: configuration)
-        }
-
-        static func tables(of database: PostgreSQL.Database) async throws -> Set<String> {
-            let values = try await database.read { connection in
-                try connection.fetchAll(
-                    """
-                    SELECT table_schema || '.' || table_name FROM information_schema.tables
-                    WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
-                    """
-                ) { row throws(ISO.`9075`.Error) in try row.value(at: 0) }
-            }
-            return Set(values.compactMap { value in if case .text(let name) = value { name } else { nil } })
         }
 
         @Test func `a fresh database gets each member's tables in its own schema, and a second install changes nothing`() async throws {

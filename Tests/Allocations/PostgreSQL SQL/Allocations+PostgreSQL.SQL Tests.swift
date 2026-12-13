@@ -35,7 +35,7 @@
         func `PostgreSQL Notification Channel decode parses its JSON payload`() {
             let channel = PostgreSQL.Notification.Channel<Int>(json: "a")
             Self.record("PostgreSQL.Notification.Channel.decode(_:)", expected: 18) {
-                Benchmark.consume(try? channel.decode("a"))
+                Benchmark.consume(Result { () throws(ISO.`9075`.Error) in try channel.decode("a") })
             }
         }
 

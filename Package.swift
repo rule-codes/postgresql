@@ -119,6 +119,7 @@ let package = Package(
                 .product(name: "SQL Migrations", package: "sql"),
                 .product(name: "ISO 9075", package: "iso-9075"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
+                .product(name: "Cardinal", package: "cardinal"),
             ]
         ),
         .target(
