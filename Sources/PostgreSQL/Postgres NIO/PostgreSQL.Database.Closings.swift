@@ -4,6 +4,8 @@
 
     extension PostgreSQL.Database {
         final class Closings: Sendable {
+            // swift-linter:disable:next lock without reason
+            // REASON: an entry is removed from a NIO close-future callback, which is synchronous; no await inside.
             private let open = Mutex<[ObjectIdentifier: PostgreSQL.Connection.Closing]>([:])
         }
     }

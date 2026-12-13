@@ -8,6 +8,8 @@
 
     extension PostgreSQL.Connection {
         final class Failures: Sendable {
+            // swift-linter:disable:next lock without reason
+            // REASON: written and read on synchronous statement paths that map errors; no await inside.
             private let last = Mutex<(PostgreSQL.Error, ISO.`9075`.Error)?>(nil)
         }
     }

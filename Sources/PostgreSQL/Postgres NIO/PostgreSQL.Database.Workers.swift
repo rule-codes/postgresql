@@ -7,6 +7,8 @@
     extension PostgreSQL.Database {
         final class Workers: Sendable {
             private let workers: [Worker]
+            // swift-linter:disable:next lock without reason
+            // REASON: leased and released on synchronous statement paths, the release in a defer; no await inside.
             private let idle: Mutex<[Int]>
             private let next = Atomic<Int>(0)
 

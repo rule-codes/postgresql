@@ -1,5 +1,6 @@
 #if PostgresNIO && !os(Windows)
     public import PostgreSQL
+    internal import Async_Semaphore
     internal import ISO_9075_Call_Level_Interface
 
     extension PostgreSQL.Test {
@@ -18,7 +19,7 @@
 
         public static let limit = 16
 
-        static let slots = Slots(capacity: limit)
+        static let slots = Async.Semaphore(capacity: Cardinal(UInt(limit)))
 
         @TaskLocal static var template: ISO.`9075`.Identifier?
 

@@ -4,6 +4,8 @@
 
     extension PostgreSQL.Fault {
         final class Once: Sendable {
+            // swift-linter:disable:next lock without reason
+            // REASON: set inside withCheckedContinuation's synchronous body and resumed once by whichever of two tasks ends first; no await inside.
             private let continuation = Mutex<CheckedContinuation<Outcome, Never>?>(nil)
         }
     }

@@ -1,6 +1,7 @@
 #if PostgresNIO && !os(Windows)
     internal import PostgreSQL
     internal import ISO_9075_Call_Level_Interface
+    internal import Async_Semaphore
 
     extension PostgreSQL.Test.Database {
         struct Copy {
@@ -9,7 +10,11 @@
             let database: PostgreSQL.Database
 
             init(of template: ISO.`9075`.Identifier, on configuration: PostgreSQL.Configuration) async throws(PostgreSQL.Error) {
-                await PostgreSQL.Test.Database.slots.wait()
+                do throws(Async.Semaphore.Error) {
+                    try await PostgreSQL.Test.Database.slots.wait()
+                } catch {
+                    throw PostgreSQL.Error(slot: error)
+                }
                 let name = PostgreSQL.Scratch.fresh()
                 let administration: Administration
                 do throws(PostgreSQL.Error) {
@@ -49,6 +54,16 @@
             await database.close()
             await administration.discard(name)
             PostgreSQL.Test.Database.slots.signal()
+        }
+    }
+
+    extension PostgreSQL.Error {
+        fileprivate init(slot error: Async.Semaphore.Error) {
+            switch error {
+            case .cancelled: self.init(kind: .cancelled, message: "the task was cancelled while it waited for a test database slot")
+            case .timeout: self.init(kind: .timeout, message: "no test database slot came free in time")
+            case .shutdown: self.init(kind: .closed, message: "the test database slots were shut down")
+            }
         }
     }
 #endif

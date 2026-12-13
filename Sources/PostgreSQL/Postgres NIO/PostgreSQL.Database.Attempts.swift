@@ -5,6 +5,8 @@
 
     extension PostgreSQL.Database {
         final class Attempts: Sendable {
+            // swift-linter:disable:next lock without reason
+            // REASON: failures are counted from the synchronous log handler and waiters leave from a cancellation handler; no await inside.
             private let state = Mutex(State())
         }
     }

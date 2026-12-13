@@ -6,6 +6,8 @@
 
     extension PostgreSQL.Database {
         final class Signal: Sendable {
+            // swift-linter:disable:next lock without reason
+            // REASON: fired from the synchronous Engine.Lease.release(); no await inside.
             private let state = Mutex<State>(.waiting(nil))
         }
     }

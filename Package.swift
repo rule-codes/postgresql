@@ -53,6 +53,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/json", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-8259", branch: "main"),
         .package(url: "https://github.com/rule-codes/order", branch: "main"),
+        .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Semaphore"]),
         .package(url: "https://github.com/vapor/postgres-nio.git", from: "1.33.0"),
     ],
     targets: [
@@ -125,7 +126,8 @@ let package = Package(
         .target(
             name: "PostgreSQL Test Support",
             dependencies: [
-                .target(name: "PostgreSQL")
+                .target(name: "PostgreSQL"),
+                .product(name: "Async Semaphore", package: "async", condition: postgresNIO),
             ]
         ),
         .testTarget(

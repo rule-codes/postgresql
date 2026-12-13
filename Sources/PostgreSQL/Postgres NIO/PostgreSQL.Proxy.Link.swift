@@ -6,6 +6,8 @@
     extension PostgreSQL.Proxy {
         final class Link: Sendable {
             let client: any Channel
+            // swift-linter:disable:next lock without reason
+            // REASON: attached and closed from NIO channel handlers, which are synchronous; no await inside.
             private let server = Mutex<(any Channel)?>(nil)
             private let silenced = Atomic<Bool>(false)
 
