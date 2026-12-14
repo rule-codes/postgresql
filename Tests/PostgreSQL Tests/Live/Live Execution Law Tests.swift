@@ -1,5 +1,6 @@
 #if PostgresNIO && !os(Windows)
     import ISO_9075_Call_Level_Interface
+    import ISO_9075_Information_Schema
     import PostgreSQL
     import PostgreSQL_Test_Support
     import SQL_Test_Support
@@ -21,6 +22,14 @@
             let database = PostgreSQL.Test.Database.database
             for statement in Laws.describing { _ = try await database.execute(statement) }
             #expect(Laws.violations(of: try await database.schema(), snapshot: Laws.described) == [])
+        }
+
+        @Test func `a citext column reads as text, the kind of the text it holds`() async throws {
+            let database = PostgreSQL.Test.Database.database
+            _ = try await database.execute("CREATE EXTENSION IF NOT EXISTS citext")
+            _ = try await database.execute(#"CREATE TABLE "caseless" ("email" citext NOT NULL)"#)
+            let table = try await database.schema().tables.first { $0.name == "caseless" }
+            #expect(table?.columns == [ISO.`9075`.Schema.Column(name: "email", kind: .text, nullable: false)])
         }
     }
 #endif
