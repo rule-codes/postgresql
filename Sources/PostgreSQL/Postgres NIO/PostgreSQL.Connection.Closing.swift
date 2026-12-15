@@ -6,6 +6,7 @@
             // swift-linter:disable:next lock without reason
             // REASON: closed from a NIO close-future callback, which is synchronous; no await inside.
             private let state = Mutex<State>(.open(nil))
+            let backend = Atomic<Int32>(0)
 
             package init() {}
         }

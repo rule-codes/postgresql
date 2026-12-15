@@ -15,6 +15,11 @@
                 await fault.check(configuration: PostgreSQL.Test.Database.database.configuration)
             }
 
+            @Test(.timeLimit(.minutes(1)))
+            func `a cancelled task's statement ends at the server, and its connection serves the next request`() async {
+                await PostgreSQL.Test.Cancellation.check(configuration: PostgreSQL.Test.Database.database.configuration)
+            }
+
             @Test func `a statement that outwaits its limit fails with a timeout, and the next read gets a new connection`() async throws {
                 var configuration = PostgreSQL.Test.Database.database.configuration
                 configuration.poolSize = 1

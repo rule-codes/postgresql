@@ -243,19 +243,74 @@
                 throw .database(error)
             }
             defer { lease.release() }
+            let closing = closings.closing(of: lease.connection)
+            await identify(lease.connection, in: closing)
             let thread = workers.lease()
             defer { workers.release(thread) }
-            return try await thread.worker.run(
-                on: PostgreSQL.Connection.Core(
-                    lease.connection,
-                    closing: closings.closing(of: lease.connection),
-                    logger: logger,
-                    limit: configuration.timeout.statement
-                ),
-                begin: begin,
-                end: end,
-                body
+            let core = PostgreSQL.Connection.Core(
+                lease.connection,
+                closing: closing,
+                logger: logger,
+                limit: configuration.timeout.statement
             )
+            let stopping = PostgreSQL.Database.Stopping()
+            nonisolated(unsafe) let work = body
+            let outcome = await withTaskCancellationHandler {
+                await Self.outcome(of: thread.worker, on: core, begin: begin, end: end, unsafe work)
+            } onCancel: {
+                stopping.start { await self.stop(core) }
+            }
+            await stopping.ended()
+            return try outcome.get()
+        }
+
+        private static func outcome<Value, Thrown: Swift.Error>(
+            of worker: PostgreSQL.Database.Worker,
+            on core: PostgreSQL.Connection.Core,
+            begin: ISO.`9075`.Fragment?,
+            end: ISO.`9075`.Fragment?,
+            _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
+        ) async -> sending Result<Value, PostgreSQL.Database.Fault<Thrown>> {
+            do throws(PostgreSQL.Database.Fault<Thrown>) {
+                return .success(try await worker.run(on: core, begin: begin, end: end, body))
+            } catch {
+                return .failure(error)
+            }
+        }
+    }
+
+    extension PostgreSQL.Database.Engine {
+        private func identify(_ connection: PostgresConnection, in closing: PostgreSQL.Connection.Closing) async {
+            guard closing.backend.load(ordering: .acquiring) == 0 else { return }
+            do {
+                let rows = try await connection.query("SELECT pg_backend_pid()", logger: logger)
+                for try await process in rows.decode(Int32.self) {
+                    closing.backend.store(process, ordering: .releasing)
+                }
+            } catch {}
+        }
+
+        private func stop(_ core: PostgreSQL.Connection.Core) async {
+            guard core.isAsking else { return }
+            let process = core.closing.backend.load(ordering: .acquiring)
+            if process != 0 {
+                do {
+                    let connection = try await PostgresConnection.connect(
+                        on: MultiThreadedEventLoopGroup.singleton.any(),
+                        configuration: try configuration.connection(),
+                        id: 0,
+                        logger: logger
+                    )
+                    _ = try await connection.query("SELECT pg_cancel_backend(\(process))", logger: logger).collect()
+                    do { try await connection.close() } catch {}
+                } catch {}
+            }
+            let clock = ContinuousClock()
+            let deadline = clock.now + .seconds(1)
+            while core.isAsking, clock.now < deadline {
+                do { try await clock.sleep(for: .milliseconds(10)) } catch { break }
+            }
+            if core.isAsking { core.abandon() }
         }
     }
 

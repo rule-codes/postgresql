@@ -14,6 +14,8 @@
             let limit: Duration
             let closing: PostgreSQL.Connection.Closing
             private let abandoned = Atomic<Bool>(false)
+            private let finishing = Atomic<Bool>(false)
+            private let asking = Atomic<Bool>(false)
 
             package init(_ postgres: PostgresConnection, closing: PostgreSQL.Connection.Closing, logger: Logger, limit: Duration) {
                 self.postgres = postgres
@@ -40,6 +42,11 @@
         func result(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> PostgresQueryResult {
             let query = try PostgresQuery(statement)
             do throws(PostgreSQL.Error) {
+                asking.store(true, ordering: .sequentiallyConsistent)
+                if !finishing.load(ordering: .sequentiallyConsistent), Task.isCancelled {
+                    asking.store(false, ordering: .sequentiallyConsistent)
+                    throw PostgreSQL.Error(kind: .cancelled, message: "the task was cancelled", statement: statement.sql)
+                }
                 return try waiting(for: postgres.query(query, logger: logger), statement: statement.sql)
             } catch {
                 let reported = ISO.`9075`.Error(error)
@@ -48,7 +55,16 @@
             }
         }
 
+        var isAsking: Bool { asking.load(ordering: .sequentiallyConsistent) }
+
+        func abandon() {
+            abandoned.store(true, ordering: .releasing)
+            postgres.close().whenComplete { _ in }
+        }
+
         func run(_ fragment: ISO.`9075`.Fragment) throws(PostgreSQL.Error) {
+            finishing.store(true, ordering: .sequentiallyConsistent)
+            defer { finishing.store(false, ordering: .sequentiallyConsistent) }
             do throws(ISO.`9075`.Error) {
                 _ = try PostgreSQL.Connection(self).execute(fragment)
             } catch {
@@ -60,6 +76,8 @@
             for future: EventLoopFuture<Value>,
             statement: String?
         ) throws(PostgreSQL.Error) -> Value {
+            asking.store(true, ordering: .sequentiallyConsistent)
+            defer { asking.store(false, ordering: .sequentiallyConsistent) }
             let promise = postgres.eventLoop.makePromise(of: Value.self)
             future.cascade(to: promise)
             closing.watch {
