@@ -17,6 +17,7 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
+        .library(name: "PostgreSQL Wire", targets: ["PostgreSQL Wire"]),
         .library(name: "PostgreSQL SQL", targets: ["PostgreSQL SQL"]),
         .library(name: "PostgreSQL", targets: ["PostgreSQL"]),
         .library(name: "PostgreSQL Migrations", targets: ["PostgreSQL Migrations"]),
@@ -39,6 +40,7 @@ let package = Package(
             traits: [.trait(name: "Tagged", condition: .when(traits: ["Tagged"]))]
         ),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
+        .package(url: "https://github.com/rule-codes/binary", branch: "main", traits: ["Serializer"]),
         .package(url: "https://github.com/rule-codes/iso-9945", branch: "main"),
         .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9075", branch: "main", traits: ["Interface"]),
@@ -57,11 +59,24 @@ let package = Package(
         .package(url: "https://github.com/vapor/postgres-nio.git", from: "1.33.0"),
     ],
     targets: [
+        // PostgreSQL's frontend/backend protocol: its messages, the framing of a byte stream, the start-up and query
+        // flows as state machines, and the formats of the values the driver binds and reads. It does no I/O.
+        .target(
+            name: "PostgreSQL Wire",
+            dependencies: [
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Binary", package: "binary"),
+                .product(name: "ISO 9075", package: "iso-9075"),
+                .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
+                .product(name: "Time", package: "time"),
+            ]
+        ),
         // PostgreSQL's dialect as statements and expressions: placeholders, data types, arrays, JSONB, text search,
         // windows, aggregates, triggers and notifications. It runs nothing and names no engine.
         .target(
             name: "PostgreSQL SQL",
             dependencies: [
+                .target(name: "PostgreSQL Wire"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "ISO 9075", package: "iso-9075"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
@@ -82,6 +97,7 @@ let package = Package(
         .target(
             name: "PostgreSQL",
             dependencies: [
+                .target(name: "PostgreSQL Wire"),
                 .target(name: "PostgreSQL SQL"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "ISO 9075", package: "iso-9075"),
@@ -128,6 +144,17 @@ let package = Package(
             dependencies: [
                 .target(name: "PostgreSQL"),
                 .product(name: "Async Semaphore", package: "async", condition: postgresNIO),
+            ]
+        ),
+        .testTarget(
+            name: "PostgreSQL Wire Tests",
+            dependencies: [
+                .target(name: "PostgreSQL Wire"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Binary", package: "binary"),
+                .product(name: "ISO 9075", package: "iso-9075"),
+                .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
+                .product(name: "Time", package: "time"),
             ]
         ),
         .testTarget(

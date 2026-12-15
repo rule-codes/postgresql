@@ -3,10 +3,6 @@ internal import IETF_RFC_4122
 public import ISO_9075
 internal import Time
 
-public struct PostgreSQL {
-    public init() {}
-}
-
 extension PostgreSQL: ISO.`9075`.Dialect {
     // swift-linter:disable:next int public parameter
     // REASON: ISO.`9075`.Dialect requires placeholder(_: Int); iso-9075 owns the signature.

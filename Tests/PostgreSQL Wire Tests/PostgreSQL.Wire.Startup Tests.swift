@@ -1,0 +1,68 @@
+import Byte
+import PostgreSQL_Wire
+import Testing
+
+@Suite
+struct `PostgreSQL.Wire.Startup Tests` {
+    @Test
+    func `start-up with SCRAM asks for each SASL step and ends ready`() throws {
+        let messages = try Capture.scram.messages()
+        let frontend = messages.frontend
+        var startup = PostgreSQL.Wire.Startup(frontend[1])
+        var events: [PostgreSQL.Wire.Startup.Event] = []
+        var sent: [PostgreSQL.Wire.Frontend] = []
+        for message in messages.backend.dropFirst() {
+            let event = try startup.receive(message)
+            events.append(event)
+            switch event {
+            case .sasl(let mechanisms):
+                #expect(mechanisms == ["SCRAM-SHA-256"])
+                guard case .saslInitial(let mechanism, let data?) = frontend[2] else { return }
+                sent.append(try startup.sasl(mechanism: mechanism, data: data))
+
+            case .challenge:
+                guard case .saslResponse(let data) = frontend[3] else { return }
+                sent.append(try startup.sasl(data))
+
+            default: break
+            }
+            if startup.state == .ready { break }
+        }
+        #expect(sent == Array(frontend[2...3]))
+        #expect(startup.state == .ready)
+        #expect(events.contains(.authenticated))
+        #expect(events.last == .ready(.idle))
+        #expect(events.contains { if case .key(_, let key) = $0 { key.count == 4 } else { false } })
+        #expect(events.contains { if case .outcome(let data) = $0 { String(decoding: data, as: UTF8.self).hasPrefix("v=") } else { false } })
+    }
+
+    @Test
+    func `a cleartext request takes the password`() throws {
+        var startup = PostgreSQL.Wire.Startup(user: "wire")
+        #expect(try startup.receive(.authentication(.cleartext)) == .password)
+        #expect(try startup.password("secret") == .password("secret"))
+        #expect(try startup.receive(.authentication(.ok)) == .authenticated)
+        #expect(try startup.receive(.ready(.idle)) == .ready(.idle))
+    }
+
+    @Test
+    func `MD5 is refused`() {
+        var startup = PostgreSQL.Wire.Startup(user: "wire")
+        let md5 = PostgreSQL.Wire.Backend.Authentication.md5(salt: [Byte](utf8: "salt"))
+        #expect(throws: PostgreSQL.Wire.Startup.Failure.unsupported(md5)) { try startup.receive(.authentication(md5)) }
+    }
+
+    @Test
+    func `an error refuses the start-up`() {
+        var startup = PostgreSQL.Wire.Startup(user: "wire")
+        let fields = [PostgreSQL.Wire.Field.Value(.code, "28P01")]
+        #expect(throws: PostgreSQL.Wire.Startup.Failure.refused(fields)) { try startup.receive(.error(fields)) }
+        #expect(startup.state == .failed)
+    }
+
+    @Test
+    func `an answer the backend did not ask for is refused`() {
+        var startup = PostgreSQL.Wire.Startup(user: "wire")
+        #expect(throws: PostgreSQL.Wire.Startup.Failure.answer) { try startup.password("secret") }
+    }
+}

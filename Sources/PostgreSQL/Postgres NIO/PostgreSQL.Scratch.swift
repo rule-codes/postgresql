@@ -1,7 +1,7 @@
 #if PostgresNIO && !os(Windows)
     package import ISO_9075
     package import Kernel_Core
-    package import PostgreSQL_SQL
+    package import PostgreSQL_Wire
 
     extension PostgreSQL {
         package enum Scratch {}
