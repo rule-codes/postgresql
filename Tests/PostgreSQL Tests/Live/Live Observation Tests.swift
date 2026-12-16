@@ -36,6 +36,43 @@
                 #expect(select?.rows == 2)
                 #expect(observations.contains { $0.statement.hasPrefix("INSERT") && $0.rows == 2 })
                 #expect(observations.allSatisfy { $0.duration >= .zero })
+                #expect(observations.allSatisfy { $0.failure == nil })
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `an observer is told a failed statement with its failure`() async throws {
+                let observed = Mutex<[SQL.Observation]>([])
+                let database = try PostgreSQL.Database(
+                    configuration: PostgreSQL.Test.Database.database.configuration,
+                    observer: { observation in observed.withLock { $0.append(observation) } }
+                )
+                await #expect(throws: (any Swift.Error).self) {
+                    try await database.read { connection throws(ISO.`9075`.Error) in
+                        _ = try connection.execute(#"SELECT * FROM "no such table""#)
+                    }
+                }
+                await database.close()
+                let failed = observed.withLock { $0 }.first { $0.statement.contains("no such table") }
+                #expect(failed?.rows == 0)
+                #expect(failed?.failure?.contains("no such table") == true)
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `an observer is told a statement that ran out of time`() async throws {
+                let observed = Mutex<[SQL.Observation]>([])
+                var configuration = PostgreSQL.Test.Database.database.configuration
+                configuration.timeout.statement = .seconds(1)
+                let database = try PostgreSQL.Database(
+                    configuration: configuration,
+                    observer: { observation in observed.withLock { $0.append(observation) } }
+                )
+                await #expect(throws: (any Swift.Error).self) {
+                    try await database.read { connection throws(ISO.`9075`.Error) in
+                        _ = try connection.execute("SELECT pg_sleep(5)")
+                    }
+                }
+                await database.close()
+                let slept = observed.withLock { $0 }.first { $0.statement.contains("pg_sleep") }
+                #expect(slept?.failure != nil)
+                #expect((slept?.duration ?? .zero) >= .milliseconds(900))
             }
         }
     }

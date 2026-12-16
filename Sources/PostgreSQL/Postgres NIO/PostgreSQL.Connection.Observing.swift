@@ -25,7 +25,13 @@
             _ answer: () throws(ISO.`9075`.Error) -> PostgresQueryResult
         ) throws(ISO.`9075`.Error) -> PostgresQueryResult {
             let elapsed = stopwatch()
-            let result = try answer()
+            let result: PostgresQueryResult
+            do throws(ISO.`9075`.Error) {
+                result = try answer()
+            } catch {
+                observer(SQL.Observation(statement: statement, rows: 0, duration: elapsed(), failure: "\(error)"))
+                throw error
+            }
             let rows = Cardinal(UInt(clamping: result.metadata.rows ?? 0))
             observer(SQL.Observation(statement: statement, rows: rows, duration: elapsed()))
             return result
