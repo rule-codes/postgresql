@@ -68,7 +68,7 @@ extension PostgreSQL.JSON.Row: SQL.Query.Decoder {
     }
 
     public mutating func decode(_ columnType: String.Type) throws(SQL.Query.Decoding.Error) -> String? {
-        try next { value in value.string ?? JSON(value).serialize(keys: true ? .sorted : .preserved) }
+        try next { value in value.string ?? JSON(value).serialize(keys: .sorted) }
     }
 
     public mutating func decode(_ columnType: Bool.Type) throws(SQL.Query.Decoding.Error) -> Bool? {

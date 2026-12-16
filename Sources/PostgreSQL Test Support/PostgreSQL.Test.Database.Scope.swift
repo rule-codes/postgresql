@@ -99,7 +99,12 @@
                 throw error
             }
             if let made {
-                try await made.drop(template)
+                do throws(PostgreSQL.Error) {
+                    try await made.drop(template)
+                } catch {
+                    await made.close()
+                    throw error
+                }
                 await made.close()
             }
         }

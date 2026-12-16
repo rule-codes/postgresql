@@ -8,6 +8,7 @@ extension PostgreSQL {
 
         public init(_ name: String, schema: String? = nil) {
             precondition(!name.isEmpty, "a function needs a name")
+            precondition(name.utf8.count <= 63, "PostgreSQL truncates function names beyond 63 bytes: \(name)")
             self.name = name
             self.schema = schema
         }

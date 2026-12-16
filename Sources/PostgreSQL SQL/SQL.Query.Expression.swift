@@ -4,13 +4,13 @@ public import SQL
 
 extension SQL.Query.Expression {
     public func json(
-        _ quantifier: PostgreSQL.Quantifier = .all,
+        quantifier: SQL.Quantifier = .all,
         order: (some SQL.Query.Expression)? = Bool?.none,
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<[Byte]?> {
-        PostgreSQL.Aggregate<[Byte]?>(
+    ) -> SQL.Query.Aggregate<[Byte]?> {
+        SQL.Query.Aggregate<[Byte]?>(
             "json_agg",
-            quantifier,
+            quantifier: quantifier,
             [queryFragment],
             order: order?.queryFragment,
             filter: filter?.queryFragment
@@ -18,13 +18,13 @@ extension SQL.Query.Expression {
     }
 
     public func jsonb(
-        _ quantifier: PostgreSQL.Quantifier = .all,
+        quantifier: SQL.Quantifier = .all,
         order: (some SQL.Query.Expression)? = Bool?.none,
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
-    ) -> PostgreSQL.Aggregate<[Byte]?> {
-        PostgreSQL.Aggregate<[Byte]?>(
+    ) -> SQL.Query.Aggregate<[Byte]?> {
+        SQL.Query.Aggregate<[Byte]?>(
             "jsonb_agg",
-            quantifier,
+            quantifier: quantifier,
             [queryFragment],
             order: order?.queryFragment,
             filter: filter?.queryFragment

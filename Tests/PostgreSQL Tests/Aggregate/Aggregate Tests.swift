@@ -17,7 +17,7 @@ extension `Aggregate Tests` {
 
         @Test func `distinct and order render inside the call`() throws {
             let name = Fixtures.Customer.columns.name
-            let rendering = try PostgreSQL().render(name.array(.distinct, order: name.desc()).queryFragment)
+            let rendering = try PostgreSQL().render(name.array(quantifier: .distinct, order: name.desc()).queryFragment)
             #expect(rendering.sql == #"array_agg(DISTINCT "customers"."name" ORDER BY "customers"."name" DESC)"#)
         }
 
@@ -65,7 +65,7 @@ extension `Aggregate Tests` {
 
         @Test func `distinct and order render inside the call`() throws {
             let name = Fixtures.Customer.columns.name
-            let rendering = try PostgreSQL().render(name.joined(";", .distinct, order: name.asc()).queryFragment)
+            let rendering = try PostgreSQL().render(name.joined(";", quantifier: .distinct, order: name.asc()).queryFragment)
             #expect(rendering.sql == #"string_agg(DISTINCT "customers"."name", $1 ORDER BY "customers"."name" ASC)"#)
         }
 

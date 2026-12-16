@@ -55,14 +55,6 @@ extension PostgreSQL.Notification.Channel {
     public func decode(_ payload: String) throws(ISO.`9075`.Error) -> Payload {
         try decoding(payload)
     }
-
-    public func listen() -> SQL.Expression<()> {
-        SQL.Expression("LISTEN \(quote: name)")
-    }
-
-    public func unlisten() -> SQL.Expression<()> {
-        SQL.Expression("UNLISTEN \(quote: name)")
-    }
 }
 
 extension PostgreSQL.Notification.Channel {
@@ -86,7 +78,7 @@ extension PostgreSQL.Notification.Channel {
 extension PostgreSQL.Notification.Channel {
     public func function<On: SQL.Table>(on table: On.Type) -> PostgreSQL.Function
     where Payload == PostgreSQL.Notification.Change<On> {
-        PostgreSQL.Function("\(On.tableName)_\(name)_notify", schema: On.schemaName)
+        PostgreSQL.Function(Self.bounded("\(On.tableName)_\(name)_notify"), schema: On.schemaName)
     }
 
     public func trigger<On: SQL.Table>(
@@ -95,7 +87,7 @@ extension PostgreSQL.Notification.Channel {
         timing: PostgreSQL.Trigger<On>.Timing = .after
     ) -> PostgreSQL.Trigger<On>
     where Payload == PostgreSQL.Notification.Change<On> {
-        PostgreSQL.Trigger("\(On.tableName)_\(name)_trigger", timing, events, executing: function(on: table))
+        PostgreSQL.Trigger(Self.bounded("\(On.tableName)_\(name)_trigger"), timing, events, executing: function(on: table))
     }
 
     public func install<On: SQL.Table>(
@@ -119,6 +111,21 @@ extension PostgreSQL.Notification.Channel {
             trigger(on: table).drop(.ignored),
             function(on: table).drop(.ignored),
         ]
+    }
+
+    static func bounded(_ name: String) -> String {
+        guard name.utf8.count > 63 else { return name }
+        var hash: UInt32 = 2_166_136_261
+        for byte in name.utf8 {
+            hash = (hash ^ UInt32(byte)) &* 16_777_619
+        }
+        var end = 54
+        let bytes = Swift.Array(name.utf8)
+        while bytes[end] & 0b1100_0000 == 0b1000_0000 {
+            end -= 1
+        }
+        let digits = String(hash, radix: 16)
+        return String(decoding: bytes[..<end], as: UTF8.self) + "_" + String(repeating: "0", count: 8 - digits.count) + digits
     }
 
     private func body(rows: PostgreSQL.Notification.Rows) -> String {

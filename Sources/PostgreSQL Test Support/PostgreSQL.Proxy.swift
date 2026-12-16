@@ -1,7 +1,7 @@
 #if PostgresNIO && !os(Windows)
     internal import NIOCore
+    package import PostgreSQL
     internal import NIOPosix
-    package import PostgreSQL_Wire
     internal import Synchronization
 
     extension PostgreSQL {

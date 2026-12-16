@@ -61,6 +61,26 @@ extension `Trigger Tests` {
             )
         }
 
+        @Test func `a condition renders as WHEN before the function`() throws {
+            let trigger = PostgreSQL.Trigger<Fixtures.Order>(
+                "orders_paid",
+                .after,
+                [.update],
+                when: "OLD.\"status\" IS DISTINCT FROM NEW.\"status\"",
+                executing: touch
+            )
+            #expect(
+                try PostgreSQL().render(trigger.create().query).sql
+                    == #"CREATE TRIGGER "orders_paid" AFTER UPDATE ON "orders" FOR EACH ROW WHEN (OLD."status" IS DISTINCT FROM NEW."status") EXECUTE FUNCTION "touch"()"#
+            )
+        }
+
+        @Test(.timeLimit(.minutes(1))) func `a row-level trigger refuses TRUNCATE`() async {
+            await #expect(processExitsWith: .failure) {
+                _ = PostgreSQL.Trigger<Fixtures.Order>("orders_truncate", .after, [.truncate], executing: PostgreSQL.Function("touch"))
+            }
+        }
+
         @Test func `a trigger drops from its table`() throws {
             let trigger = PostgreSQL.Trigger<Fixtures.Order>("orders_touch", .after, [.truncate], level: .statement, executing: touch)
             #expect(try PostgreSQL().render(trigger.drop(.ignored).query).sql == #"DROP TRIGGER IF EXISTS "orders_touch" ON "orders""#)

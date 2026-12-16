@@ -34,10 +34,7 @@ extension `Notification Tests` {
             #expect(rendering.values.last == .text(#"{"new":{"id":1,"status":"open","total":2.0},"operation":"INSERT"}"#))
         }
 
-        @Test func `listening quotes the channel`() throws {
-            let channel = PostgreSQL.Notification.Channel("Order Events")
-            #expect(try PostgreSQL().render(channel.listen().query).sql == #"LISTEN "Order Events""#)
-            #expect(try PostgreSQL().render(channel.unlisten().query).sql == #"UNLISTEN "Order Events""#)
+        @Test func `unlisten stops every channel`() throws {
             #expect(try PostgreSQL().render(PostgreSQL.Notification.unlisten().query).sql == "UNLISTEN *")
         }
     }
@@ -64,6 +61,22 @@ extension `Notification Tests` {
             let statements = try channel.install(on: `Trigger Tests`.Fixtures.Order.self, [.update], rows: .both).map { try PostgreSQL().render($0.query).sql }
             #expect(statements[0].contains("'old', CASE WHEN TG_OP <> 'INSERT' THEN row_to_json(OLD) END"))
             #expect(statements[2].contains("AFTER UPDATE ON"))
+        }
+
+        @Test func `generated names stay within 63 bytes and keep long channels apart`() {
+            typealias Change = PostgreSQL.Notification.Change<`Trigger Tests`.Fixtures.Order>
+            let long = String(repeating: "c", count: 56)
+            let first = PostgreSQL.Notification.Channel<Change>(changes: long + "_one")
+            let second = PostgreSQL.Notification.Channel<Change>(changes: long + "_two")
+            let names = [first, second].flatMap { channel in
+                [
+                    channel.trigger(on: `Trigger Tests`.Fixtures.Order.self).name,
+                    channel.function(on: `Trigger Tests`.Fixtures.Order.self).name,
+                ]
+            }
+            #expect(names.allSatisfy { $0.utf8.count <= 63 })
+            #expect(Set(names).count == 4)
+            #expect(channel.trigger(on: `Trigger Tests`.Fixtures.Order.self).name == "orders_order_changes_trigger")
         }
 
         @Test func `tearing down drops the trigger before the function`() throws {

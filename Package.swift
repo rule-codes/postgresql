@@ -143,6 +143,8 @@ let package = Package(
             dependencies: [
                 .target(name: "PostgreSQL"),
                 .product(name: "Async Semaphore", package: "async", condition: postgresNIO),
+                .product(name: "NIOCore", package: "swift-nio", condition: postgresNIO),
+                .product(name: "NIOPosix", package: "swift-nio", condition: postgresNIO),
             ]
         ),
         .testTarget(

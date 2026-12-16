@@ -46,26 +46,10 @@
         }
 
         @Test
-        func `PostgreSQL Notification Channel listen builds its statement`() {
-            let channel = PostgreSQL.Notification.Channel<Int>(json: "a")
-            Self.record("PostgreSQL.Notification.Channel.listen()", expected: 2) {
-                Benchmark.consume(channel.listen())
-            }
-        }
-
-        @Test
         func `PostgreSQL Notification Channel notify builds its statement`() {
             let channel = PostgreSQL.Notification.Channel<Int>(json: "a")
             Self.record("PostgreSQL.Notification.Channel.notify(_:)", expected: 8) {
                 Benchmark.consume(channel.notify(1))
-            }
-        }
-
-        @Test
-        func `PostgreSQL Notification Channel unlisten builds its statement`() {
-            let channel = PostgreSQL.Notification.Channel<Int>(json: "a")
-            Self.record("PostgreSQL.Notification.Channel.unlisten()", expected: 2) {
-                Benchmark.consume(channel.unlisten())
             }
         }
 

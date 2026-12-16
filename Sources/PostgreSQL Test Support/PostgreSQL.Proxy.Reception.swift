@@ -1,5 +1,5 @@
 #if PostgresNIO && !os(Windows)
-    internal import PostgreSQL_SQL
+    internal import PostgreSQL
 
     extension PostgreSQL.Proxy {
         package enum Reception: Sendable {

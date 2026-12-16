@@ -1,6 +1,6 @@
 #if PostgresNIO && !os(Windows)
     internal import NIOCore
-    internal import PostgreSQL_SQL
+    internal import PostgreSQL
     internal import Synchronization
 
     extension PostgreSQL.Proxy {

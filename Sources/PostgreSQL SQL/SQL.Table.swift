@@ -68,7 +68,7 @@ extension SQL.Table {
         let columnName = columns[keyPath: column].name
         let suffix: ISO.`9075`.Fragment = method == .gin ? operators.suffix : ""
         return SQL.Expression(
-            "CREATE INDEX \(quote: name ?? "idx_\(tableName)_\(columnName)_\(method.rawValue.lowercased())") ON \(indexTarget) USING \(raw: method.rawValue) (\(quote: columnName)\(suffix))"
+            "CREATE INDEX \(quote: name ?? "idx_\(tableName)_\(columnName)_\(method.rawValue.lowercased())") ON \(Self.self) USING \(raw: method.rawValue) (\(quote: columnName)\(suffix))"
         )
     }
 
@@ -82,12 +82,8 @@ extension SQL.Table {
         let columnName = columns[keyPath: column].name
         let suffix: ISO.`9075`.Fragment = method == .gin ? operators.suffix : ""
         return SQL.Expression(
-            "CREATE INDEX \(quote: name ?? "idx_\(tableName)_\(columnName)_\(path.joined(separator: "_"))_\(method.rawValue.lowercased())") ON \(indexTarget) USING \(raw: method.rawValue) ((\(quote: columnName) #> \(PostgreSQL.JSON.textArrayLiteral(path)))\(suffix))"
+            "CREATE INDEX \(quote: name ?? "idx_\(tableName)_\(columnName)_\(path.joined(separator: "_"))_\(method.rawValue.lowercased())") ON \(Self.self) USING \(raw: method.rawValue) ((\(quote: columnName) #> \(PostgreSQL.JSON.textArrayLiteral(path)))\(suffix))"
         )
-    }
-
-    private static var indexTarget: ISO.`9075`.Fragment {
-        schemaName.map { schema -> ISO.`9075`.Fragment in "\(quote: schema).\(quote: tableName)" } ?? "\(quote: tableName)"
     }
 }
 
