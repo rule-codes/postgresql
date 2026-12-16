@@ -44,7 +44,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/iso-9945", branch: "main"),
         .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9075", branch: "main", traits: ["Interface"]),
-        .package(url: "https://github.com/rule-codes/kernel", branch: "main"),
         .package(url: "https://github.com/rule-codes/environment", branch: "main"),
         .package(url: "https://github.com/rule-codes/thread", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
@@ -109,7 +108,7 @@ let package = Package(
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "PostgresNIO", package: "postgres-nio", condition: postgresNIO),
                 .product(name: "Thread", package: "thread", condition: postgresNIO),
-                .product(name: "Kernel Core", package: "kernel", condition: postgresNIO),
+                .product(name: "ISO 9945 Kernel Process", package: "iso-9945", condition: postgresNIO),
                 .product(name: "Environment", package: "environment"),
                 .product(
                     name: "ISO 9945 Kernel Identity",
