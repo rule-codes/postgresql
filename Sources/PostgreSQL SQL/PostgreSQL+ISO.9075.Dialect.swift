@@ -45,6 +45,12 @@ extension PostgreSQL: ISO.`9075`.Dialect {
 
     public var binaryLargeObject: String { "BYTEA" }
 
+    public var caseInsensitiveLike: String { "ILIKE" }
+
+    public var caseFoldOpen: String { "" }
+
+    public var caseFoldClose: String { "" }
+
 }
 
 extension PostgreSQL {
