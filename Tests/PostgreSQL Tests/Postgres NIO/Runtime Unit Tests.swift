@@ -63,6 +63,11 @@
                 let configuration = PostgreSQL.Configuration(host: "localhost", user: "postgres", database: "postgres")
                 #expect(try configuration.client().options.keepAliveBehavior == nil)
             }
+
+            @Test func `reads and writes time in UTC, whatever the server's own time zone`() throws {
+                let configuration = PostgreSQL.Configuration(host: "localhost", user: "postgres", database: "postgres")
+                #expect(try configuration.client().options.additionalStartupParameters.contains { $0 == ("TimeZone", "UTC") })
+            }
         }
     }
 #endif

@@ -40,14 +40,8 @@ extension `Formatting Tests` {
         }
 
         @Test func `age with and without a reference`() throws {
-            #expect(try PostgreSQL().render(columns.issuedAt.age().queryFragment).sql == #"age("invoices"."issuedAt")"#)
-            #expect(try PostgreSQL().render(columns.issuedAt.age(from: PostgreSQL.Timestamp.now()).queryFragment).sql == #"age("invoices"."issuedAt", now())"#)
-        }
-
-        @Test func `justify functions`() throws {
-            #expect(try PostgreSQL().render(columns.reference.justified(.days).queryFragment).sql == #"justify_days("invoices"."reference")"#)
-            #expect(try PostgreSQL().render(columns.reference.justified(.hours).queryFragment).sql == #"justify_hours("invoices"."reference")"#)
-            #expect(try PostgreSQL().render(columns.reference.justified(.interval).queryFragment).sql == #"justify_interval("invoices"."reference")"#)
+            #expect(try PostgreSQL().render(columns.issuedAt.age().queryFragment).sql == #"CAST(age("invoices"."issuedAt") AS TEXT)"#)
+            #expect(try PostgreSQL().render(columns.issuedAt.age(from: PostgreSQL.Timestamp.now()).queryFragment).sql == #"CAST(age("invoices"."issuedAt", now()) AS TEXT)"#)
         }
     }
 }

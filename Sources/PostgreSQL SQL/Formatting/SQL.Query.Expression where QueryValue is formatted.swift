@@ -8,11 +8,11 @@ extension SQL.Query.Expression where QueryValue == Time.Instant {
     }
 
     public func age() -> some SQL.Query.Expression<String> {
-        SQL.Expression("age(\(self))", as: String.self)
+        SQL.Expression("CAST(age(\(self)) AS TEXT)", as: String.self)
     }
 
     public func age(from other: some SQL.Query.Expression<Time.Instant>) -> some SQL.Query.Expression<String> {
-        SQL.Expression("age(\(self), \(other))", as: String.self)
+        SQL.Expression("CAST(age(\(self), \(other)) AS TEXT)", as: String.self)
     }
 }
 
@@ -39,9 +39,5 @@ extension SQL.Query.Expression where QueryValue == String {
 
     public func number(format: String) -> some SQL.Query.Expression<Double> {
         SQL.Expression("to_number(\(self), \(bind: format))", as: Double.self)
-    }
-
-    public func justified(_ justification: PostgreSQL.Justification) -> some SQL.Query.Expression<String> {
-        SQL.Expression("justify_\(raw: justification.rawValue)(\(self))", as: String.self)
     }
 }

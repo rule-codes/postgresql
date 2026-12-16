@@ -51,7 +51,8 @@ extension `Notification Tests` {
             let statements = try channel.install(on: `Trigger Tests`.Fixtures.Order.self).map { try PostgreSQL().render($0.query).sql }
             #expect(statements.count == 3)
             #expect(statements[0].hasPrefix(#"CREATE OR REPLACE FUNCTION "orders_order_changes_notify"() RETURNS trigger"#))
-            #expect(statements[0].contains("PERFORM pg_notify('order_changes', json_build_object('operation', TG_OP, 'new', CASE WHEN TG_OP <> 'DELETE' THEN row_to_json(NEW) END)::text);"))
+            #expect(statements[0].contains("payload text := json_build_object('operation', TG_OP, 'new', CASE WHEN TG_OP <> 'DELETE' THEN row_to_json(NEW) END)::text;"))
+            #expect(statements[0].contains("PERFORM pg_notify('order_changes', payload);"))
             #expect(statements[1] == #"DROP TRIGGER IF EXISTS "orders_order_changes_trigger" ON "orders""#)
             #expect(
                 statements[2]

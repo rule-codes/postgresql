@@ -65,6 +65,34 @@
                 }
             }
 
+            @Test func `a row too large to notify is written, and its change names only the operation`() async throws {
+                let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<Account>>(changes: "large_changes")
+                let database = database
+                try await database.write { connection throws(ISO.`9075`.Error) in
+                    for statement in channel.install(on: Account.self) {
+                        try statement.execute(connection)
+                    }
+                }
+                let owner = String(repeating: "a", count: 9_000)
+                let change = try await database.listen(on: channel) { stream throws(ISO.`9075`.Error) in
+                    try await database.write { connection throws(ISO.`9075`.Error) in
+                        try Account.insert { Account(id: 7, owner: owner, balance: 1) }.execute(connection)
+                    }
+                    var iterator = stream.makeAsyncIterator()
+                    return try await iterator.next()
+                }
+                #expect(change == PostgreSQL.Notification.Change(operation: .insert, new: nil, old: nil))
+                let stored = try await database.read { connection throws(ISO.`9075`.Error) in
+                    try Account.where { $0.id.eq(7) }.fetch.count(connection)
+                }
+                #expect(stored == 1)
+                try await database.write { connection throws(ISO.`9075`.Error) in
+                    for statement in channel.uninstall(on: Account.self) {
+                        try statement.execute(connection)
+                    }
+                }
+            }
+
             @Test func `a client notify of a change decodes like a trigger`() async throws {
                 let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<Account>>(changes: "manual_changes")
                 let database = database

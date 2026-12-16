@@ -124,8 +124,13 @@ extension PostgreSQL.Notification.Channel {
     private func body(rows: PostgreSQL.Notification.Rows) -> String {
         let old = rows == .both ? ", 'old', CASE WHEN TG_OP <> 'INSERT' THEN row_to_json(OLD) END" : ""
         return """
+            DECLARE
+              payload text := json_build_object('operation', TG_OP, 'new', CASE WHEN TG_OP <> 'DELETE' THEN row_to_json(NEW) END\(old))::text;
             BEGIN
-              PERFORM pg_notify('\(name.replacing("'", with: "''"))', json_build_object('operation', TG_OP, 'new', CASE WHEN TG_OP <> 'DELETE' THEN row_to_json(NEW) END\(old))::text);
+              IF octet_length(payload) >= 8000 THEN
+                payload := json_build_object('operation', TG_OP)::text;
+              END IF;
+              PERFORM pg_notify('\(name.replacing("'", with: "''"))', payload);
               RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
             END;
             """

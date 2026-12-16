@@ -44,8 +44,21 @@
                     .bpcharArray, .nameArray, .uuidArray, .timestampArray, .timestamptzArray, .dateArray:
                     .text(try arrayLiteral)
 
-                default: .text(try decoded(String.self))
+                case .text, .varchar, .bpchar, .name: .text(try decoded(String.self))
+
+                default: .text(try label)
                 }
+            }
+        }
+
+        var label: String {
+            get throws(ISO.`9075`.Error) {
+                guard dataType.isUserDefined else {
+                    throw .decoding(
+                        "column \(columnIndex) (\(columnName)) has type \(dataType), whose binary form is no text; cast it to text"
+                    )
+                }
+                return try decoded(String.self)
             }
         }
 

@@ -299,7 +299,7 @@ extension PostgreSQL.Configuration {
             configuration.options.keepAliveBehavior = nil
             let limit = timeout.statement + .seconds(1)
             let milliseconds = limit.components.seconds * 1_000 + limit.components.attoseconds / 1_000_000_000_000_000
-            configuration.options.additionalStartupParameters = [("statement_timeout", "\(milliseconds)")]
+            configuration.options.additionalStartupParameters = [("statement_timeout", "\(milliseconds)"), ("TimeZone", "UTC")]
             if !schemas.isEmpty {
                 configuration.options.additionalStartupParameters.append(("search_path", path))
             }
