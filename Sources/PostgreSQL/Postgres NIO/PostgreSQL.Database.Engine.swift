@@ -5,6 +5,7 @@
     internal import NIOCore
     internal import NIOPosix
     package import PostgresNIO
+    internal import SQL
     internal import Synchronization
 
     extension PostgreSQL.Database {
@@ -18,10 +19,12 @@
             let attempts: Attempts
             let closings = PostgreSQL.Database.Closings()
             let clock: any Clock<Duration>
+            let observing: PostgreSQL.Connection.Observing?
 
             init(
                 configuration: PostgreSQL.Configuration,
                 clock: some Clock<Duration>,
+                observer: (@Sendable (SQL.Observation) -> Void)?,
                 client: PostgresClient.Configuration
             ) {
                 let attempts = Attempts()
@@ -36,6 +39,7 @@
                 self.client = client
                 self.logger = logger
                 self.clock = clock
+                self.observing = observer.map { PostgreSQL.Connection.Observing(observer: $0, clock: clock) }
                 self.workers = Workers(count: max(1, Int(clamping: configuration.poolSize)))
                 self.runner = Task { await client.run() }
             }

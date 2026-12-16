@@ -13,12 +13,20 @@
             let failures: Failures
             let limit: Duration
             let closing: PostgreSQL.Connection.Closing
+            let observing: PostgreSQL.Connection.Observing?
             private let abandoned = Atomic<Bool>(false)
             private let finishing = Atomic<Bool>(false)
             private let asking = Atomic<Bool>(false)
 
-            package init(_ postgres: PostgresConnection, closing: PostgreSQL.Connection.Closing, logger: Logger, limit: Duration) {
+            package init(
+                _ postgres: PostgresConnection,
+                closing: PostgreSQL.Connection.Closing,
+                logger: Logger,
+                limit: Duration,
+                observing: PostgreSQL.Connection.Observing? = nil
+            ) {
                 self.postgres = postgres
+                self.observing = observing
                 self.closing = closing
                 self.logger = logger
                 self.failures = Failures()
@@ -40,6 +48,11 @@
         }
 
         func result(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> PostgresQueryResult {
+            guard let observing else { return try answer(statement) }
+            return try observing.observe(statement.sql) { () throws(ISO.`9075`.Error) in try answer(statement) }
+        }
+
+        private func answer(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> PostgresQueryResult {
             let query = try PostgresQuery(statement)
             do throws(PostgreSQL.Error) {
                 asking.store(true, ordering: .sequentiallyConsistent)

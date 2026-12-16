@@ -1,5 +1,6 @@
 #if PostgresNIO && !os(Windows)
     public import PostgreSQL_SQL
+    public import SQL
     public import ISO_9075_Call_Level_Interface
     internal import Logging
     internal import NIOCore
@@ -13,9 +14,15 @@
 
             public init<Timer: Clock<Duration>>(
                 configuration: PostgreSQL.Configuration,
-                clock: Timer = ContinuousClock()
+                clock: Timer = ContinuousClock(),
+                observer: (@Sendable (SQL.Observation) -> Void)? = nil
             ) throws(PostgreSQL.Error) {
-                self.engine = Engine(configuration: configuration, clock: clock, client: try configuration.client())
+                self.engine = Engine(
+                    configuration: configuration,
+                    clock: clock,
+                    observer: observer,
+                    client: try configuration.client()
+                )
             }
         }
     }
@@ -251,7 +258,8 @@
                 lease.connection,
                 closing: closing,
                 logger: logger,
-                limit: configuration.timeout.statement
+                limit: configuration.timeout.statement,
+                observing: observing
             )
             let stopping = PostgreSQL.Database.Stopping()
             nonisolated(unsafe) let work = body

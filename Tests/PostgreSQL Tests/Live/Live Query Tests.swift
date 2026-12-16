@@ -19,7 +19,7 @@
             @Test func `window functions rank within partitions`() async throws {
                 let ranks = try await database.read { connection throws(ISO.`9075`.Error) in
                     try Score
-                        .select { ($0.player, $0.points, PostgreSQL.Window.rank().over { $0.partition(by: Score.columns.player).order(by: Score.columns.points.desc()) }) }
+                        .select { ($0.player, $0.points, SQL.Window.rank().over { $0.partition(by: Score.columns.player).order(by: Score.columns.points.desc()) }) }
                         .order { $0.player }
                         .order { $0.points.desc() }
                         .fetch.all(connection)
@@ -30,7 +30,7 @@
             @Test func `a named window is shared by functions`() async throws {
                 let rows = try await database.read { connection throws(ISO.`9075`.Error) in
                     try Score
-                        .select { ($0.points, PostgreSQL.Window.rowNumber().over("by_points")) }
+                        .select { ($0.points, SQL.Window.rowNumber().over("by_points")) }
                         .window("by_points") { $0.order(by: Score.columns.points) }
                         .order(by: \.points)
                         .fetch.all(connection)
@@ -41,7 +41,7 @@
             @Test func `a running sum uses a frame`() async throws {
                 let sums = try await database.read { connection throws(ISO.`9075`.Error) in
                     try Score
-                        .select { PostgreSQL.Window.Function(aggregate: $0.points.sum()).over { $0.order(by: Score.columns.points).rows(between: .unboundedPreceding, and: .currentRow) } }
+                        .select { SQL.Window.Function(aggregate: $0.points.sum()).over { $0.order(by: Score.columns.points).rows(between: .unboundedPreceding, and: .currentRow) } }
                         .order(by: \.points)
                         .fetch.all(connection)
                 }

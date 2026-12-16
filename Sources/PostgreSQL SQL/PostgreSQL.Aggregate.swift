@@ -57,13 +57,13 @@ extension PostgreSQL.Aggregate: SQL.Query.Expression {
 }
 
 extension PostgreSQL.Aggregate {
-    public func over() -> PostgreSQL.Window.Function<QueryValue> {
-        PostgreSQL.Window.Function(aggregate: self)
+    public func over() -> SQL.Window.Function<QueryValue> {
+        SQL.Window.Function(aggregate: self)
     }
 
     public func over(
-        _ specify: (PostgreSQL.Window.Specification) -> PostgreSQL.Window.Specification
-    ) -> PostgreSQL.Window.Function<QueryValue> {
-        PostgreSQL.Window.Function(aggregate: self).over(specify)
+        _ specify: (SQL.Window.Specification) -> SQL.Window.Specification
+    ) -> SQL.Window.Function<QueryValue> {
+        SQL.Window.Function(aggregate: self).over(specify)
     }
 }

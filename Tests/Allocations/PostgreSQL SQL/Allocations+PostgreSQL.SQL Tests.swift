@@ -1,6 +1,5 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
-    import Cardinal
     import ISO_9075
     import PostgreSQL_SQL
     import SQL
@@ -83,14 +82,6 @@
             let vector = PostgreSQL.Search.Vector("a")
             Self.record("PostgreSQL.Search.Vector.queryFragment", expected: 3) {
                 Benchmark.consume(vector.queryFragment)
-            }
-        }
-
-        @Test
-        func `PostgreSQL Window ntile builds its call`() {
-            let buckets: Cardinal = 1
-            Self.record("PostgreSQL.Window.ntile(_:)", expected: 6) {
-                Benchmark.consume(PostgreSQL.Window.ntile(buckets))
             }
         }
     }
