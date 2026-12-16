@@ -45,7 +45,7 @@
                 // REASON: what the body throws comes out unchanged, and the database's failures as PostgreSQL.Error.
         ) async throws -> sending T {
             do throws(Fault<any Swift.Error>) {
-                return try await engine.run(begin: "BEGIN TRANSACTION READ ONLY", end: "COMMIT", body)
+                return try await engine.run(begin: "BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY", end: "COMMIT", body)
             } catch {
                 switch error {
                 case .database(let failure): throw failure
@@ -58,7 +58,7 @@
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
             do throws(Fault<PostgreSQL.Error>) {
-                return try await engine.run(begin: "BEGIN TRANSACTION READ ONLY", end: "COMMIT", body)
+                return try await engine.run(begin: "BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY", end: "COMMIT", body)
             } catch {
                 switch error {
                 case .database(let failure), .body(let failure, _): throw failure
@@ -167,7 +167,7 @@
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
         ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
             do throws(Fault<Thrown>) {
-                return try await engine.run(begin: "BEGIN TRANSACTION READ ONLY", end: "COMMIT", body)
+                return try await engine.run(begin: "BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY", end: "COMMIT", body)
             } catch {
                 switch error {
                 case .database(let failure): throw .database(ISO.`9075`.Error(failure))

@@ -56,6 +56,13 @@
                 #expect(PostgreSQL.Scratch.owner(of: database.configuration.database) != nil)
                 #expect(database.configuration.database != PostgreSQL.Test.Database.template?.name)
             }
+
+            @Test(.timeLimit(.minutes(1))) func `reads at one moment for all statements of a read`() async throws {
+                let levels = try await PostgreSQL.Test.Database.database.read { connection in
+                    try connection.fetchAll("SHOW transaction_isolation") { row throws(ISO.`9075`.Error) in try row.value(at: 0) }
+                }
+                #expect(levels == [.text("repeatable read")])
+            }
         }
 
         @Suite struct `The seed` {
