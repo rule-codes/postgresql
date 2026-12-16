@@ -44,7 +44,7 @@ jobs:
         tls: [disabled, verified]
     services:
       postgres:
-        image: postgres:18
+        image: mirror.gcr.io/library/postgres:18
         env:
           POSTGRES_USER: swift
           POSTGRES_PASSWORD: swift
@@ -61,7 +61,7 @@ jobs:
 
       - name: Resolve the dependency heads
         run: |
-          docker run --rm -v "$PWD:/package" -w /package swift:6.4-noble \
+          docker run --rm -v "$PWD:/package" -w /package mirror.gcr.io/library/swift:6.4-noble \
             sh -c 'swift package resolve; status=$?; chmod -R a+rwX .build Package.resolved; exit $status'
           jq -r '.pins[] | "\(.identity) \(.state.branch // .state.version) \(.state.revision)"' Package.resolved
 
@@ -100,5 +100,5 @@ jobs:
             -e POSTGRES_HOST=localhost -e POSTGRES_PORT=5432 \
             -e POSTGRES_USER=swift -e POSTGRES_PASSWORD=swift -e POSTGRES_DB=swift_postgresql_test \
             -e POSTGRES_SSLMODE -e POSTGRES_SSLROOTCERT -e POSTGRES_TLS_MISMATCHED_HOST \
-            swift:6.4-noble \
+            mirror.gcr.io/library/swift:6.4-noble \
             sh -c 'echo "127.0.0.1 mismatched.test" >> /etc/hosts; swift test --traits PostgresNIO,Tagged; status=$?; chmod -R a+rwX .build; exit $status'
