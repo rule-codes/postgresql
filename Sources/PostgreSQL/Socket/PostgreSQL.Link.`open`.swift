@@ -1,4 +1,4 @@
-#if Socket && !PostgresNIO && !os(Windows)
+#if Socket && !os(Windows)
     internal import Byte
     internal import Domain_Name_System
     internal import Domain_Name_System_ISO_9945

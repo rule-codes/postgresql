@@ -1,4 +1,4 @@
-#if (PostgresNIO || Socket) && !os(Windows)
+#if Socket && !os(Windows)
     import ISO_9075_Call_Level_Interface
     import ISO_9075
     import PostgreSQL
@@ -108,7 +108,7 @@
     }
 #endif
 
-#if (PostgresNIO || Socket) && !os(Windows)
+#if Socket && !os(Windows)
     extension `Live Tests`.`Live test databases` {
         @Suite struct `Schemas` {
             @Test

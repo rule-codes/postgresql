@@ -1,4 +1,4 @@
-#if Socket && !PostgresNIO && !os(Windows)
+#if Socket && !os(Windows)
     internal import Byte
     internal import IETF_RFC_7677
     internal import PostgreSQL_SQL

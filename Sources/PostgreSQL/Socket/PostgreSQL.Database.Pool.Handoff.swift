@@ -1,4 +1,4 @@
-#if Socket && !PostgresNIO && !os(Windows)
+#if Socket && !os(Windows)
     internal import PostgreSQL_SQL
     internal import Synchronization
 

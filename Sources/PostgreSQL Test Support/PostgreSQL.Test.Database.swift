@@ -1,4 +1,4 @@
-#if (PostgresNIO || Socket) && !os(Windows)
+#if Socket && !os(Windows)
     public import PostgreSQL
     internal import Async_Semaphore
     internal import ISO_9075_Call_Level_Interface

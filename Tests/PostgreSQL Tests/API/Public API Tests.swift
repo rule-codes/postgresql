@@ -4,7 +4,11 @@
 
     extension `API Tests` {
         @Suite struct `The public API` {
-            static let engine = ["PostgresNIO", "NIOCore", "NIOPosix", "NIOSSL", "NIOConcurrencyHelpers", "Logging"]
+            static let engine = [
+                "Socket", "Socket_Event", "Socket_IP_Address", "Stream", "TLS", "Domain_Name_System", "IETF_RFC_7677",
+            ]
+
+            static let named = engine.filter { !["Stream", "TLS"].contains($0) }
 
             static let products = ["PostgreSQL_SQL", "PostgreSQL", "PostgreSQL_Test_Support"]
 
@@ -27,7 +31,7 @@
                         Issue.record("\(module) publicly extends \(modules[1]): \(file)")
                     }
                     let text = try String(contentsOf: graphs.appending(path: file), encoding: .utf8)
-                    for name in Self.engine {
+                    for name in Self.named {
                         for leak in try Self.mentions(of: name, in: text) {
                             Issue.record("\(file) names \(name): …\(leak)…")
                         }

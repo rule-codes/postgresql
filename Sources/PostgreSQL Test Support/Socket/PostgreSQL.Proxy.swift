@@ -1,0 +1,149 @@
+#if Socket && !os(Windows)
+    internal import Domain_Name_System
+    internal import Domain_Name_System_ISO_9945
+    internal import IETF_RFC_1035
+    internal import IP_Address
+    internal import Ownership
+    package import PostgreSQL
+    internal import Socket
+    internal import Socket_Event
+    internal import Socket_IP_Address
+    internal import Synchronization
+
+    extension PostgreSQL {
+        package final class Proxy: Sendable {
+            package let configuration: PostgreSQL.Configuration
+            private let accepting: [Task<Void, Never>]
+            private let state: Board
+
+            package init(to target: PostgreSQL.Configuration) async throws(PostgreSQL.Error) {
+                let io: IO<Socket.Capabilities>
+                let first: Socket.Listener
+                do {
+                    io = try IO.platform()
+                    first = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+                } catch {
+                    throw PostgreSQL.Error(kind: .connect, message: "the proxy cannot listen: \(error)")
+                }
+                guard case .ipv4(let bound)? = try? first.address else {
+                    await first.close()
+                    throw PostgreSQL.Error(kind: .connect, message: "the proxy's listener has no IPv4 address")
+                }
+                let port = bound.port
+                let state = Board()
+                let upstream = Upstream(host: target.host, port: Int(target.port), socket: target.socket)
+                var accepting = [Self.accept(Ownership.Slot(first), upstream: upstream, state: state, io: io)]
+                do {
+                    let second = try await Socket.Listener(on: .ipv6(.loopback(port: port)), io: io)
+                    accepting.append(Self.accept(Ownership.Slot(second), upstream: upstream, state: state, io: io))
+                } catch {}
+                self.accepting = accepting
+                self.state = state
+                var configuration = target
+                configuration.host = "localhost"
+                configuration.port = port
+                self.configuration = configuration
+            }
+        }
+    }
+
+    extension PostgreSQL.Proxy {
+        package var reception: Reception { state.lock.withLock { $0.reception } }
+
+        package var forwarded: Int { state.lock.withLock { $0.forwarded } }
+
+        package func silence(then reception: Reception) {
+            let links = state.lock.withLock { state in
+                state.reception = reception
+                return state.links
+            }
+            for link in links { link.silence() }
+        }
+
+        package func heal() {
+            state.lock.withLock { $0.reception = .forwarded }
+        }
+
+        package func close() async {
+            let links = state.lock.withLock { state in
+                defer { state.links = [] }
+                return state.links
+            }
+            for link in links { link.close() }
+            for task in accepting { task.cancel() }
+            for task in accepting { await task.value }
+            for link in links { await link.ended() }
+        }
+
+        private static func accept(
+            _ listener: Ownership.Slot<Socket.Listener>,
+            upstream: Upstream,
+            state: Board,
+            io: IO<Socket.Capabilities>
+        ) -> Task<Void, Never> {
+            Task {
+                guard let listener = listener.take() else { return }
+                while !Task.isCancelled {
+                    let accepted: Socket.Accepted
+                    do {
+                        accepted = try await listener.accept()
+                    } catch {
+                        break
+                    }
+                    let reception = state.lock.withLock { $0.reception }
+                    switch reception {
+                    case .refused:
+                        await accepted.connection.close()
+
+                    case .unanswered:
+                        let link = Link()
+                        link.silence()
+                        state.lock.withLock { $0.links.append(link) }
+                        link.relay(accepted.connection, to: nil)
+
+                    case .forwarded:
+                        let server: Socket.Connection
+                        do {
+                            server = try await Self.connect(upstream, io: io)
+                        } catch {
+                            await accepted.connection.close()
+                            continue
+                        }
+                        let link = Link()
+                        state.lock.withLock { state in
+                            state.links.append(link)
+                            state.forwarded += 1
+                        }
+                        link.relay(accepted.connection, to: server)
+                    }
+                }
+                await listener.close()
+            }
+        }
+
+        private static func connect(_ upstream: Upstream, io: IO<Socket.Capabilities>) async throws(PostgreSQL.Error) -> Socket.Connection {
+            var addresses: [Socket.Address] = []
+            if let socket = upstream.socket {
+                do {
+                    addresses = [.unix(try Kernel.Socket.Address.Unix(path: socket))]
+                } catch {
+                    throw PostgreSQL.Error(kind: .connect, message: "\(error)")
+                }
+            } else {
+                do {
+                    let domain = try IETF.RFC.`1035`.Domain(upstream.host)
+                    addresses = try await DNS.Resolver.System().resolve(DNS.Query(name: domain)).map { address in
+                        Socket.Address(address, port: UInt16(clamping: upstream.port))
+                    }
+                } catch {
+                    throw PostgreSQL.Error(kind: .connect, message: "\(error)")
+                }
+            }
+            do {
+                return try await Socket.connect(toFirstOf: addresses, io: io)
+            } catch {
+                throw PostgreSQL.Error(kind: .connect, message: "\(error)")
+            }
+        }
+    }
+#endif

@@ -1,4 +1,4 @@
-#if Socket && !PostgresNIO && !os(Windows)
+#if Socket && !os(Windows)
     import Byte
     import ISO_9075_Call_Level_Interface
     @testable import PostgreSQL

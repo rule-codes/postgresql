@@ -27,22 +27,20 @@ jobs:
     uses: rule-codes/.github/.github/workflows/swift-ci.yml@main
 
   # The shared workflow above skips a private repository and has no PostgreSQL server, so this job runs every suite,
-  # the live ones included, against a postgres:18 service container (#26): once over a plain connection, and once
-  # against a server that requires TLS, for each driver (the trait PostgresNIO, and the trait Socket over rule-codes/socket
-  # and rule-codes/tls), with every suite connecting `verified` to a certificate made here for
-  # `localhost` alone. POSTGRES_HOST is set in both legs, so a server that doesn't answer fails the live suites
+  # the live ones included, against a postgres:18 service container (#26), with the trait Socket: once over a plain
+  # connection, and once against a server that requires TLS, with every suite connecting `verified` to a certificate
+  # made here for `localhost` alone. POSTGRES_HOST is set in both legs, so a server that doesn't answer fails the live suites
   # instead of cancelling them.
   # No `.build` cache, as in the shared workflow: the dependencies follow branches and no Package.resolved is
   # tracked, so a restored build folder compiled this commit against the dependency heads it was saved with
   # (night 2, M2). Each run resolves the current heads and prints them before it builds.
   live:
-    name: live / linux / ${{ matrix.driver }} / ${{ matrix.tls }}
+    name: live / linux / ${{ matrix.tls }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        driver: [PostgresNIO, Socket]
         tls: [disabled, verified]
     services:
       postgres:
@@ -96,11 +94,11 @@ jobs:
           echo "POSTGRES_SSLROOTCERT=/package/tls/ca.pem" >> "$GITHUB_ENV"
           echo "POSTGRES_TLS_MISMATCHED_HOST=mismatched.test" >> "$GITHUB_ENV"
 
-      - name: swift test --traits ${{ matrix.driver }},Tagged
+      - name: swift test --traits Socket,Tagged
         run: |
           docker run --rm --network host -v "$PWD:/package" -w /package \
             -e POSTGRES_HOST=localhost -e POSTGRES_PORT=5432 \
             -e POSTGRES_USER=swift -e POSTGRES_PASSWORD=swift -e POSTGRES_DB=swift_postgresql_test \
             -e POSTGRES_SSLMODE -e POSTGRES_SSLROOTCERT -e POSTGRES_TLS_MISMATCHED_HOST \
             mirror.gcr.io/library/swift:6.4-noble \
-            sh -c 'echo "127.0.0.1 mismatched.test" >> /etc/hosts; swift test --traits ${{ matrix.driver }},Tagged; status=$?; chmod -R a+rwX .build; exit $status'
+            sh -c 'echo "127.0.0.1 mismatched.test" >> /etc/hosts; swift test --traits Socket,Tagged; status=$?; chmod -R a+rwX .build; exit $status'

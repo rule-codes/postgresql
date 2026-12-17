@@ -1,4 +1,4 @@
-#if (PostgresNIO || Socket) && !os(Windows)
+#if Socket && !os(Windows)
     public import PostgreSQL
     public import SQL
     public import SQL_Migrations
