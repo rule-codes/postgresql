@@ -79,28 +79,39 @@
             #expect(!(try await Self.names().contains(name)))
         }
 
-        @Test func `the sweep drops the test databases of processes that are gone, and no other`() async throws {
-            let orphan = ISO.`9075`.Identifier("scratch_p\(Int32.max)_0")
-            let other = ISO.`9075`.Identifier("scratchpad_\(UInt32.random(in: .min ... .max))")
+        @Test func `the sweep drops the test databases of this host's processes that are gone, and no other`() async throws {
+            let random = UInt32.random(in: .min ... .max)
+            let orphan = ISO.`9075`.Identifier("scratch_h\(PostgreSQL.Scratch.host)_p\(Int32.max)_\(random)")
+            let foreign = ISO.`9075`.Identifier("scratch_h\(Self.otherHost)_p\(Int32.max)_\(random)")
+            let other = ISO.`9075`.Identifier("scratchpad_\(random)")
             let administration = try await PostgreSQL.Test.Database.Administration(configuration: .test)
             try await administration.create(orphan, from: nil)
+            try await administration.create(foreign, from: nil)
             try await administration.create(other, from: nil)
             try await administration.sweep()
             let names = try await Self.names()
             #expect(!names.contains(orphan.name))
+            #expect(names.contains(foreign.name))
             #expect(names.contains(other.name))
             #expect(names.contains(PostgreSQL.Test.Database.database.configuration.database))
+            try await administration.drop(foreign)
             try await administration.drop(other)
             await administration.close()
         }
+
+        static var otherHost: String { PostgreSQL.Scratch.host == "00000000" ? "00000001" : "00000000" }
     }
 
     extension `Live Tests` {
         @Suite struct `Test database names` {
-            @Test func `a name is orphaned only when it is a test database's and its process is gone`() {
+            @Test func `a name is orphaned only when it is a test database of this host and its process is gone`() {
                 let current = ISO.`9945`.Kernel.Process.ID.current.rawValue
-                #expect(PostgreSQL.Scratch.isOrphaned("scratch_p\(Int32.max)_0"))
-                #expect(!PostgreSQL.Scratch.isOrphaned("scratch_p\(current)_0"))
+                let host = PostgreSQL.Scratch.host
+                let other = `Live Tests`.`Live test databases`.otherHost
+                #expect(PostgreSQL.Scratch.isOrphaned("scratch_h\(host)_p\(Int32.max)_0"))
+                #expect(!PostgreSQL.Scratch.isOrphaned("scratch_h\(host)_p\(current)_0"))
+                #expect(!PostgreSQL.Scratch.isOrphaned("scratch_h\(other)_p\(Int32.max)_0"))
+                #expect(!PostgreSQL.Scratch.isOrphaned("scratch_p\(Int32.max)_0"))
                 #expect(!PostgreSQL.Scratch.isOrphaned("swift_postgresql_4e6842fc266c7249"))
                 #expect(!PostgreSQL.Scratch.isOrphaned("scratch_px_0"))
             }

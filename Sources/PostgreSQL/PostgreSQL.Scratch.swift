@@ -1,6 +1,7 @@
 #if Socket && !os(Windows)
     package import ISO_9075
     package import ISO_9945_Kernel_Process
+    internal import ISO_9945_Kernel_System
     package import PostgreSQL_Wire
 
     extension PostgreSQL {
@@ -8,24 +9,39 @@
     }
 
     extension PostgreSQL.Scratch {
-        static let prefix = "scratch_p"
+        static let prefix = "scratch_h"
+
+        package static let host: Swift.String = {
+            let node = ISO.`9945`.Kernel.Name.current?.node ?? ""
+            var hash: UInt32 = 2_166_136_261
+            for byte in node.utf8 {
+                hash = (hash ^ UInt32(byte)) &* 16_777_619
+            }
+            let digits = Swift.String(hash, radix: 16)
+            return Swift.String(repeating: "0", count: 8 - digits.count) + digits
+        }()
 
         package static func fresh() -> ISO.`9075`.Identifier {
             let process = ISO.`9945`.Kernel.Process.ID.current
             let random = Swift.String(UInt64.random(in: .min ... .max), radix: 16)
-            return ISO.`9075`.Identifier("\(prefix)\(process)_\(random)")
+            return ISO.`9075`.Identifier("\(prefix)\(host)_p\(process)_\(random)")
         }
 
         package static func isOrphaned(_ name: Swift.String) -> Bool {
-            guard let owner = owner(of: name) else { return false }
-            return !ISO.`9945`.Kernel.Process.Kill.exists(owner)
+            guard let owner = owner(of: name), owner.host == host else { return false }
+            return !ISO.`9945`.Kernel.Process.Kill.exists(owner.process)
         }
 
-        package static func owner(of name: Swift.String) -> ISO.`9945`.Kernel.Process.ID? {
+        package static func owner(
+            of name: Swift.String
+        ) -> (host: Swift.String, process: ISO.`9945`.Kernel.Process.ID)? {
             guard name.hasPrefix(prefix) else { return nil }
-            let digits = name.dropFirst(prefix.count).prefix { $0 != "_" }
-            guard let process = Int32(digits), process > 0 else { return nil }
-            return ISO.`9945`.Kernel.Process.ID(rawValue: process)
+            let parts = name.dropFirst(prefix.count).split(separator: "_", omittingEmptySubsequences: false)
+            guard parts.count == 3, parts[0].count == 8, parts[0].allSatisfy(\.isHexDigit), parts[1].first == "p" else {
+                return nil
+            }
+            guard let process = Int32(parts[1].dropFirst()), process > 0 else { return nil }
+            return (Swift.String(parts[0]), ISO.`9945`.Kernel.Process.ID(rawValue: process))
         }
     }
 #endif

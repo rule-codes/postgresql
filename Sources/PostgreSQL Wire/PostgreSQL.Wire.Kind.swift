@@ -33,4 +33,6 @@ extension PostgreSQL.Wire.Kind {
     public static let numeric = Self(1700)
     public static let uuid = Self(2950)
     public static let jsonb = Self(3802)
+    public static let tsvector = Self(3614)
+    public static let tsquery = Self(3615)
 }

@@ -43,8 +43,20 @@ extension PostgreSQL.Array: SQL.Query.Expression, SQL.Query.Bindable where Eleme
 
 extension PostgreSQL.Array: SQL.Query.Decodable {
     public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
-        let text = try String(decoder: &decoder)
-        self.elements = try Literal(text).fields.map { field throws(SQL.Query.Decoding.Error) in
+        guard let value = try decoder.decode(ISO.`9075`.Value.self) else { throw .missingRequiredColumn }
+        let fields: [Field]
+        switch value {
+        case .array(let values, _):
+            guard !values.contains(where: \.isArray) else { throw .dataCorrupted("\(value) as a one-dimensional array") }
+            fields = values.map(Field.init(value:))
+
+        case .text(let text):
+            fields = try Literal(text).fields
+
+        default:
+            throw .typeMismatch(expected: "an array, found \(value)")
+        }
+        self.elements = try fields.map { field throws(SQL.Query.Decoding.Error) in
             var element = Field.Decoder(field: field)
             return try Element(decoder: &element).queryOutput
         }
@@ -65,5 +77,11 @@ extension PostgreSQL.Array {
 extension PostgreSQL.Array {
     public static func fill(_ value: some SQL.Query.Expression<Element>, count: Cardinal) -> some SQL.Query.Expression<Self> {
         SQL.Expression("array_fill(\(value), ARRAY[\(raw: count.description)])", as: Self.self)
+    }
+}
+
+extension ISO.`9075`.Value {
+    fileprivate var isArray: Bool {
+        if case .array = self { true } else { false }
     }
 }

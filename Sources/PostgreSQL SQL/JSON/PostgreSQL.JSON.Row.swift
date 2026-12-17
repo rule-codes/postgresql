@@ -1,7 +1,7 @@
 public import Byte
 public import IETF_RFC_4122
 internal import IETF_RFC_8259
-internal import ISO_9075
+public import ISO_9075
 internal import JSON
 public import SQL
 public import Time
@@ -81,6 +81,37 @@ extension PostgreSQL.JSON.Row: SQL.Query.Decoder {
             return try PostgreSQL.JSON.instant(text)
         } catch {
             throw .dataCorrupted("\(text) as a timestamp: \(error)")
+        }
+    }
+
+    public mutating func decode(_ columnType: ISO.`9075`.Value.Type) throws(SQL.Query.Decoding.Error) -> ISO.`9075`.Value? {
+        guard let value = try next() else { return nil }
+        guard value.array != nil else { return .text(value.string ?? JSON(value).serialize(keys: .sorted)) }
+        return Self.value(value)
+    }
+
+    private static func value(_ value: IETF.RFC.`8259`.Value) -> ISO.`9075`.Value {
+        switch value {
+        case .null: return .null
+        case .bool(let bool): return .bool(bool)
+        case .number(let number): return .decimal(number.description)
+        case .string(let string): return .text(string)
+        case .object: return .json(JSON(value).serialize(keys: .sorted).utf8.map(Byte.init(bitPattern:)))
+
+        case .array(let elements):
+            let values = elements.map(Self.value)
+            return .array(values, of: values.lazy.compactMap(Self.kind).first ?? .text)
+        }
+    }
+
+    private static func kind(_ value: ISO.`9075`.Value) -> ISO.`9075`.Value.Kind? {
+        switch value {
+        case .bool: .bool
+        case .decimal: .decimal
+        case .text: .text
+        case .json: .json
+        case .array(_, let kind): kind
+        default: nil
         }
     }
 

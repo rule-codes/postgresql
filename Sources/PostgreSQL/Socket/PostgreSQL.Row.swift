@@ -32,14 +32,13 @@
 
         static let readable: Set<PostgreSQL.Wire.Kind> = [
             .bool, .int2, .int4, .int8, .oid, .float4, .float8, .numeric, .bytea, .timestamp, .timestamptz, .date, .uuid,
-            .json, .jsonb, .text, .varchar, .bpchar, .name,
+            .json, .jsonb, .text, .varchar, .bpchar, .name, .tsvector, .tsquery,
         ]
 
         static func isReadable(_ kind: PostgreSQL.Wire.Kind) -> Bool {
             if kind.oid >= 1 << 14 || readable.contains(kind) { return true }
             guard let element = PostgreSQL.Wire.Kind.Array.element(of: kind) else { return false }
-            return readable.contains(element) && element != .oid && element != .numeric && element != .bytea && element != .json
-                && element != .jsonb
+            return readable.contains(element)
         }
     }
 #endif

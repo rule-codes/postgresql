@@ -9,8 +9,8 @@ extension `JSONB Tests` {
         struct User {
             let id: Int
             var name: String
-            var settings: [Byte]
-            var preferences: [Byte]?
+            var settings: PostgreSQL.JSON.Text
+            var preferences: PostgreSQL.JSON.Text?
             @Column(as: PostgreSQL.JSONB<[String: String]>.self)
             var metadata: [String: String]
             @Column(as: PostgreSQL.Array<String>.self)

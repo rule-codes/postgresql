@@ -150,8 +150,8 @@ extension `JSONB Tests` {
         @Test func `manipulation keeps the typed jsonb value`() throws {
             let _: PostgreSQL.JSONB<[String: String]>.Type = Fixtures.queryValue(of: Fixtures.User.columns.metadata.removing("k"))
             let _: PostgreSQL.JSONB<[String: String]>.Type = Fixtures.queryValue(of: Fixtures.User.columns.metadata.concat(["k": "v"]))
-            let _: [Byte].Type = Fixtures.queryValue(of: Fixtures.User.columns.settings.removing(at: 0))
-            let _: [Byte]?.Type = Fixtures.queryValue(of: Fixtures.User.columns.preferences.removing("k"))
+            let _: PostgreSQL.JSON.Text.Type = Fixtures.queryValue(of: Fixtures.User.columns.settings.removing(at: 0))
+            let _: PostgreSQL.JSON.Text?.Type = Fixtures.queryValue(of: Fixtures.User.columns.preferences.removing("k"))
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.metadata.removing("k").queryFragment)
                     == ISO.`9075`.Rendering(sql: #"("users"."metadata" - $1)"#, values: [.text("k")])

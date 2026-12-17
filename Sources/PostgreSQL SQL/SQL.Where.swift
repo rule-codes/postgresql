@@ -1,4 +1,3 @@
-public import Byte
 public import SQL
 
 extension SQL.Where {
@@ -47,14 +46,14 @@ extension SQL.Where {
 
     public func jsonb(
         of expression: (From.TableColumns) -> some SQL.Query.Expression
-    ) -> SQL.Select<[Byte]?, From, ()> {
+    ) -> SQL.Select<PostgreSQL.JSON.Text?, From, ()> {
         select().select { _ in expression(From.columns).jsonb() }
     }
 
     public func jsonb<Expression: SQL.Query.Expression, Filter: SQL.Query.Expression<Bool>>(
         of expression: (From.TableColumns) -> Expression,
         filter: (From.TableColumns) -> Filter
-    ) -> SQL.Select<[Byte]?, From, ()> {
+    ) -> SQL.Select<PostgreSQL.JSON.Text?, From, ()> {
         select().select { _ in expression(From.columns).jsonb(filter: filter(From.columns)) }
     }
 }

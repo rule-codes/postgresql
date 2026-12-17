@@ -53,18 +53,18 @@ extension `JSONB Tests` {
             )
         }
 
-        @Test func `path extraction functions bind a variadic text array`() throws {
+        @Test func `path extraction binds a text array and uses the operators a path index is built on`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.extract(["a", "b"]).queryFragment)
                     == ISO.`9075`.Rendering(
-                        sql: #"jsonb_extract_path("users"."settings", VARIADIC $1::text[])"#,
+                        sql: #"("users"."settings" #> $1::text[])"#,
                         values: [.array([.text("a"), .text("b")], of: .text)]
                     )
             )
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.extract(["a"], format: .json, as: String.self).queryFragment)
+                try PostgreSQL().render(Fixtures.User.columns.settings.extract(["a"], as: String.self).queryFragment)
                     == ISO.`9075`.Rendering(
-                        sql: #"json_extract_path_text("users"."settings", VARIADIC $1::text[])"#,
+                        sql: #"("users"."settings" #>> $1::text[])"#,
                         values: [.array([.text("a")], of: .text)]
                     )
             )

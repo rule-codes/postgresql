@@ -118,6 +118,7 @@ let package = Package(
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "Thread", package: "thread", condition: socket),
                 .product(name: "ISO 9945 Kernel Process", package: "iso-9945", condition: socket),
+                .product(name: "ISO 9945 Kernel System", package: "iso-9945", condition: socket),
                 .product(name: "Environment", package: "environment"),
                 .product(
                     name: "ISO 9945 Kernel Identity",

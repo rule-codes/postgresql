@@ -1,4 +1,3 @@
-public import Byte
 internal import IETF_RFC_8259
 internal import ISO_9075
 internal import JSON
@@ -13,20 +12,20 @@ extension PostgreSQL.JSON {
     public static func buildArray<each Value: SQL.Query.Expression>(
         _ values: repeat each Value,
         format: Format = .jsonb
-    ) -> some SQL.Query.Expression<[Byte]> {
+    ) -> some SQL.Query.Expression<PostgreSQL.JSON.Text> {
         SQL.Expression(
             "\(raw: format.rawValue)_build_array(\(fragments(repeat each values).joined(separator: ", ")))",
-            as: [Byte].self
+            as: PostgreSQL.JSON.Text.self
         )
     }
 
     public static func object<each Value: SQL.Query.Expression>(
         _ pairs: repeat (String, each Value),
         format: Format = .jsonb
-    ) -> some SQL.Query.Expression<[Byte]> {
+    ) -> some SQL.Query.Expression<PostgreSQL.JSON.Text> {
         SQL.Expression(
             "\(raw: format.rawValue)_build_object(\(members(repeat each pairs).joined(separator: ", ")))",
-            as: [Byte].self
+            as: PostgreSQL.JSON.Text.self
         )
     }
 
@@ -34,16 +33,16 @@ extension PostgreSQL.JSON {
         keys: [String],
         values: [String],
         format: Format = .jsonb
-    ) -> some SQL.Query.Expression<[Byte]> {
+    ) -> some SQL.Query.Expression<PostgreSQL.JSON.Text> {
         precondition(keys.count == values.count, "\(format.rawValue)_object needs exactly one value per key")
         return SQL.Expression(
             "\(raw: format.rawValue)_object(\(textArray(keys)), \(textArray(values)))",
-            as: [Byte].self
+            as: PostgreSQL.JSON.Text.self
         )
     }
 
-    public static func row<T: SQL.Table>(_ table: T.Type) -> some SQL.Query.Expression<[Byte]> {
-        SQL.Expression("row_to_json(\(table).*)", as: [Byte].self)
+    public static func row<T: SQL.Table>(_ table: T.Type) -> some SQL.Query.Expression<PostgreSQL.JSON.Text> {
+        SQL.Expression("row_to_json(\(table).*)", as: PostgreSQL.JSON.Text.self)
     }
 }
 

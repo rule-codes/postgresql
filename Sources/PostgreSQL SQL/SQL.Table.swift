@@ -1,4 +1,3 @@
-public import Byte
 internal import ISO_9075
 public import SQL
 
@@ -48,14 +47,14 @@ extension SQL.Table {
 
     public static func jsonb(
         of expression: (TableColumns) -> some SQL.Query.Expression
-    ) -> SQL.Select<[Byte]?, Self, ()> {
+    ) -> SQL.Select<PostgreSQL.JSON.Text?, Self, ()> {
         Self.all.select().select { _ in expression(columns).jsonb() }
     }
 
     public static func jsonb<Expression: SQL.Query.Expression, Filter: SQL.Query.Expression<Bool>>(
         of expression: (TableColumns) -> Expression,
         filter: (TableColumns) -> Filter
-    ) -> SQL.Select<[Byte]?, Self, ()> {
+    ) -> SQL.Select<PostgreSQL.JSON.Text?, Self, ()> {
         Self.all.select().select { _ in expression(columns).jsonb(filter: filter(columns)) }
     }
 
@@ -111,6 +110,19 @@ extension SQL.Table {
         let column = columns[keyPath: column].name
         return SQL.Expression(
             "CREATE INDEX \(quote: name ?? "idx_\(tableName)_\(column)_\(method.rawValue.lowercased())") ON \(Self.self) USING \(raw: method.rawValue) (\(quote: column))"
+        )
+    }
+
+    public static func index(
+        _ method: PostgreSQL.Index = .gin,
+        name: String? = nil,
+        searching column: KeyPath<TableColumns, SQL.Columns.Stored<Self, String>>,
+        configuration: PostgreSQL.Search.Configuration
+    ) -> SQL.Expression<()> {
+        let column = columns[keyPath: column].name
+        let index = name ?? "idx_\(tableName)_\(column)_\(configuration.name)_\(method.rawValue.lowercased())"
+        return SQL.Expression(
+            "CREATE INDEX \(quote: index) ON \(Self.self) USING \(raw: method.rawValue) (\(configuration.vector("\(quote: column)")))"
         )
     }
 }

@@ -43,7 +43,7 @@ extension `JSONB Tests` {
         }
 
         @Test func `table jsonb aggregate`() throws {
-            let _: SQL.Select<[Byte]?, Fixtures.Order, ()> = Fixtures.Order.jsonb { $0.id }
+            let _: SQL.Select<PostgreSQL.JSON.Text?, Fixtures.Order, ()> = Fixtures.Order.jsonb { $0.id }
             let sql = try PostgreSQL().render(Fixtures.Order.jsonb { $0.id }.query).sql
             #expect(sql.contains(#"jsonb_agg("orders"."id")"#))
             #expect(sql.contains(#"FROM "orders""#))
@@ -57,7 +57,7 @@ extension `JSONB Tests` {
         }
 
         @Test func `where jsonb aggregate`() throws {
-            let _: SQL.Select<[Byte]?, Fixtures.Order, ()> = Fixtures.Order.where { $0.isPaid }.jsonb { $0.id }
+            let _: SQL.Select<PostgreSQL.JSON.Text?, Fixtures.Order, ()> = Fixtures.Order.where { $0.isPaid }.jsonb { $0.id }
             let sql = try PostgreSQL().render(Fixtures.Order.where { $0.isPaid }.jsonb { $0.id }.query).sql
             #expect(sql.contains(#"jsonb_agg("orders"."id")"#))
             #expect(sql.contains("WHERE"))

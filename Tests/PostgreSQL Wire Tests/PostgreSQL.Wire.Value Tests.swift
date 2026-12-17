@@ -41,8 +41,8 @@ struct `PostgreSQL.Wire.Value Tests` {
         #expect(row[13] == .uuid(try IETF.RFC.`4122`.UUID("0b6f5a52-6e0c-4c5f-9a61-1d2f0e7a3b44")))
         #expect(row[14] == .json([Byte](utf8: "{\"a\":1}")))
         #expect(row[15] == .json([Byte](utf8: "{\"a\": 1}")))
-        #expect(row[16] == .text("{1,2,NULL}"))
-        #expect(row[17] == .text("{\"x\",\"y\\\"z\"}"))
+        #expect(row[16] == .array([.int(1), .int(2), .null], of: .int))
+        #expect(row[17] == .array([.text("x"), .text("y\"z")], of: .text))
         #expect(row[18] == .text("plain"))
         #expect(row[19] == .null)
         #expect(row[20] == .decimal("NaN"))
@@ -80,16 +80,22 @@ struct `PostgreSQL.Wire.Value Tests` {
     }
 
     @Test
-    func `an array binds in binary and reads as its literal`() throws {
+    func `an array binds in binary and reads back as an array`() throws {
         let value = try PostgreSQL.Wire.Value(.array([.int(1), .int(2)], of: .int))
         #expect(value.kind == PostgreSQL.Wire.Kind.Array.int8)
-        #expect(try value.value == .text("{1,2}"))
-        #expect(try PostgreSQL.Wire.Value(.array([], of: .text)).value == .text("{}"))
+        #expect(try value.value == .array([.int(1), .int(2)], of: .int))
+        #expect(try PostgreSQL.Wire.Value(.array([], of: .text)).value == .array([], of: .text))
     }
 
     @Test
-    func `an array with a null or of numeric is refused`() {
-        #expect(throws: ISO.`9075`.Value.Failure.self) { try PostgreSQL.Wire.Value(.array([.int(1), .null], of: .int)) }
+    func `an array keeps its NULL elements both ways`() throws {
+        let array = ISO.`9075`.Value.array([.int(1), .null, .int(3)], of: .int)
+        #expect(try PostgreSQL.Wire.Value(array).value == array)
+    }
+
+    @Test
+    func `an array of another kind or of numeric is refused`() {
+        #expect(throws: ISO.`9075`.Value.Failure.self) { try PostgreSQL.Wire.Value(.array([.int(1), .text("2")], of: .int)) }
         #expect(throws: ISO.`9075`.Value.Failure.self) { try PostgreSQL.Wire.Value(.array([], of: .decimal)) }
     }
 

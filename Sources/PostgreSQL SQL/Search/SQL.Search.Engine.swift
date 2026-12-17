@@ -4,7 +4,7 @@ public import SQL
 extension SQL.Search.Engine {
     public static func postgreSQL(_ configuration: PostgreSQL.Search.Configuration) -> Self {
         let vector: @Sendable (SQL.Search.Column) -> ISO.`9075`.Fragment = { column in
-            "to_tsvector(\(configuration.queryFragment), \(column.reference))"
+            configuration.vector(column.reference)
         }
         let query: @Sendable (SQL.Search.Query.Group) -> ISO.`9075`.Fragment = { group in
             let parts: [ISO.`9075`.Fragment] = group.words.map { word in

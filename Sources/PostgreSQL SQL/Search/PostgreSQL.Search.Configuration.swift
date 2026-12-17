@@ -15,6 +15,10 @@ extension PostgreSQL.Search.Configuration {
     var queryFragment: ISO.`9075`.Fragment {
         "\(text: name)::regconfig"
     }
+
+    func vector(_ column: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+        "to_tsvector(\(queryFragment), \(column))"
+    }
 }
 
 extension PostgreSQL.Search.Configuration {

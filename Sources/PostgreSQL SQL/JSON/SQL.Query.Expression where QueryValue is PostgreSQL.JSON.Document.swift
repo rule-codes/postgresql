@@ -1,4 +1,3 @@
-public import Byte
 public import Difference
 internal import ISO_9075
 public import SQL
@@ -44,39 +43,26 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.JSON.Document {
         SQL.Expression("jsonb_array_length(\(self))", as: Int.self)
     }
 
-    public func extract(
-        _ path: [String],
-        format: PostgreSQL.JSON.Format = .jsonb
-    ) -> some SQL.Query.Expression<[Byte]?> {
-        SQL.Expression(
-            "\(raw: format.rawValue)_extract_path(\(self), VARIADIC \(PostgreSQL.JSON.textArray(path)))",
-            as: [Byte]?.self
-        )
+    public func extract(_ path: [String]) -> some SQL.Query.Expression<PostgreSQL.JSON.Text?> {
+        value(at: path)
     }
 
-    public func extract(
-        _ path: [String],
-        format: PostgreSQL.JSON.Format = .jsonb,
-        as _: String.Type
-    ) -> some SQL.Query.Expression<String?> {
-        SQL.Expression(
-            "\(raw: format.rawValue)_extract_path_text(\(self), VARIADIC \(PostgreSQL.JSON.textArray(path)))",
-            as: String?.self
-        )
+    public func extract(_ path: [String], as _: String.Type) -> some SQL.Query.Expression<String?> {
+        value(at: path, as: String.self)
     }
 
     public func contains(path: String) -> some SQL.Query.Expression<Bool> {
         SQL.Expression("jsonb_path_exists(\(self), \(bind: path)::jsonpath)", as: Bool.self)
     }
 
-    public func query(path: String) -> some SQL.Query.Expression<[Byte]> {
-        SQL.Expression("jsonb_path_query(\(self), \(bind: path)::jsonpath)", as: [Byte].self)
+    public func query(path: String) -> some SQL.Query.Expression<PostgreSQL.JSON.Text> {
+        SQL.Expression("jsonb_path_query(\(self), \(bind: path)::jsonpath)", as: PostgreSQL.JSON.Text.self)
     }
 
     public func elements(
         format: PostgreSQL.JSON.Format = .jsonb
-    ) -> some SQL.Query.Expression<[Byte]> {
-        SQL.Expression("\(raw: format.rawValue)_array_elements(\(self))", as: [Byte].self)
+    ) -> some SQL.Query.Expression<PostgreSQL.JSON.Text> {
+        SQL.Expression("\(raw: format.rawValue)_array_elements(\(self))", as: PostgreSQL.JSON.Text.self)
     }
 
     public func elements(
@@ -88,8 +74,8 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.JSON.Document {
 
     public func each(
         format: PostgreSQL.JSON.Format = .jsonb
-    ) -> some SQL.Query.Expression<(String, [Byte])> {
-        SQL.Expression("\(raw: format.rawValue)_each(\(self))", as: (String, [Byte]).self)
+    ) -> some SQL.Query.Expression<(String, PostgreSQL.JSON.Text)> {
+        SQL.Expression("\(raw: format.rawValue)_each(\(self))", as: (String, PostgreSQL.JSON.Text).self)
     }
 
     public func each(
@@ -105,24 +91,24 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.JSON.Document {
         SQL.Expression("\(raw: format.rawValue)_object_keys(\(self))", as: String.self)
     }
 
-    public func field(_ key: String) -> some SQL.Query.Expression<[Byte]?> {
-        SQL.Expression("(\(self) -> \(bind: key))", as: [Byte]?.self)
+    public func field(_ key: String) -> some SQL.Query.Expression<PostgreSQL.JSON.Text?> {
+        SQL.Expression("(\(self) -> \(bind: key))", as: PostgreSQL.JSON.Text?.self)
     }
 
     public func field(_ key: String, as _: String.Type) -> some SQL.Query.Expression<String?> {
         SQL.Expression("(\(self) ->> \(bind: key))", as: String?.self)
     }
 
-    public func element(at index: Difference) -> some SQL.Query.Expression<[Byte]?> {
-        SQL.Expression("(\(self) -> \(raw: index.description))", as: [Byte]?.self)
+    public func element(at index: Difference) -> some SQL.Query.Expression<PostgreSQL.JSON.Text?> {
+        SQL.Expression("(\(self) -> \(raw: index.description))", as: PostgreSQL.JSON.Text?.self)
     }
 
     public func element(at index: Difference, as _: String.Type) -> some SQL.Query.Expression<String?> {
         SQL.Expression("(\(self) ->> \(raw: index.description))", as: String?.self)
     }
 
-    public func value(at path: [String]) -> some SQL.Query.Expression<[Byte]?> {
-        SQL.Expression("(\(self) #> \(PostgreSQL.JSON.textArray(path)))", as: [Byte]?.self)
+    public func value(at path: [String]) -> some SQL.Query.Expression<PostgreSQL.JSON.Text?> {
+        SQL.Expression("(\(self) #> \(PostgreSQL.JSON.textArray(path)))", as: PostgreSQL.JSON.Text?.self)
     }
 
     public func value(at path: [String], as _: String.Type) -> some SQL.Query.Expression<String?> {
@@ -175,5 +161,17 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.JSON.Document {
 
     public func matches(path: String) -> some SQL.Query.Expression<Bool> {
         SQL.Expression("(\(self) @@ \(bind: path)::jsonpath)", as: Bool.self)
+    }
+}
+
+extension SQL.Query.Expression where QueryValue == PostgreSQL.JSON.Text {
+    public func decoded<Value: Codable>(as _: Value.Type) -> some SQL.Query.Expression<PostgreSQL.JSONB<Value>> {
+        SQL.Expression("\(self)", as: PostgreSQL.JSONB<Value>.self)
+    }
+}
+
+extension SQL.Query.Expression where QueryValue == PostgreSQL.JSON.Text? {
+    public func decoded<Value: Codable>(as _: Value.Type) -> some SQL.Query.Expression<PostgreSQL.JSONB<Value>?> {
+        SQL.Expression("\(self)", as: PostgreSQL.JSONB<Value>?.self)
     }
 }
