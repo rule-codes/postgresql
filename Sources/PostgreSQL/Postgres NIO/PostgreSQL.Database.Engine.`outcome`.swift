@@ -71,6 +71,10 @@
     extension PostgreSQL.Database.Engine {
         private func identify(_ connection: PostgresConnection, in closing: PostgreSQL.Connection.Closing) async {
             guard closing.backend.load(ordering: .acquiring) == 0 else { return }
+            let timer = connection.eventLoop.scheduleTask(in: TimeAmount(configuration.timeout.statement)) {
+                connection.close().whenComplete { _ in }
+            }
+            defer { timer.cancel() }
             do {
                 let rows = try await connection.query("SELECT pg_backend_pid()", logger: logger)
                 for try await process in rows.decode(Int32.self) {
