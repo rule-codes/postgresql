@@ -114,6 +114,26 @@
             await database.close()
         }
 
+        @Test func `two first installs at once both succeed, and each migration runs once`() async throws {
+            let ran = Atomic<Int>(0)
+            var slow = SQL.Migrator<PostgreSQL.Database>()
+            slow.register("make books slowly") { connection throws(ISO.`9075`.Error) in
+                ran.add(1, ordering: .relaxed)
+                _ = try connection.execute("SELECT pg_sleep(0.5)")
+                _ = try connection.execute(#"CREATE TABLE "books" ("id" INTEGER PRIMARY KEY)"#)
+            }
+            let schemas = PostgreSQL.Schemas([.init("shelves", slow)])
+            let one = try Self.searching(schemas)
+            let other = try Self.searching(schemas)
+            async let first: Void = schemas.install(on: one)
+            async let second: Void = schemas.install(on: other)
+            _ = try await (first, second)
+            #expect(ran.load(ordering: .relaxed) == 1)
+            #expect(try await Self.tables(of: one) == ["shelves.books", "shelves._sql_migrations"])
+            await one.close()
+            await other.close()
+        }
+
         @Test func `a table name that two members hold is refused`() async throws {
             let schemas = PostgreSQL.Schemas([.init("shelves", Self.migrator(making: "books")), .init("desk", Self.migrator(making: "books"))])
             let database = try Self.searching(schemas)

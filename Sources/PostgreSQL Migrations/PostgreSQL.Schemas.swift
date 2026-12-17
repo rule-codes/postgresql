@@ -66,6 +66,7 @@
         }
 
         func install(in connection: borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> [String] {
+            _ = try connection.execute("SELECT pg_advisory_xact_lock(hashtextextended('PostgreSQL.Schemas.install', 0))")
             for member in members {
                 _ = try connection.execute("CREATE SCHEMA IF NOT EXISTS \(quote: member.name)")
                 _ = try connection.execute("SET LOCAL search_path TO \(quote: member.name)")
