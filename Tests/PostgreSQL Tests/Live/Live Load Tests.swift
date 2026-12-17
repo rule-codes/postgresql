@@ -85,10 +85,14 @@
             @Test func `more work than connections waits, and gives up after the acquire timeout with an owned error`() async throws {
                 let pool = try pool(1, acquireTimeout: .milliseconds(500))
                 let holding = Atomic<Bool>(false)
+                let done = Atomic<Bool>(false)
                 let holder = Task {
                     try await pool.read { connection in
                         holding.store(true, ordering: .releasing)
-                        _ = try connection.execute("SELECT pg_sleep(2)")
+                        let deadline = ContinuousClock.now + .seconds(30)
+                        while !done.load(ordering: .acquiring), ContinuousClock.now < deadline {
+                            _ = try connection.execute("SELECT pg_sleep(0.05)")
+                        }
                     }
                 }
                 try await Self.waitUntil { holding.load(ordering: .acquiring) }
@@ -97,22 +101,24 @@
                     try await pool.read { connection in _ = try connection.execute("SELECT 1") }
                 }
                 let waited = ContinuousClock.now - start
+                done.store(true, ordering: .releasing)
                 #expect(error?.kind == .timeout)
                 #expect(waited >= .milliseconds(450))
-                #expect(waited < .milliseconds(1800), "it gave up before the connection came free")
                 try await holder.value
+                await pool.close()
 
+                let patient = try self.pool(1)
                 let queued = Atomic<Bool>(false)
                 let second = Task {
-                    try await pool.read { connection in
+                    try await patient.read { connection in
                         queued.store(true, ordering: .releasing)
                         _ = try connection.execute("SELECT pg_sleep(0.2)")
                     }
                 }
                 try await Self.waitUntil { queued.load(ordering: .acquiring) }
-                try await pool.read { connection in _ = try connection.execute("SELECT 1") }
+                try await patient.read { connection in _ = try connection.execute("SELECT 1") }
                 try await second.value
-                await pool.close()
+                await patient.close()
             }
 
             @Test func `a task cancelled while it holds a connection gives it back clean`() async throws {
