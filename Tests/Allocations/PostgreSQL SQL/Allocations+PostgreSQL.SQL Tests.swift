@@ -17,7 +17,7 @@
         @Test
         func `PostgreSQL Function drop builds its statement`() {
             let function = PostgreSQL.Function("a")
-            Self.record("PostgreSQL.Function.drop(_:_:)", expected: 5) {
+            Self.record("PostgreSQL.Function.drop(missing:_:)", expected: 5) {
                 Benchmark.consume(function.drop())
             }
         }

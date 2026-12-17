@@ -1,12 +1,12 @@
 extension PostgreSQL {
-    public enum Existence: Sendable, Hashable, CaseIterable {
+    public enum Handling: Sendable, Hashable, CaseIterable {
         case rejected
 
         case ignored
     }
 }
 
-extension PostgreSQL.Existence {
+extension PostgreSQL.Handling {
     var exists: String {
         switch self {
         case .rejected: ""

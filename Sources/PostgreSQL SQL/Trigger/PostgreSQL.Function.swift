@@ -42,9 +42,9 @@ extension PostgreSQL.Function {
     }
 
     public func drop(
-        _ existence: PostgreSQL.Existence = .rejected,
+        missing: PostgreSQL.Handling = .rejected,
         _ dependence: PostgreSQL.Dependence = .restrict
     ) -> SQL.Expression<()> {
-        SQL.Expression("DROP FUNCTION \(raw: existence.exists)\(reference)()\(raw: dependence.suffix)")
+        SQL.Expression("DROP FUNCTION \(raw: missing.exists)\(reference)()\(raw: dependence.suffix)")
     }
 }

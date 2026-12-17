@@ -100,7 +100,7 @@ extension PostgreSQL.Notification.Channel {
         let notifying = trigger(on: table, events, timing: timing)
         return [
             function(on: table).create(body: body(rows: rows)),
-            notifying.drop(.ignored),
+            notifying.drop(missing: .ignored),
             notifying.create(),
         ]
     }
@@ -108,8 +108,8 @@ extension PostgreSQL.Notification.Channel {
     public func uninstall<On: SQL.Table>(on table: On.Type) -> [SQL.Expression<()>]
     where Payload == PostgreSQL.Notification.Change<On> {
         [
-            trigger(on: table).drop(.ignored),
-            function(on: table).drop(.ignored),
+            trigger(on: table).drop(missing: .ignored),
+            function(on: table).drop(missing: .ignored),
         ]
     }
 

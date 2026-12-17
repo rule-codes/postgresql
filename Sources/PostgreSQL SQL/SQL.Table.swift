@@ -91,7 +91,7 @@ extension SQL.Table {
     public static func vector(
         _ name: String,
         sources: [PostgreSQL.Search.Source<Self>],
-        existing: PostgreSQL.Existence = .rejected,
+        existing: PostgreSQL.Handling = .rejected,
         configuration: PostgreSQL.Search.Configuration
     ) -> SQL.Expression<()> {
         precondition(!sources.isEmpty, "a search vector needs at least one source column")
