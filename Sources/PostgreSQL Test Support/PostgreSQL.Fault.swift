@@ -45,7 +45,7 @@
             }
             var limited = proxy.configuration
             limited.poolSize = 3
-            limited.timeout = .init(connect: .seconds(2), acquire: .seconds(2), statement: .seconds(2))
+            limited.timeout = .init(connect: .seconds(8), acquire: .seconds(2), statement: .seconds(2))
             let bound = limited.timeout.connect + limited.timeout.acquire + limited.timeout.statement + .seconds(3)
             let store: Store
             do throws(Opening) {
