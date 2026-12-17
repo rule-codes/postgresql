@@ -1,0 +1,104 @@
+#if Socket && !PostgresNIO && !os(Windows)
+    import Byte
+    import ISO_9075_Call_Level_Interface
+    @testable import PostgreSQL
+    import PostgreSQL_Wire
+    import Stream
+    import Testing
+
+    extension `Engine Tests` {
+        @Suite struct `Bound values from renderings` {
+            @Test func `carry the SQL and one value per binding`() throws {
+                let rendering = try PostgreSQL().render(
+                    "SELECT * FROM users WHERE id = \(ISO.`9075`.Value.int(42)) AND name = \(ISO.`9075`.Value.text("Alice"))"
+                )
+                #expect(rendering.sql == "SELECT * FROM users WHERE id = $1 AND name = $2")
+                #expect(try PostgreSQL.Wire.Value.bound(rendering).count == 2)
+            }
+
+            @Test func `bind nulls and blobs`() throws {
+                let rendering = try PostgreSQL().render(
+                    "UPDATE files SET content = \(ISO.`9075`.Value.blob([1, 2, 3].map(Byte.init(bitPattern:)))), owner = \(ISO.`9075`.Value.null)"
+                )
+                #expect(try PostgreSQL.Wire.Value.bound(rendering).count == 2)
+            }
+
+            @Test func `bind a homogeneous array`() throws {
+                let rendering = try PostgreSQL().render("SELECT \(ISO.`9075`.Value.array([.int(1), .int(2)], of: .int))")
+                #expect(try PostgreSQL.Wire.Value.bound(rendering).count == 1)
+            }
+
+            @Test func `reject a heterogeneous array with a typed error`() throws {
+                let rendering = try PostgreSQL().render("SELECT \(ISO.`9075`.Value.array([.int(1), .text("a")], of: .int))")
+                #expect(throws: ISO.`9075`.Error.self) {
+                    try PostgreSQL.Wire.Value.bound(rendering)
+                }
+            }
+
+            @Test func `reject an invalid value with its failure`() {
+                let failure = ISO.`9075`.Value.Failure("not encodable")
+                #expect(throws: ISO.`9075`.Error.binding(failure)) {
+                    try PostgreSQL.Wire.Value.bound(ISO.`9075`.Rendering(sql: "SELECT $1", values: [.invalid(failure)]))
+                }
+            }
+
+            @Test func `reject a decimal that is not a number`() throws {
+                let rendering = try PostgreSQL().render("SELECT \(ISO.`9075`.Value.decimal("1,5"))")
+                #expect(throws: ISO.`9075`.Error.self) {
+                    try PostgreSQL.Wire.Value.bound(rendering)
+                }
+            }
+        }
+
+        @Suite struct `The start-up` {
+            @Test func `reads and writes time in UTC, whatever the server's own time zone`() {
+                let configuration = PostgreSQL.Configuration(host: "localhost", user: "postgres", database: "postgres")
+                #expect(configuration.parameters.contains { $0.name == "TimeZone" && $0.value == "UTC" })
+            }
+
+            @Test func `limits each statement a second past the client's own limit`() {
+                var configuration = PostgreSQL.Configuration(host: "localhost", user: "postgres", database: "postgres")
+                configuration.timeout.statement = .seconds(30)
+                #expect(configuration.parameters.contains { $0.name == "statement_timeout" && $0.value == "31000" })
+            }
+
+            @Test func `refuses MD5 authentication with an error that names it`() {
+                let error = PostgreSQL.Link.failure(.unsupported(.md5(salt: [0, 0, 0, 0].map(Byte.init(bitPattern:)))))
+                #expect(error.kind == .authentication)
+                #expect(error.message.contains("MD5"))
+            }
+        }
+
+        @Suite struct `The wire decoder` {
+            @Test func `waits for a whole message, then gives it`() throws {
+                var decoder = PostgreSQL.Link.Decoder(phase: .messages)
+                let bytes: [Byte] = [0x5A, 0, 0, 0, 5, 0x49].map(Byte.init(bitPattern:))
+                let cut: Stream.Decoded<PostgreSQL.Wire.Backend> = try decoder.decode(Array(bytes.prefix(5)).span)
+                guard case .more(consumed: let none) = cut else {
+                    Issue.record("a cut message gave more than a request for bytes")
+                    return
+                }
+                #expect(none == 0)
+                let whole: Stream.Decoded<PostgreSQL.Wire.Backend> = try decoder.decode(bytes.span)
+                guard case .message(let message, consumed: let consumed) = whole else {
+                    Issue.record("a whole message gave no message")
+                    return
+                }
+                #expect(message == .ready(.idle))
+                #expect(consumed == 6)
+            }
+
+            @Test func `reads the one byte that answers an SSLRequest`() throws {
+                var decoder = PostgreSQL.Link.Decoder(phase: .encryption(.ssl))
+                let bytes: [Byte] = [0x53, 0x16].map(Byte.init(bitPattern:))
+                let whole: Stream.Decoded<PostgreSQL.Wire.Backend> = try decoder.decode(bytes.span)
+                guard case .message(let message, consumed: let consumed) = whole else {
+                    Issue.record("the answer gave no message")
+                    return
+                }
+                #expect(message == .ssl(accepted: true))
+                #expect(consumed == 1)
+            }
+        }
+    }
+#endif

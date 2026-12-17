@@ -1,4 +1,4 @@
-#if PostgresNIO && !os(Windows)
+#if (PostgresNIO || Socket) && !os(Windows)
     package import ISO_9075
     package import ISO_9945_Kernel_Process
     package import PostgreSQL_Wire

@@ -1,10 +1,6 @@
-#if PostgresNIO && !os(Windows)
+#if (PostgresNIO || Socket) && !os(Windows)
     import PostgreSQL_SQL
     import ISO_9075_Call_Level_Interface
-    internal import Logging
-    internal import NIOCore
-    internal import NIOPosix
-    internal import PostgresNIO
     internal import Synchronization
 
     extension PostgreSQL.Database {

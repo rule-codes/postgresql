@@ -1,4 +1,4 @@
-#if PostgresNIO && !os(Windows)
+#if (PostgresNIO || Socket) && !os(Windows)
     import Byte
     import ISO_9075
     import PostgreSQL

@@ -1,4 +1,4 @@
-#if PostgresNIO && !os(Windows)
+#if (PostgresNIO || Socket) && !os(Windows)
     internal import ISO_9075_Call_Level_Interface
 
     extension PostgreSQL.Database {

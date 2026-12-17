@@ -1,4 +1,4 @@
-#if PostgresNIO && !os(Windows)
+#if (PostgresNIO || Socket) && !os(Windows)
     public import Cardinal
     import ISO_9075_Call_Level_Interface
     public import PostgreSQL

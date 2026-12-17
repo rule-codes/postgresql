@@ -7,6 +7,16 @@ let postgresNIO: TargetDependencyCondition? = .when(
     traits: ["PostgresNIO"]
 )
 
+let driver: TargetDependencyCondition? = .when(
+    platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .wasi, .openbsd],
+    traits: ["PostgresNIO", "Socket"]
+)
+
+let socket: TargetDependencyCondition? = .when(
+    platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd],
+    traits: ["Socket"]
+)
+
 let package = Package(
     name: "postgresql",
     platforms: [
@@ -27,6 +37,10 @@ let package = Package(
         .trait(
             name: "PostgresNIO",
             description: "Connection, pools, transactions, notifications and decoding over PostgresNIO; not on Windows, where PostgresNIO does not build"
+        ),
+        .trait(
+            name: "Socket",
+            description: "Connection, pools, transactions, notifications and decoding over socket, stream and tls; not on Windows"
         ),
         .trait(name: "Tagged", description: "PostgreSQL conformances for Tagged"),
     ],
@@ -56,6 +70,20 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/order", branch: "main"),
         .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Semaphore"]),
         .package(url: "https://github.com/vapor/postgres-nio.git", from: "1.33.0"),
+        .package(url: "https://github.com/rule-codes/socket", branch: "main", traits: ["Event", "IPAddress"]),
+        .package(url: "https://github.com/rule-codes/stream", branch: "main"),
+        .package(url: "https://github.com/rule-codes/either", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ownership", branch: "main"),
+        .package(url: "https://github.com/rule-codes/tls", branch: "main"),
+        .package(url: "https://github.com/rule-codes/domain-name-system", branch: "main", traits: ["ISO_9945"]),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-1035", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-1123", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-9525", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-791", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-4291", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-7677", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ip-address", branch: "main"),
+        .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
     ],
     targets: [
         // PostgreSQL's frontend/backend protocol: its messages, the framing of a byte stream, the start-up and query
@@ -107,8 +135,8 @@ let package = Package(
                 .product(name: "Time", package: "time"),
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "PostgresNIO", package: "postgres-nio", condition: postgresNIO),
-                .product(name: "Thread", package: "thread", condition: postgresNIO),
-                .product(name: "ISO 9945 Kernel Process", package: "iso-9945", condition: postgresNIO),
+                .product(name: "Thread", package: "thread", condition: driver),
+                .product(name: "ISO 9945 Kernel Process", package: "iso-9945", condition: driver),
                 .product(name: "Environment", package: "environment"),
                 .product(
                     name: "ISO 9945 Kernel Identity",
@@ -124,6 +152,24 @@ let package = Package(
                 .product(name: "NIOPosix", package: "swift-nio", condition: postgresNIO),
                 .product(name: "NIOSSL", package: "swift-nio-ssl", condition: postgresNIO),
                 .product(name: "Logging", package: "swift-log", condition: postgresNIO),
+                .product(name: "Async Lifecycle", package: "async", condition: socket),
+                .product(name: "Socket", package: "socket", condition: socket),
+                .product(name: "Socket Event", package: "socket", condition: socket),
+                .product(name: "Socket IP Address", package: "socket", condition: socket),
+                .product(name: "Stream", package: "stream", condition: socket),
+                .product(name: "Either", package: "either", condition: socket),
+                .product(name: "Ownership", package: "ownership", condition: socket),
+                .product(name: "TLS", package: "tls", condition: socket),
+                .product(name: "Domain Name System", package: "domain-name-system", condition: socket),
+                .product(name: "Domain Name System ISO 9945", package: "domain-name-system", condition: socket),
+                .product(name: "IETF RFC 1035", package: "ietf-rfc-1035", condition: socket),
+                .product(name: "IETF RFC 1123", package: "ietf-rfc-1123", condition: socket),
+                .product(name: "IETF RFC 9525", package: "ietf-rfc-9525", condition: socket),
+                .product(name: "IETF RFC 791", package: "ietf-rfc-791", condition: socket),
+                .product(name: "IETF RFC 4291", package: "ietf-rfc-4291", condition: socket),
+                .product(name: "IETF RFC 7677", package: "ietf-rfc-7677", condition: socket),
+                .product(name: "IP Address", package: "ip-address", condition: socket),
+                .product(name: "File System", package: "file-system", condition: socket),
             ]
         ),
         // Several sets of migrations in one database, each in a schema of its own.
@@ -142,9 +188,18 @@ let package = Package(
             name: "PostgreSQL Test Support",
             dependencies: [
                 .target(name: "PostgreSQL"),
-                .product(name: "Async Semaphore", package: "async", condition: postgresNIO),
+                .product(name: "Async Semaphore", package: "async", condition: driver),
                 .product(name: "NIOCore", package: "swift-nio", condition: postgresNIO),
                 .product(name: "NIOPosix", package: "swift-nio", condition: postgresNIO),
+                .product(name: "Socket", package: "socket", condition: socket),
+                .product(name: "Socket Event", package: "socket", condition: socket),
+                .product(name: "Socket IP Address", package: "socket", condition: socket),
+                .product(name: "Stream", package: "stream", condition: socket),
+                .product(name: "IP Address", package: "ip-address", condition: socket),
+                .product(name: "Ownership", package: "ownership", condition: socket),
+                .product(name: "Domain Name System", package: "domain-name-system", condition: socket),
+                .product(name: "Domain Name System ISO 9945", package: "domain-name-system", condition: socket),
+                .product(name: "IETF RFC 1035", package: "ietf-rfc-1035", condition: socket),
             ]
         ),
         .testTarget(
@@ -168,7 +223,8 @@ let package = Package(
                 .product(name: "SQL", package: "sql"),
                 .product(name: "SQL Test Support", package: "sql"),
                 .product(name: "SQL Macros", package: "sql"),
-                .product(name: "ISO 9945 Kernel Process", package: "iso-9945", condition: postgresNIO),
+                .product(name: "ISO 9945 Kernel Process", package: "iso-9945", condition: driver),
+                .product(name: "Stream", package: "stream", condition: socket),
                 .product(name: "SQL Migrations", package: "sql"),
                 .product(name: "ISO 9075", package: "iso-9075"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
