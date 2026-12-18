@@ -2,6 +2,7 @@
     internal import Domain_Name_System
     internal import Domain_Name_System_ISO_9945
     internal import IETF_RFC_1035
+    internal import IETF_RFC_3986
     internal import IP_Address
     internal import Ownership
     package import PostgreSQL
@@ -133,7 +134,7 @@
                 do {
                     let domain = try IETF.RFC.`1035`.Domain(upstream.host)
                     addresses = try await DNS.Resolver.System().resolve(DNS.Query(name: domain)).map { address in
-                        Socket.Address(address, port: UInt16(clamping: upstream.port))
+                        Socket.Address(address, port: .init(UInt16(clamping: upstream.port)))
                     }
                 } catch {
                     throw PostgreSQL.Error(kind: .connect, message: "\(error)")

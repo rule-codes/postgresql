@@ -5,6 +5,7 @@
     internal import File_System
     internal import IETF_RFC_1035
     internal import IETF_RFC_1123
+    internal import IETF_RFC_3986
     internal import IETF_RFC_4291
     internal import IETF_RFC_791
     internal import IETF_RFC_7677
@@ -68,7 +69,7 @@
                     throw PostgreSQL.Error(kind: .connect, message: "the socket path \(socket): \(error)")
                 }
             }
-            if let address = Self.literal(configuration.host) { return [Socket.Address(address, port: configuration.port)] }
+            if let address = Self.literal(configuration.host) { return [Socket.Address(address, port: .init(configuration.port))] }
             let domain: IETF.RFC.`1035`.Domain
             do {
                 domain = try IETF.RFC.`1035`.Domain(configuration.host)
@@ -84,7 +85,7 @@
             guard !found.isEmpty else {
                 throw PostgreSQL.Error(kind: .connect, message: "the host \(configuration.host) has no address")
             }
-            return found.map { Socket.Address($0, port: configuration.port) }
+            return found.map { Socket.Address($0, port: .init(configuration.port)) }
         }
 
         static func literal(_ host: Swift.String) -> IP.Address? {
