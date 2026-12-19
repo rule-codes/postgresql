@@ -18,6 +18,11 @@
             #expect(try await Laws.violations(of: PostgreSQL.Test.Database.database) == [])
         }
 
+        @Test func `PostgreSQL emits one observation per executed statement`() async throws {
+            let violations = try await Laws.violations(observing: PostgreSQL.Test.Database.database)
+            #expect(violations == [], "\(violations)")
+        }
+
         @Test func `PostgreSQL reads a schema as the Information Schema describes it, as SQLite does`() async throws {
             let database = PostgreSQL.Test.Database.database
             for statement in Laws.describing { _ = try await database.execute(statement) }

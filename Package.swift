@@ -118,8 +118,6 @@ let package = Package(
                 .product(name: "Time", package: "time"),
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "Thread", package: "thread", condition: socket),
-                .product(name: "ISO 9945 Kernel Process", package: "iso-9945", condition: socket),
-                .product(name: "ISO 9945 Kernel System", package: "iso-9945", condition: socket),
                 .product(name: "Environment", package: "environment"),
                 .product(
                     name: "ISO 9945 Kernel Identity",
@@ -168,6 +166,9 @@ let package = Package(
             name: "PostgreSQL Test Support",
             dependencies: [
                 .target(name: "PostgreSQL"),
+                .product(name: "ISO 9075", package: "iso-9075"),
+                .product(name: "ISO 9945 Kernel Process", package: "iso-9945", condition: socket),
+                .product(name: "ISO 9945 Kernel System", package: "iso-9945", condition: socket),
                 .product(name: "Async Semaphore", package: "async", condition: socket),
                 .product(name: "Socket", package: "socket", condition: socket),
                 .product(name: "Socket Event", package: "socket", condition: socket),

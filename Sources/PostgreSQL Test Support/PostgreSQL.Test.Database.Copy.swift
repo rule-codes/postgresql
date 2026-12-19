@@ -15,7 +15,7 @@
                 } catch {
                     throw PostgreSQL.Error(slot: error)
                 }
-                let name = PostgreSQL.Scratch.fresh()
+                let name = PostgreSQL.Test.Scratch.fresh()
                 let administration: Administration
                 do throws(PostgreSQL.Error) {
                     administration = try await Administration(configuration: configuration)

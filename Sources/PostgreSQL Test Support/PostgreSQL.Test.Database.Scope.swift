@@ -42,7 +42,7 @@
         ) async throws {
             let outer = PostgreSQL.Test.Database.template
             var made: PostgreSQL.Test.Database.Administration?
-            let template = outer ?? PostgreSQL.Scratch.fresh()
+            let template = outer ?? PostgreSQL.Test.Scratch.fresh()
             if outer == nil {
                 let administration: PostgreSQL.Test.Database.Administration
                 do throws(PostgreSQL.Error) {

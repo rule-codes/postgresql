@@ -2,13 +2,13 @@
     package import ISO_9075
     package import ISO_9945_Kernel_Process
     internal import ISO_9945_Kernel_System
-    package import PostgreSQL_Wire
+    internal import PostgreSQL
 
-    extension PostgreSQL {
+    extension PostgreSQL.Test {
         package enum Scratch {}
     }
 
-    extension PostgreSQL.Scratch {
+    extension PostgreSQL.Test.Scratch {
         static let prefix = "scratch_h"
 
         package static let host: Swift.String = {

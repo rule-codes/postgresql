@@ -53,7 +53,7 @@
                     try connection.execute(#"INSERT INTO "seeded" VALUES (3)"#)
                 }
                 #expect(try await `Live Tests`.`Live test databases`.count(on: database) == 3)
-                #expect(PostgreSQL.Scratch.owner(of: database.configuration.database) != nil)
+                #expect(PostgreSQL.Test.Scratch.owner(of: database.configuration.database) != nil)
                 #expect(database.configuration.database != PostgreSQL.Test.Database.template?.name)
             }
 
@@ -81,7 +81,7 @@
 
         @Test func `the sweep drops the test databases of this host's processes that are gone, and no other`() async throws {
             let random = UInt32.random(in: .min ... .max)
-            let orphan = ISO.`9075`.Identifier("scratch_h\(PostgreSQL.Scratch.host)_p\(Int32.max)_\(random)")
+            let orphan = ISO.`9075`.Identifier("scratch_h\(PostgreSQL.Test.Scratch.host)_p\(Int32.max)_\(random)")
             let foreign = ISO.`9075`.Identifier("scratch_h\(Self.otherHost)_p\(Int32.max)_\(random)")
             let other = ISO.`9075`.Identifier("scratchpad_\(random)")
             let administration = try await PostgreSQL.Test.Database.Administration(configuration: .test)
@@ -99,21 +99,21 @@
             await administration.close()
         }
 
-        static var otherHost: String { PostgreSQL.Scratch.host == "00000000" ? "00000001" : "00000000" }
+        static var otherHost: String { PostgreSQL.Test.Scratch.host == "00000000" ? "00000001" : "00000000" }
     }
 
     extension `Live Tests` {
         @Suite struct `Test database names` {
             @Test func `a name is orphaned only when it is a test database of this host and its process is gone`() {
                 let current = ISO.`9945`.Kernel.Process.ID.current.rawValue
-                let host = PostgreSQL.Scratch.host
+                let host = PostgreSQL.Test.Scratch.host
                 let other = `Live Tests`.`Live test databases`.otherHost
-                #expect(PostgreSQL.Scratch.isOrphaned("scratch_h\(host)_p\(Int32.max)_0"))
-                #expect(!PostgreSQL.Scratch.isOrphaned("scratch_h\(host)_p\(current)_0"))
-                #expect(!PostgreSQL.Scratch.isOrphaned("scratch_h\(other)_p\(Int32.max)_0"))
-                #expect(!PostgreSQL.Scratch.isOrphaned("scratch_p\(Int32.max)_0"))
-                #expect(!PostgreSQL.Scratch.isOrphaned("swift_postgresql_4e6842fc266c7249"))
-                #expect(!PostgreSQL.Scratch.isOrphaned("scratch_px_0"))
+                #expect(PostgreSQL.Test.Scratch.isOrphaned("scratch_h\(host)_p\(Int32.max)_0"))
+                #expect(!PostgreSQL.Test.Scratch.isOrphaned("scratch_h\(host)_p\(current)_0"))
+                #expect(!PostgreSQL.Test.Scratch.isOrphaned("scratch_h\(other)_p\(Int32.max)_0"))
+                #expect(!PostgreSQL.Test.Scratch.isOrphaned("scratch_p\(Int32.max)_0"))
+                #expect(!PostgreSQL.Test.Scratch.isOrphaned("swift_postgresql_4e6842fc266c7249"))
+                #expect(!PostgreSQL.Test.Scratch.isOrphaned("scratch_px_0"))
             }
         }
     }

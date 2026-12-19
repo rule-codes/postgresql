@@ -14,7 +14,8 @@
             let io: IO<Socket.Capabilities>
             let closed = Atomic<Bool>(false)
             let clock: any _Concurrency.Clock<Duration>
-            let observing: PostgreSQL.Connection.Observing?
+            let observers: SQL.Observation.Observers
+            let observing: SQL.Observation.Subscription?
 
             init(
                 configuration: PostgreSQL.Configuration,
@@ -34,7 +35,9 @@
                 }
                 self.configuration = configuration
                 self.clock = clock
-                self.observing = observer.map { PostgreSQL.Connection.Observing(observer: $0, clock: clock) }
+                let observers = SQL.Observation.Observers(clock: clock)
+                self.observers = observers
+                self.observing = observer.map { observers.observe($0) }
                 self.workers = Workers(count: max(1, Int(clamping: configuration.poolSize)))
                 self.pool = Pool(size: Int(clamping: configuration.poolSize))
             }

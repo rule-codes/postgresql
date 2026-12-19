@@ -1,8 +1,10 @@
 #if Socket && !os(Windows)
+    internal import Cardinal
     internal import ISO_9075
     internal import ISO_9075_Call_Level_Interface
     internal import PostgreSQL_SQL
     internal import PostgreSQL_Wire
+    internal import SQL
     internal import Synchronization
     internal import Thread
 
@@ -11,7 +13,7 @@
             let session: PostgreSQL.Session
             let failures: Failures
             let limit: Duration
-            let observing: PostgreSQL.Connection.Observing?
+            let observers: SQL.Observation.Observers
             private let abandoned = Atomic<Bool>(false)
             private let finishing = Atomic<Bool>(false)
             private let asking = Atomic<Bool>(false)
@@ -19,11 +21,11 @@
             // REASON: set and cleared around a synchronous wait on the worker's thread and read by abandon(); no await inside.
             private let current = Mutex<Task<Void, Never>?>(nil)
 
-            init(_ session: PostgreSQL.Session, limit: Duration, observing: PostgreSQL.Connection.Observing? = nil) {
+            init(_ session: PostgreSQL.Session, limit: Duration, observers: SQL.Observation.Observers) {
                 self.session = session
                 self.failures = Failures()
                 self.limit = limit
-                self.observing = observing
+                self.observers = observers
             }
         }
     }
@@ -45,8 +47,10 @@
         }
 
         func result(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> PostgreSQL.Link.Outcome {
-            guard let observing else { return try answer(statement) }
-            return try observing.observe(statement.sql) { () throws(ISO.`9075`.Error) in try answer(statement) }
+            if finishing.load(ordering: .sequentiallyConsistent) { return try answer(statement) }
+            return try observers.measure(statement.sql, rows: { Cardinal(UInt(clamping: $0.count ?? 0)) }) {
+                () throws(ISO.`9075`.Error) in try answer(statement)
+            }
         }
 
         private func answer(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> PostgreSQL.Link.Outcome {

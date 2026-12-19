@@ -17,7 +17,7 @@
             defer { lease.release() }
             let thread = workers.lease()
             defer { workers.release(thread) }
-            let core = PostgreSQL.Connection.Core(lease.session, limit: configuration.timeout.statement, observing: observing)
+            let core = PostgreSQL.Connection.Core(lease.session, limit: configuration.timeout.statement, observers: observers)
             let stopping = PostgreSQL.Database.Stopping()
             nonisolated(unsafe) let work = body
             let outcome = await withTaskCancellationHandler {

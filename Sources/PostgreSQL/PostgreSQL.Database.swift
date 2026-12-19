@@ -18,6 +18,12 @@
         }
     }
 
+    extension PostgreSQL.Database: SQL.Observation.Database {
+        public func observe(statements observer: @escaping @Sendable (SQL.Observation) -> Void) -> SQL.Observation.Subscription {
+            engine.observers.observe(observer)
+        }
+    }
+
     extension PostgreSQL.Database {
         public var configuration: PostgreSQL.Configuration { engine.configuration }
 

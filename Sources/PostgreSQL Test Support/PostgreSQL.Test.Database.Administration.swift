@@ -67,7 +67,7 @@
                     throw PostgreSQL.Error(error)
                 }
             }
-            for name in names where PostgreSQL.Scratch.isOrphaned(name) {
+            for name in names where PostgreSQL.Test.Scratch.isOrphaned(name) {
                 do throws(PostgreSQL.Error) {
                     try await drop(ISO.`9075`.Identifier(name))
                 } catch {}
