@@ -42,7 +42,7 @@
                 self.state = state
                 var configuration = target
                 configuration.host = "localhost"
-                configuration.port = port
+                configuration.port = port.rawValue
                 self.configuration = configuration
             }
         }
@@ -126,7 +126,7 @@
             var addresses: [Socket.Address] = []
             if let socket = upstream.socket {
                 do {
-                    addresses = [.unix(try Kernel.Socket.Address.Unix(path: socket))]
+                    addresses = [.unix(try Kernel.Socket.Address.Unix(path: .init(socket)))]
                 } catch {
                     throw PostgreSQL.Error(kind: .connect, message: "\(error)")
                 }

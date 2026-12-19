@@ -64,7 +64,7 @@
         static func addresses(_ configuration: PostgreSQL.Configuration) async throws(PostgreSQL.Error) -> [Socket.Address] {
             if let socket = configuration.socket {
                 do {
-                    return [.unix(try Kernel.Socket.Address.Unix(path: socket))]
+                    return [.unix(try Kernel.Socket.Address.Unix(path: .init(socket)))]
                 } catch {
                     throw PostgreSQL.Error(kind: .connect, message: "the socket path \(socket): \(error)")
                 }
