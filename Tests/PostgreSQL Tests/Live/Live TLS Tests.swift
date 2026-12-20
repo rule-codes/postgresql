@@ -46,7 +46,7 @@
 
             @Test func `verified is refused by a server whose certificate is for another name`() async throws {
                 var configuration = Self.verified
-                configuration.host = Self.mismatched
+                configuration.host = try PostgreSQL.Configuration.Host(Self.mismatched)
                 #expect(await refusal(configuration)?.kind == .tls)
             }
 
@@ -75,7 +75,7 @@
                 var configuration = Self.verified
                 configuration.tls = .required
                 #expect(try await encrypted(configuration))
-                configuration.host = Self.mismatched
+                configuration.host = try PostgreSQL.Configuration.Host(Self.mismatched)
                 #expect(try await encrypted(configuration))
                 configuration.host = "127.0.0.1"
                 #expect(try await encrypted(configuration))

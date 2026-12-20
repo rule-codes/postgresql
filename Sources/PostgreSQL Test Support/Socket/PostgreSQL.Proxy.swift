@@ -3,6 +3,7 @@
     internal import Domain_Name_System_ISO_9945
     internal import IETF_RFC_1035
     internal import IETF_RFC_3986
+    internal import IETF_RFC_4007
     internal import IP_Address
     internal import Ownership
     package import PostgreSQL
@@ -32,7 +33,7 @@
                 }
                 let port = bound.port
                 let state = Board()
-                let upstream = Upstream(host: target.host, port: Int(target.port), socket: target.socket)
+                let upstream = target
                 var accepting = [Self.accept(Ownership.Slot(first), upstream: upstream, state: state, io: io)]
                 do {
                     let second = try await Socket.Listener(on: .ipv6(.loopback(port: port)), io: io)
@@ -42,7 +43,7 @@
                 self.state = state
                 var configuration = target
                 configuration.host = "localhost"
-                configuration.port = port.rawValue
+                configuration.port = IETF.RFC.`3986`.URI.Port(port.rawValue)
                 self.configuration = configuration
             }
         }
@@ -78,7 +79,7 @@
 
         private static func accept(
             _ listener: Ownership.Slot<Socket.Listener>,
-            upstream: Upstream,
+            upstream: PostgreSQL.Configuration,
             state: Board,
             io: IO<Socket.Capabilities>
         ) -> Task<Void, Never> {
@@ -122,19 +123,26 @@
             }
         }
 
-        private static func connect(_ upstream: Upstream, io: IO<Socket.Capabilities>) async throws(PostgreSQL.Error) -> Socket.Connection {
+        private static func connect(_ upstream: PostgreSQL.Configuration, io: IO<Socket.Capabilities>) async throws(PostgreSQL.Error) -> Socket.Connection {
             var addresses: [Socket.Address] = []
-            if let socket = upstream.socket {
+            let port = upstream.port.value
+            switch upstream.host {
+            case .socket:
+                guard let socket = upstream.socket else { throw PostgreSQL.Error(kind: .connect, message: "no socket") }
                 do {
-                    addresses = [.unix(try Kernel.Socket.Address.Unix(path: .init(socket)))]
+                    addresses = [.unix(try Kernel.Socket.Address.Unix(path: .init(Swift.String(socket))))]
                 } catch {
                     throw PostgreSQL.Error(kind: .connect, message: "\(error)")
                 }
-            } else {
+
+            case .network(.ipv4(let address)): addresses = [Socket.Address(.v4(address), port: .init(port))]
+            case .network(.ipv6(let address)): addresses = [Socket.Address(.v6(address.address), port: .init(port))]
+
+            case .network(.registeredName(let name)):
                 do {
-                    let domain = try IETF.RFC.`1035`.Domain(upstream.host)
+                    let domain = try IETF.RFC.`1035`.Domain(name)
                     addresses = try await DNS.Resolver.System().resolve(DNS.Query(name: domain)).map { address in
-                        Socket.Address(address, port: .init(UInt16(clamping: upstream.port)))
+                        Socket.Address(address, port: .init(port))
                     }
                 } catch {
                     throw PostgreSQL.Error(kind: .connect, message: "\(error)")

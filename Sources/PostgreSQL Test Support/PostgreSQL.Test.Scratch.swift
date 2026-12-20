@@ -11,7 +11,7 @@
     extension PostgreSQL.Test.Scratch {
         static let prefix = "scratch_h"
 
-        package static let host: Swift.String = {
+        package static let machine: Swift.String = {
             let node = ISO.`9945`.Kernel.Name.current?.node ?? ""
             var hash: UInt32 = 2_166_136_261
             for byte in node.utf8 {
@@ -24,17 +24,17 @@
         package static func fresh() -> ISO.`9075`.Identifier {
             let process = ISO.`9945`.Kernel.Process.ID.current
             let random = Swift.String(UInt64.random(in: .min ... .max), radix: 16)
-            return ISO.`9075`.Identifier("\(prefix)\(host)_p\(process)_\(random)")
+            return ISO.`9075`.Identifier("\(prefix)\(machine)_p\(process)_\(random)")
         }
 
         package static func isOrphaned(_ name: Swift.String) -> Bool {
-            guard let owner = owner(of: name), owner.host == host else { return false }
+            guard let owner = owner(of: name), owner.machine == machine else { return false }
             return !ISO.`9945`.Kernel.Process.Kill.exists(owner.process)
         }
 
         package static func owner(
             of name: Swift.String
-        ) -> (host: Swift.String, process: ISO.`9945`.Kernel.Process.ID)? {
+        ) -> (machine: Swift.String, process: ISO.`9945`.Kernel.Process.ID)? {
             guard name.hasPrefix(prefix) else { return nil }
             let parts = name.dropFirst(prefix.count).split(separator: "_", omittingEmptySubsequences: false)
             guard parts.count == 3, parts[0].count == 8, parts[0].allSatisfy(\.isHexDigit), parts[1].first == "p" else {

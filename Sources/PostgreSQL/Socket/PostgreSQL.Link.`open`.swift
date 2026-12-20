@@ -6,6 +6,7 @@
     internal import IETF_RFC_1035
     internal import IETF_RFC_1123
     internal import IETF_RFC_3986
+    internal import IETF_RFC_4007
     internal import IETF_RFC_4291
     internal import IETF_RFC_791
     internal import IETF_RFC_7677
@@ -64,15 +65,22 @@
         static func addresses(_ configuration: PostgreSQL.Configuration) async throws(PostgreSQL.Error) -> [Socket.Address] {
             if let socket = configuration.socket {
                 do {
-                    return [.unix(try Kernel.Socket.Address.Unix(path: .init(socket)))]
+                    return [.unix(try Kernel.Socket.Address.Unix(path: .init(Swift.String(socket))))]
                 } catch {
                     throw PostgreSQL.Error(kind: .connect, message: "the socket path \(socket): \(error)")
                 }
             }
-            if let address = Self.literal(configuration.host) { return [Socket.Address(address, port: .init(configuration.port))] }
+            let port = configuration.port.value
+            let name: Swift.String
+            switch configuration.host {
+            case .network(.ipv4(let address)): return [Socket.Address(.v4(address), port: .init(port))]
+            case .network(.ipv6(let address)): return [Socket.Address(.v6(address.address), port: .init(port))]
+            case .network(.registeredName(let registered)): name = registered
+            case .socket: throw PostgreSQL.Error(kind: .connect, message: "the socket directory \(configuration.host) names no socket")
+            }
             let domain: IETF.RFC.`1035`.Domain
             do {
-                domain = try IETF.RFC.`1035`.Domain(configuration.host)
+                domain = try IETF.RFC.`1035`.Domain(name)
             } catch {
                 throw PostgreSQL.Error(kind: .connect, message: "the host \(configuration.host): \(error)")
             }
@@ -85,14 +93,7 @@
             guard !found.isEmpty else {
                 throw PostgreSQL.Error(kind: .connect, message: "the host \(configuration.host) has no address")
             }
-            return found.map { Socket.Address($0, port: .init(configuration.port)) }
-        }
-
-        static func literal(_ host: Swift.String) -> IP.Address? {
-            if let address = try? IETF.RFC.`791`.IPv4.Address(host) { return .v4(address) }
-            let text = host.hasPrefix("[") && host.hasSuffix("]") ? Swift.String(host.dropFirst().dropLast()) : host
-            if let address = try? IETF.RFC.`4291`.IPv6.Address(ascii: text.utf8.map(Byte.init(bitPattern:))) { return .v6(address) }
-            return nil
+            return found.map { Socket.Address($0, port: .init(port)) }
         }
 
         static func connect(_ addresses: [Socket.Address], io: IO<Socket.Capabilities>) async throws(PostgreSQL.Error) -> Socket.Connection {
@@ -165,10 +166,18 @@
             if configuration.tls.mode == .verified {
                 try configuration.requireNamedHostForVerifiedTLS()
             }
-            if Self.literal(configuration.host) == nil, let domain = try? IETF.RFC.`1123`.Domain(configuration.host) {
-                return .dns(domain)
+            let literal: IP.Address?
+            switch configuration.host {
+            case .network(.ipv4(let address)): literal = .v4(address)
+            case .network(.ipv6(let address)): literal = .v6(address.address)
+
+            case .network(.registeredName(let name)):
+                if let domain = try? IETF.RFC.`1123`.Domain(name) { return .dns(domain) }
+                literal = nil
+
+            case .socket: literal = nil
             }
-            switch Self.literal(configuration.host) ?? addresses.first.flatMap(IP.Address.init) {
+            switch literal ?? addresses.first.flatMap(IP.Address.init) {
             case .v4(let address): return .ipv4(address)
             case .v6(let address): return .ipv6(address)
             case nil: throw PostgreSQL.Error(kind: .tls, message: "the host \(configuration.host) names no server to verify")

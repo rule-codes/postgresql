@@ -1,9 +1,16 @@
 import Foundation
+import IETF_RFC_3986
 import PostgreSQL
 import PostgreSQL_Test_Support
 import Testing
 
 @Suite struct `Configuration Tests` {}
+
+extension PostgreSQL.Configuration {
+    fileprivate init(url text: String, defaultMode: TLS.Mode = .disabled) throws {
+        try self.init(IETF.RFC.`3986`.URI(text), defaultMode: defaultMode)
+    }
+}
 
 extension `Configuration Tests` {
     @Suite struct `Configuration from an environment` {
@@ -183,26 +190,26 @@ extension `Configuration Tests` {
         @Test func `reads a host that starts with a slash as the directory of a Unix-domain socket`() throws {
             let encoded = try PostgreSQL.Configuration(url: "postgres://maker@%2Fvar%2Frun%2Fpostgresql:6543/directory")
             #expect(encoded.host == "/var/run/postgresql")
-            #expect(encoded.socket == "/var/run/postgresql/.s.PGSQL.6543")
+            #expect(encoded.socket.map { "\($0)" } == "/var/run/postgresql/.s.PGSQL.6543")
             let parameter = try PostgreSQL.Configuration(url: "postgres://maker@ignored/directory?host=%2Ftmp")
             #expect(parameter.host == "/tmp")
-            #expect(parameter.socket == "/tmp/.s.PGSQL.5432")
+            #expect(parameter.socket.map { "\($0)" } == "/tmp/.s.PGSQL.5432")
         }
 
         @Test func `reads a URL with no host as the default socket, as the account the process runs as`() throws {
             let configuration = try PostgreSQL.Configuration(url: "postgres:///directory")
-            #expect(configuration.host == PostgreSQL.Configuration.defaultSocketDirectory)
-            #expect(configuration.socket == PostgreSQL.Configuration.defaultSocketDirectory + "/.s.PGSQL.5432")
+            #expect(configuration.host == .socket(PostgreSQL.Configuration.defaultSocketDirectory))
+            #expect(configuration.socket.map { "\($0)" } == "\(PostgreSQL.Configuration.defaultSocketDirectory)/.s.PGSQL.5432")
             #expect(configuration.user == ProcessInfo.processInfo.userName)
             #expect(configuration.password == nil)
             #expect(configuration.database == "directory")
-            #expect(try PostgreSQL.Configuration(url: "postgres://u@/d").host == PostgreSQL.Configuration.defaultSocketDirectory)
+            #expect(try PostgreSQL.Configuration(url: "postgres://u@/d").host == .socket(PostgreSQL.Configuration.defaultSocketDirectory))
             #expect(try PostgreSQL.Configuration(url: "postgres://").database == ProcessInfo.processInfo.userName)
         }
 
         @Test func `names no socket for a host reached over TCP`() {
             #expect(PostgreSQL.Configuration(host: "localhost", user: "u", database: "d").socket == nil)
-            #expect(PostgreSQL.Configuration(host: "/tmp/", port: 5433, user: "u", database: "d").socket == "/tmp/.s.PGSQL.5433")
+            #expect(PostgreSQL.Configuration(host: "/tmp/", port: 5433, user: "u", database: "d").socket.map { "\($0)" } == "/tmp/.s.PGSQL.5433")
         }
 
         @Test(arguments: [
@@ -210,18 +217,18 @@ extension `Configuration Tests` {
             ("u@h/d", .invalidURL(.scheme, "u@h/d")),
             ("postgres://h/d", .invalidURL(.user, "no user")),
             ("postgres://u@h:0/d", .invalidURL(.port, "0")),
-            ("postgres://u@h:65536/d", .invalidURL(.port, "65536")),
-            ("postgres://u@h:port/d", .invalidURL(.port, "port")),
-            ("postgres://u:%zz@h/d", .invalidURL(.password, "%zz")),
-            ("postgres://u%2@h/d", .invalidURL(.user, "u%2")),
             ("postgres://u@h/d%ff", .invalidURL(.database, "d%ff")),
-            ("postgres://u@[::1/d", .invalidURL(.host, "[::1")),
             ("postgres://u@h/d?sslmode=prefer", .invalidURL(.sslmode, "prefer")),
             ("postgres://u@h/d?sslrootcert=", .invalidURL(.sslrootcert, "no file")),
             ("postgres://u@%2/d", .invalidURL(.host, "%2")),
         ])
         func `names the part that is wrong`(url: String, error: PostgreSQL.Configuration.Error) {
             #expect(throws: error) { try PostgreSQL.Configuration(url: url) }
+        }
+
+        @Test(arguments: ["postgres://u@h:65536/d", "postgres://u@h:port/d", "postgres://u:%zz@h/d", "postgres://u%2@h/d", "postgres://u@[::1/d"])
+        func `refuses a text that is no URI before it reads it`(text: String) {
+            #expect(throws: IETF.RFC.`3986`.Error.self) { try IETF.RFC.`3986`.URI(text) }
         }
     }
 }

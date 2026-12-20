@@ -47,7 +47,7 @@
 
         @Test func `a fresh database gets each member's tables in its own schema, and a second install changes nothing`() async throws {
             let schemas = Self.schemas
-            #expect(schemas.path == ["shelves", "desk", "public"])
+            #expect(schemas.path.map(\.name) == ["shelves", "desk", "public"])
             let database = try Self.searching(schemas)
             try await schemas.install(on: database)
             let first = try await Self.tables(of: database)

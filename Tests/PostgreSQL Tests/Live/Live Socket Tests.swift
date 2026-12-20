@@ -1,5 +1,6 @@
 #if Socket && !os(Windows)
     import Foundation
+    import IETF_RFC_3986
     import ISO_9075_Call_Level_Interface
     import PostgreSQL
     import Testing
@@ -8,14 +9,14 @@
         @Suite(
             .enabled(
                 if: FileManager.default.fileExists(
-                    atPath: PostgreSQL.Configuration.defaultSocketDirectory + "/.s.PGSQL.5432"
+                    atPath: "\(PostgreSQL.Configuration.defaultSocketDirectory)/.s.PGSQL.5432"
                 ),
                 "no server listens on a Unix-domain socket in the default directory"
             )
         )
         struct `Live Unix-domain socket` {
             @Test func `postgres:/// connects through the socket with no host, port or password`() async throws {
-                let configuration = try PostgreSQL.Configuration(url: "postgres:///postgres")
+                let configuration = try PostgreSQL.Configuration(IETF.RFC.`3986`.URI("postgres:///postgres"))
                 #expect(configuration.password == nil)
                 let database = try PostgreSQL.Database(configuration: configuration)
                 let rows: [[ISO.`9075`.Value]]

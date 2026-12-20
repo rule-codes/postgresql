@@ -1,5 +1,7 @@
 #if Socket && !os(Windows)
     internal import File_System
+    internal import IETF_RFC_3986
+    internal import ISO_9075
     internal import PostgreSQL_SQL
     internal import PostgreSQL_Wire
     internal import TLS
@@ -13,27 +15,18 @@
                 PostgreSQL.Wire.Parameter(name: "TimeZone", value: "UTC"),
             ]
             if !schemas.isEmpty {
-                parameters.append(PostgreSQL.Wire.Parameter(name: "search_path", value: path))
+                let searched = schemas.map(\.delimited).joined(separator: ",")
+                parameters.append(PostgreSQL.Wire.Parameter(name: "search_path", value: searched))
             }
             return parameters
         }
 
-        var path: Swift.String {
-            schemas.map { "\"" + $0.replacing("\"", with: "\"\"") + "\"" }.joined(separator: ",")
-        }
-
         func requireNamedHostForVerifiedTLS() throws(PostgreSQL.Error) {
-            guard tls.mode == .verified, isAddress(host) else { return }
+            guard tls.mode == .verified, case .network(let name) = host, name.registeredNameValue == nil else { return }
             throw PostgreSQL.Error(
                 kind: .tls,
                 message: "verified TLS checks the server's certificate against a host name, and \(host) is an address: connect by the name the certificate is for"
             )
-        }
-
-        private func isAddress(_ host: Swift.String) -> Bool {
-            if host.contains(":") { return true }
-            let parts = host.split(separator: ".", omittingEmptySubsequences: false)
-            return parts.count == 4 && parts.allSatisfy { part in UInt8(part) != nil }
         }
     }
 

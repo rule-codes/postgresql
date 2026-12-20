@@ -81,7 +81,7 @@
 
         @Test func `the sweep drops the test databases of this host's processes that are gone, and no other`() async throws {
             let random = UInt32.random(in: .min ... .max)
-            let orphan = ISO.`9075`.Identifier("scratch_h\(PostgreSQL.Test.Scratch.host)_p\(Int32.max)_\(random)")
+            let orphan = ISO.`9075`.Identifier("scratch_h\(PostgreSQL.Test.Scratch.machine)_p\(Int32.max)_\(random)")
             let foreign = ISO.`9075`.Identifier("scratch_h\(Self.otherHost)_p\(Int32.max)_\(random)")
             let other = ISO.`9075`.Identifier("scratchpad_\(random)")
             let administration = try await PostgreSQL.Test.Database.Administration(configuration: .test)
@@ -99,14 +99,14 @@
             await administration.close()
         }
 
-        static var otherHost: String { PostgreSQL.Test.Scratch.host == "00000000" ? "00000001" : "00000000" }
+        static var otherHost: String { PostgreSQL.Test.Scratch.machine == "00000000" ? "00000001" : "00000000" }
     }
 
     extension `Live Tests` {
         @Suite struct `Test database names` {
             @Test func `a name is orphaned only when it is a test database of this host and its process is gone`() {
                 let current = ISO.`9945`.Kernel.Process.ID.current.rawValue
-                let host = PostgreSQL.Test.Scratch.host
+                let host = PostgreSQL.Test.Scratch.machine
                 let other = `Live Tests`.`Live test databases`.otherHost
                 #expect(PostgreSQL.Test.Scratch.isOrphaned("scratch_h\(host)_p\(Int32.max)_0"))
                 #expect(!PostgreSQL.Test.Scratch.isOrphaned("scratch_h\(host)_p\(current)_0"))
@@ -125,7 +125,7 @@
             @Test
             func `a connection looks names up in the configuration's schemas, in order`() async throws {
                 var configuration = PostgreSQL.Test.Database.database.configuration
-                configuration.schemas = ["first", "second"]
+                configuration.schemas = [ISO.`9075`.Identifier("first"), ISO.`9075`.Identifier("second")]
                 configuration.poolSize = 1
                 let database = try PostgreSQL.Database(configuration: configuration)
                 _ = try await database.write(transaction: .omitted) { connection in

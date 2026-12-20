@@ -1,4 +1,5 @@
 #if Socket && !os(Windows)
+    import IETF_RFC_3986
     import ISO_9075_Call_Level_Interface
     import ISO_9075
     import PostgreSQL

@@ -1,5 +1,6 @@
 #if Socket && !os(Windows)
     public import Cardinal
+    public import ISO_9075
     import ISO_9075_Call_Level_Interface
     public import PostgreSQL
     import SQL
@@ -16,9 +17,7 @@
     }
 
     extension PostgreSQL.Schemas {
-        // swift-linter:disable:next raw concept
-        // REASON: PostgreSQL's search_path, a list of schema names; it is no path in a file system.
-        public var path: [String] { members.map(\.name) + ["public"] }
+        public var path: [ISO.`9075`.Identifier] { members.map { ISO.`9075`.Identifier($0.name) } + [ISO.`9075`.Identifier("public")] }
 
         public func install(
             on database: PostgreSQL.Database,
@@ -34,7 +33,7 @@
                 throw .database(error)
             }
             let names = searched.first.map { $0.split(separator: ",").map { String($0.filter { $0 != "\"" && $0 != " " }) } } ?? []
-            guard names == path else { throw .path(found: searched.first ?? "", wanted: path) }
+            guard names == path.map(\.name) else { throw .path(found: searched.first ?? "", wanted: path.map(\.name)) }
             var attempt: Cardinal = 1
             while true {
                 do throws(ISO.`9075`.Failure<Failure>) {

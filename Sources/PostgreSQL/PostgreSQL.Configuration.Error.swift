@@ -1,3 +1,4 @@
+public import IETF_RFC_3986
 public import PostgreSQL_SQL
 
 extension PostgreSQL.Configuration {
@@ -7,6 +8,10 @@ extension PostgreSQL.Configuration {
         case invalidPort(String)
 
         case invalidURL(Part, String)
+
+        case invalidURI(IETF.RFC.`3986`.Error)
+
+        case invalidHost(String)
     }
 }
 
@@ -16,6 +21,8 @@ extension PostgreSQL.Configuration.Error {
         case .missing(let variable): Self.joined("no ", variable, " in the environment")
         case .invalidPort(let port): Self.joined("", port, " is not a port")
         case .invalidURL(let part, let found): Self.joined("the URL's ", part.rawValue, " is wrong: ", found)
+        case .invalidURI(let error): Self.joined("the URL is wrong: ", "\(error)", "")
+        case .invalidHost(let host): Self.joined("", host, " is not a host")
         }
     }
 

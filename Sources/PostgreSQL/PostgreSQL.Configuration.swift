@@ -1,5 +1,8 @@
 public import Cardinal
 internal import Environment
+public import File_System
+public import IETF_RFC_3986
+public import ISO_9075
 public import PostgreSQL_SQL
 
 #if canImport(ISO_9945_Kernel_Identity)
@@ -10,19 +13,15 @@ public import PostgreSQL_SQL
 
 extension PostgreSQL {
     public struct Configuration: Sendable, Hashable {
-        // swift-linter:disable:next raw concept
-        // REASON: libpq's host, which is a host name, an address, or the directory of a Unix-domain socket; RFC_3986.URI.Host holds only the first two, and ietf-rfc-3986 is not in this package's graph.
-        public var host: String
+        public var host: Host
 
-        // swift-linter:disable:next raw concept
-        // REASON: libpq's port, which also names the socket file `.s.PGSQL.<port>`; ietf-rfc-3986 is not in this package's graph.
-        public var port: UInt16
+        public var port: IETF.RFC.`3986`.URI.Port
 
-        public var user: String
+        public var user: Swift.String
 
-        public var password: String?
+        public var password: Swift.String?
 
-        public var database: String
+        public var database: Swift.String
 
         public var tls: TLS
 
@@ -30,18 +29,14 @@ extension PostgreSQL {
 
         public var timeout: Timeout
 
-        public var schemas: [String] = []
+        public var schemas: [ISO.`9075`.Identifier] = []
 
         public init(
-            // swift-linter:disable:next raw concept
-            // REASON: libpq's host, which is a host name, an address, or the directory of a Unix-domain socket; RFC_3986.URI.Host holds only the first two, and ietf-rfc-3986 is not in this package's graph.
-            host: String,
-            // swift-linter:disable:next raw concept
-            // REASON: libpq's port, which also names the socket file `.s.PGSQL.<port>`; ietf-rfc-3986 is not in this package's graph.
-            port: UInt16 = 5432,
-            user: String,
-            password: String? = nil,
-            database: String,
+            host: Host,
+            port: IETF.RFC.`3986`.URI.Port = 5432,
+            user: Swift.String,
+            password: Swift.String? = nil,
+            database: Swift.String,
             tls: TLS = .disabled,
             poolSize: Cardinal = 10,
             timeout: Timeout = Timeout()
@@ -59,30 +54,34 @@ extension PostgreSQL {
 }
 
 extension PostgreSQL.Configuration {
-    public var socket: String? {
-        guard host.hasPrefix("/") else { return nil }
-        return "\(host)\(host.hasSuffix("/") ? "" : "/").s.PGSQL.\(port)"
+    public var socket: File.Path? {
+        guard case .socket(let directory) = host else { return nil }
+        return directory.path / File.Path.Component(unchecked: ".s.PGSQL.\(port.value)")
     }
 
-    // swift-linter:disable:next raw concept
-    // REASON: a directory that ``host`` names as text, as libpq does; file-system's File.Directory is not in this package's graph.
-    public static var defaultSocketDirectory: String {
+    public static var defaultSocketDirectory: File.Directory {
         #if os(Linux) || os(Android)
-            "/var/run/postgresql"
+            File.Directory("/var/run/postgresql")
         #else
-            "/tmp"
+            File.Directory("/tmp")
         #endif
     }
 }
 
 extension PostgreSQL.Configuration {
-    public init(environment: [String: String]) throws(Error) {
+    public init(environment: [Swift.String: Swift.String]) throws(Error) {
         let mode = environment["DATABASE_SSLMODE"] ?? environment["POSTGRES_SSLMODE"]
-        if let url = environment["DATABASE_URL"] {
-            try self.init(url: url, defaultMode: try mode.map(Self.mode) ?? .disabled)
+        if let text = environment["DATABASE_URL"] {
+            let uri: IETF.RFC.`3986`.URI
+            do {
+                uri = try IETF.RFC.`3986`.URI(text)
+            } catch {
+                throw .invalidURI(error)
+            }
+            try self.init(uri, defaultMode: try mode.map(Self.mode) ?? .disabled)
             return
         }
-        func value(_ name: String, _ alternative: String) throws(Error) -> String {
+        func value(_ name: Swift.String, _ alternative: Swift.String) throws(Error) -> Swift.String {
             guard let value = environment[name] ?? environment[alternative] else {
                 throw .missing(variable: name + " or " + alternative)
             }
@@ -90,6 +89,7 @@ extension PostgreSQL.Configuration {
         }
         let port = try value("DATABASE_PORT", "POSTGRES_PORT")
         guard let number = UInt16(port), number > 0 else { throw .invalidPort(port) }
+        let host = try Host(try value("DATABASE_HOST", "POSTGRES_HOST"))
         var tls = TLS.disabled
         if let mode {
             tls.mode = try Self.mode(mode)
@@ -98,8 +98,8 @@ extension PostgreSQL.Configuration {
             tls.rootCertificates = [.file(file)]
         }
         self.init(
-            host: try value("DATABASE_HOST", "POSTGRES_HOST"),
-            port: number,
+            host: host,
+            port: IETF.RFC.`3986`.URI.Port(number),
             user: try value("DATABASE_USER", "POSTGRES_USER"),
             password: environment["DATABASE_PASSWORD"] ?? environment["POSTGRES_PASSWORD"],
             database: try value("DATABASE_NAME", "POSTGRES_DB"),
@@ -109,11 +109,10 @@ extension PostgreSQL.Configuration {
 }
 
 extension PostgreSQL.Configuration {
-    // swift-linter:disable:next raw concept
-    // REASON: a libpq connection URI, which RFC 3986 does not cover: its host can be a socket directory, given percent-encoded or as the `host` parameter; ietf-rfc-3986 is not in this package's graph.
-    public init(url: String, defaultMode: TLS.Mode = .disabled) throws(Error) {
+    public init(_ uri: IETF.RFC.`3986`.URI, defaultMode: TLS.Mode = .disabled) throws(Error) {
+        let url = uri.value
         guard let schemeEnd = url.firstRange(of: "://") else { throw .invalidURL(.scheme, url) }
-        let scheme = String(url[..<schemeEnd.lowerBound])
+        let scheme = Swift.String(url[..<schemeEnd.lowerBound])
         guard scheme == "postgres" || scheme == "postgresql" else { throw .invalidURL(.scheme, scheme) }
 
         var rest = url[schemeEnd.upperBound...]
@@ -130,7 +129,7 @@ extension PostgreSQL.Configuration {
 
         var authority = rest
         var user = ""
-        var password: String?
+        var password: Swift.String?
         if let at = authority.lastIndex(of: "@") {
             let userInfo = authority[..<at]
             authority = authority[authority.index(after: at)...]
@@ -145,11 +144,11 @@ extension PostgreSQL.Configuration {
         var named: Substring
         var port: Substring?
         if authority.hasPrefix("[") {
-            guard let close = authority.firstIndex(of: "]") else { throw .invalidURL(.host, String(authority)) }
+            guard let close = authority.firstIndex(of: "]") else { throw .invalidURL(.host, Swift.String(authority)) }
             named = authority[authority.index(after: authority.startIndex)..<close]
             let after = authority[authority.index(after: close)...]
             if !after.isEmpty {
-                guard after.hasPrefix(":") else { throw .invalidURL(.host, String(authority)) }
+                guard after.hasPrefix(":") else { throw .invalidURL(.host, Swift.String(authority)) }
                 port = after.dropFirst()
             }
         } else if let colon = authority.lastIndex(of: ":") {
@@ -162,7 +161,7 @@ extension PostgreSQL.Configuration {
 
         var number: UInt16 = 5432
         if let port {
-            guard let parsed = UInt16(port), parsed > 0 else { throw .invalidURL(.port, String(port)) }
+            guard let parsed = UInt16(port), parsed > 0 else { throw .invalidURL(.port, Swift.String(port)) }
             number = parsed
         }
 
@@ -170,7 +169,7 @@ extension PostgreSQL.Configuration {
         var roots: [TLS.Certificate] = []
         for parameter in query.split(separator: "&") {
             let pair = parameter.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-            let name = String(pair[0])
+            let name = Swift.String(pair[0])
             let value = pair.count > 1 ? pair[1] : ""
             switch name {
             case "sslmode":
@@ -190,21 +189,30 @@ extension PostgreSQL.Configuration {
         }
         tls.rootCertificates = roots
 
-        if host.isEmpty { host = Self.defaultSocketDirectory }
-        if user.isEmpty, host.hasPrefix("/"), let account = Self.account {
+        let server: Host
+        if host.isEmpty {
+            server = .socket(Self.defaultSocketDirectory)
+        } else {
+            do throws(Error) {
+                server = try Host(host)
+            } catch {
+                throw .invalidURL(.host, host)
+            }
+        }
+        if user.isEmpty, case .socket = server, let account = Self.account {
             user = account
         }
         guard !user.isEmpty else { throw .invalidURL(.user, "no user") }
         let database = path.isEmpty ? user : try Self.decoded(path, .database)
 
-        self.init(host: host, port: number, user: user, password: password, database: database, tls: tls)
+        self.init(host: server, port: IETF.RFC.`3986`.URI.Port(number), user: user, password: password, database: database, tls: tls)
     }
 
-    package static var environment: [String: String] {
+    package static var environment: [Swift.String: Swift.String] {
         Environment.read.all()
     }
 
-    static var account: String? {
+    static var account: Swift.String? {
         #if canImport(ISO_9945_Kernel_Identity)
             let id = ISO.`9945`.Kernel.User.Effective.id()
             do throws(ISO.`9945`.Kernel.User.Database.Error) {
@@ -221,7 +229,7 @@ extension PostgreSQL.Configuration {
         #endif
     }
 
-    static func mode(_ value: String) throws(Error) -> TLS.Mode {
+    static func mode(_ value: Swift.String) throws(Error) -> TLS.Mode {
         switch value {
         case "disable": .disabled
         case "require": .required
@@ -230,8 +238,8 @@ extension PostgreSQL.Configuration {
         }
     }
 
-    static func decoded(_ text: Substring, _ part: Error.Part) throws(Error) -> String {
-        guard text.contains("%") else { return String(text) }
+    static func decoded(_ text: Substring, _ part: Error.Part) throws(Error) -> Swift.String {
+        guard text.contains("%") else { return Swift.String(text) }
         var bytes: [UInt8] = []
         var index = text.utf8.startIndex
         let utf8 = text.utf8
@@ -241,7 +249,7 @@ extension PostgreSQL.Configuration {
                 let first = utf8.index(after: index)
                 guard first < utf8.endIndex, utf8.index(after: first) < utf8.endIndex,
                     let high = Self.hex(utf8[first]), let low = Self.hex(utf8[utf8.index(after: first)])
-                else { throw .invalidURL(part, String(text)) }
+                else { throw .invalidURL(part, Swift.String(text)) }
                 bytes.append(high << 4 | low)
                 index = utf8.index(first, offsetBy: 2)
             } else {
@@ -249,7 +257,7 @@ extension PostgreSQL.Configuration {
                 index = utf8.index(after: index)
             }
         }
-        guard let decoded = String(validating: bytes, as: UTF8.self) else { throw .invalidURL(part, String(text)) }
+        guard let decoded = Swift.String(validating: bytes, as: UTF8.self) else { throw .invalidURL(part, Swift.String(text)) }
         return decoded
     }
 
