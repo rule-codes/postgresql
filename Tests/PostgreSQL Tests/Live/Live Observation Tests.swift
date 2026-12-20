@@ -74,6 +74,28 @@
                 #expect(slept?.failure != nil)
                 #expect((slept?.duration ?? .zero) >= .milliseconds(900))
             }
+
+            @Test(.timeLimit(.minutes(1))) func `a statement over its bound is logged, one within it is not`() async throws {
+                let logged = Mutex<[String]>([])
+                let database = try PostgreSQL.Database(configuration: PostgreSQL.Test.Database.database.configuration)
+                let subscription = database.log(over: .init(rows: 1, duration: .seconds(60))) { line in logged.withLock { $0.append(line) } }
+                try await database.write { connection throws(ISO.`9075`.Error) in
+                    try Account.insert {
+                        Account(id: 21, owner: "ada", balance: 1)
+                        Account(id: 22, owner: "bob", balance: 2)
+                    }
+                    .execute(connection)
+                    _ = try Account.where { $0.id > 20 }.fetch.all(connection, maximum: 2)
+                    _ = try Account.where { $0.id.eq(21) }.fetch.all(connection, maximum: 1)
+                    try Account.where { $0.id > 20 }.delete().execute(connection)
+                }
+                subscription.cancel()
+                await database.close()
+                let lines = logged.withLock { $0 }
+                let selects = lines.filter { $0.contains("SELECT") }
+                #expect(selects.count == 1)
+                #expect(selects.first?.contains("gave 2 rows") == true)
+            }
         }
     }
 #endif
