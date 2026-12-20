@@ -48,8 +48,10 @@
 
         func result(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> PostgreSQL.Link.Outcome {
             if finishing.load(ordering: .sequentiallyConsistent) { return try answer(statement) }
-            return try observers.measure(statement.sql, rows: { Cardinal(UInt(clamping: $0.count ?? 0)) }) {
-                () throws(ISO.`9075`.Error) in try answer(statement)
+            return try observers.measure(statement.sql) { () throws(ISO.`9075`.Error) in
+                try answer(statement)
+            } rows: {
+                Cardinal(UInt(clamping: $0.count ?? 0))
             }
         }
 
