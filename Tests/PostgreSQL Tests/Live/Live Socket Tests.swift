@@ -7,6 +7,7 @@
 
     extension `Live Tests` {
         @Suite(
+            .timeLimit(.minutes(1)),
             .enabled(
                 if: FileManager.default.fileExists(
                     atPath: "\(PostgreSQL.Configuration.defaultSocketDirectory)/.s.PGSQL.5432"

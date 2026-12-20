@@ -6,7 +6,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .postgreSQL(configuration: .test))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test))
         struct `Live decoding` {
             var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
 

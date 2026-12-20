@@ -11,6 +11,7 @@
 
     extension `Live Tests` {
         @Suite(
+            .timeLimit(.minutes(1)),
             .serialized,
             .postgreSQL(configuration: .test, setUp: [#"CREATE TABLE "writes" ("writer" BIGINT PRIMARY KEY)"#])
         )

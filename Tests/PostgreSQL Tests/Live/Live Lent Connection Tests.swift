@@ -25,7 +25,7 @@
     }
 
     extension `Live Tests` {
-        @Suite(.postgreSQL(configuration: .test, setUp: [#"CREATE TABLE "lent_items" ("id" INTEGER PRIMARY KEY)"#]))
+        @Suite(.timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: [#"CREATE TABLE "lent_items" ("id" INTEGER PRIMARY KEY)"#]))
         struct `Live Lent Connection Tests` {
             var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
 

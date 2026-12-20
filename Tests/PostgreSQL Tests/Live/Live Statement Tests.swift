@@ -8,7 +8,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
         struct `Live statements` {
             typealias Account = Fixtures.Account
 
@@ -52,7 +52,7 @@
     }
 
     extension `Live Tests` {
-        @Suite(.serialized, .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
         struct `Live transactions` {
             typealias Account = Fixtures.Account
 
@@ -109,7 +109,7 @@
     }
 
     extension `Live Tests` {
-        @Suite(.serialized, .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
         struct `Live cursors` {
             typealias Score = Fixtures.Score
 

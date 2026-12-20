@@ -44,7 +44,7 @@
     }
 
     extension `Live Tests`.`Live test databases` {
-        @Suite struct `Each test` {
+        @Suite(.timeLimit(.minutes(1))) struct `Each test` {
             @Test(arguments: 0..<4)
             func `gets the seeded rows in a database of its own`(_ index: Int) async throws {
                 let database = PostgreSQL.Test.Database.database
@@ -65,21 +65,21 @@
             }
         }
 
-        @Suite struct `The seed` {
+        @Suite(.timeLimit(.minutes(1))) struct `The seed` {
             @Test func `ran once for every suite under the one that carries the trait`() async throws {
                 #expect(try await `Live Tests`.`Live test databases`.count(on: PostgreSQL.Test.Database.database) == 2)
                 #expect(seeds.withLock { $0 } == 1)
             }
         }
 
-        @Test func `a test may drop its database, and its scope then finds nothing to drop`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `a test may drop its database, and its scope then finds nothing to drop`() async throws {
             let name = PostgreSQL.Test.Database.database.configuration.database
             #expect(try await Self.names().contains(name))
             try await PostgreSQL.Test.Database.drop()
             #expect(!(try await Self.names().contains(name)))
         }
 
-        @Test func `the sweep drops the test databases of this host's processes that are gone, and no other`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `the sweep drops the test databases of this host's processes that are gone, and no other`() async throws {
             let random = UInt32.random(in: .min ... .max)
             let orphan = ISO.`9075`.Identifier("scratch_h\(PostgreSQL.Test.Scratch.machine)_p\(Int32.max)_\(random)")
             let foreign = ISO.`9075`.Identifier("scratch_h\(Self.otherHost)_p\(Int32.max)_\(random)")
@@ -103,7 +103,7 @@
     }
 
     extension `Live Tests` {
-        @Suite struct `Test database names` {
+        @Suite(.timeLimit(.minutes(1))) struct `Test database names` {
             @Test func `a name is orphaned only when it is a test database of this host and its process is gone`() {
                 let current = ISO.`9945`.Kernel.Process.ID.current.rawValue
                 let host = PostgreSQL.Test.Scratch.machine
@@ -121,7 +121,7 @@
 
 #if Socket && !os(Windows)
     extension `Live Tests`.`Live test databases` {
-        @Suite struct `Schemas` {
+        @Suite(.timeLimit(.minutes(1))) struct `Schemas` {
             @Test
             func `a connection looks names up in the configuration's schemas, in order`() async throws {
                 var configuration = PostgreSQL.Test.Database.database.configuration

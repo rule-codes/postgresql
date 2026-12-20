@@ -8,7 +8,7 @@
 
     extension PostgreSQL.Database {
         @Suite struct Test {
-            @Suite(.postgreSQL(configuration: .test, setUp: []))
+            @Suite(.timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: []))
             struct Integration {}
         }
     }

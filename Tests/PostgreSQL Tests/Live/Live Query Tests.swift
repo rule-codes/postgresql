@@ -8,7 +8,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .postgreSQL(configuration: .test, setUp: Fixtures.schema + Fixtures.seed))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema + Fixtures.seed))
         struct `Live queries` {
             typealias Score = Fixtures.Score
             typealias Article = Fixtures.Article

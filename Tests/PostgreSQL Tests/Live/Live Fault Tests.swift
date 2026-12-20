@@ -8,7 +8,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .postgreSQL(configuration: .test, setUp: []))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: []))
         struct `Live faults` {
             @Test(arguments: PostgreSQL.Fault.allCases)
             func `the database gets through the fault`(_ fault: PostgreSQL.Fault) async throws {

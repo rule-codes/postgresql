@@ -7,7 +7,7 @@
     import Testing
 
     extension PostgreSQL.Database.Test.Integration {
-        @Test func `PostgreSQL's full-text search keeps the search laws, as SQLite does`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `PostgreSQL's full-text search keeps the search laws, as SQLite does`() async throws {
             let violations = try await Laws.search(
                 of: PostgreSQL.Test.Database.database,
                 engine: .postgreSQL(.english),

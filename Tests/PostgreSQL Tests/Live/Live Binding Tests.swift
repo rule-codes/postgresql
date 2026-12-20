@@ -10,7 +10,7 @@
     import Time
 
     extension `Live Tests` {
-        @Suite(.serialized, .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
         struct `Live bindings` {
             typealias Sample = Fixtures.Sample
 

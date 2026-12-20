@@ -19,6 +19,7 @@
             defer { workers.release(thread) }
             let core = PostgreSQL.Connection.Core(lease.session, limit: configuration.timeout.statement, observers: observers)
             let stopping = PostgreSQL.Database.Stopping()
+            // SAFETY: `work` is only read by the worker thread, which this call awaits before it returns.
             nonisolated(unsafe) let work = body
             let outcome = await withTaskCancellationHandler {
                 await Self.outcome(of: thread.worker, on: core, begin: begin, end: end, unsafe work)

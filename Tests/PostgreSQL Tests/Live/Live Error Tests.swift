@@ -7,7 +7,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .postgreSQL(configuration: .test, setUp: [#"CREATE TABLE "keys" ("key" TEXT PRIMARY KEY)"#]))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: [#"CREATE TABLE "keys" ("key" TEXT PRIMARY KEY)"#]))
         struct `Live errors` {
             var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
 

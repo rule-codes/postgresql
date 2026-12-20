@@ -8,6 +8,7 @@
 
     extension `Live Tests` {
         @Suite(
+            .timeLimit(.minutes(1)),
             .serialized,
             .enabled(
                 if: ProcessInfo.processInfo.environment["POSTGRES_TLS_MISMATCHED_HOST"] != nil,
