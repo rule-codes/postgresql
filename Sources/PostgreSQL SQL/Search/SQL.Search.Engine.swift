@@ -23,8 +23,8 @@ extension SQL.Search.Engine {
                 "ts_rank(\(vector(column)), \(query(group)))"
             },
             highlighting: { column, group, words in
-                let most = Swift.max(words, 2)
-                let options = "StartSel=\(SQL.Search.Snippet.open), StopSel=\(SQL.Search.Snippet.close), MaxWords=\(most), MinWords=\(most / 2)"
+                let most = Swift.max(words, 2 as Cardinal)
+                let options = "StartSel=\(SQL.Search.Snippet.open), StopSel=\(SQL.Search.Snippet.close), MaxWords=\(most), MinWords=\(most.rawValue / 2)"
                 return "ts_headline(\(configuration.queryFragment), \(column.reference), \(query(group)), \(text: options))"
             },
             containing: { text, needle in
