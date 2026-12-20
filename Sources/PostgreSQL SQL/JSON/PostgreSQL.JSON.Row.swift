@@ -11,7 +11,7 @@ extension PostgreSQL.JSON {
         var values: IndexingIterator<[IETF.RFC.`8259`.Value?]>
 
         init<On: SQL.Table>(_ object: IETF.RFC.`8259`.Object, as _: On.Type) {
-            self.values = On.TableColumns.all
+            self.values = On.Definition.all
                 .map { column -> IETF.RFC.`8259`.Value? in
                     guard let value = object[column.name], !value.isNull else { return nil }
                     return value

@@ -3,57 +3,57 @@ public import SQL
 
 extension SQL.Table {
     public static func array<Value: SQL.Query.Bindable & SQL.Query.Decodable>(
-        of expression: (TableColumns) -> some SQL.Query.Expression<Value>
+        of expression: (Definition) -> some SQL.Query.Expression<Value>
     ) -> SQL.Select<PostgreSQL.Array<Value>?, Self, ()> {
         select { expression($0).array() }
     }
 
     public static func array<Value: SQL.Query.Bindable & SQL.Query.Decodable>(
-        of expression: (TableColumns) -> some SQL.Query.Expression<Value>,
-        filter: (TableColumns) -> some SQL.Query.Expression<Bool>
+        of expression: (Definition) -> some SQL.Query.Expression<Value>,
+        filter: (Definition) -> some SQL.Query.Expression<Bool>
     ) -> SQL.Select<PostgreSQL.Array<Value>?, Self, ()> {
         select { expression($0).array(filter: filter($0)) }
     }
 
     public static func stddev<Value: _OptionalPromotable>(
-        of expression: (TableColumns) -> some SQL.Query.Expression<Value>
+        of expression: (Definition) -> some SQL.Query.Expression<Value>
     ) -> SQL.Select<Double?, Self, ()>
     where Value._Optionalized.Wrapped: Numeric {
         select { expression($0).stddev() }
     }
 
     public static func stddev<Value: _OptionalPromotable>(
-        of expression: (TableColumns) -> some SQL.Query.Expression<Value>,
-        filter: (TableColumns) -> some SQL.Query.Expression<Bool>
+        of expression: (Definition) -> some SQL.Query.Expression<Value>,
+        filter: (Definition) -> some SQL.Query.Expression<Bool>
     ) -> SQL.Select<Double?, Self, ()>
     where Value._Optionalized.Wrapped: Numeric {
         select { expression($0).stddev(filter: filter($0)) }
     }
 
     public static func variance<Value: _OptionalPromotable>(
-        of expression: (TableColumns) -> some SQL.Query.Expression<Value>
+        of expression: (Definition) -> some SQL.Query.Expression<Value>
     ) -> SQL.Select<Double?, Self, ()>
     where Value._Optionalized.Wrapped: Numeric {
         select { expression($0).variance() }
     }
 
     public static func variance<Value: _OptionalPromotable>(
-        of expression: (TableColumns) -> some SQL.Query.Expression<Value>,
-        filter: (TableColumns) -> some SQL.Query.Expression<Bool>
+        of expression: (Definition) -> some SQL.Query.Expression<Value>,
+        filter: (Definition) -> some SQL.Query.Expression<Bool>
     ) -> SQL.Select<Double?, Self, ()>
     where Value._Optionalized.Wrapped: Numeric {
         select { expression($0).variance(filter: filter($0)) }
     }
 
     public static func jsonb(
-        of expression: (TableColumns) -> some SQL.Query.Expression
+        of expression: (Definition) -> some SQL.Query.Expression
     ) -> SQL.Select<PostgreSQL.JSON.Text?, Self, ()> {
         Self.all.select().select { _ in expression(columns).jsonb() }
     }
 
     public static func jsonb<Expression: SQL.Query.Expression, Filter: SQL.Query.Expression<Bool>>(
-        of expression: (TableColumns) -> Expression,
-        filter: (TableColumns) -> Filter
+        of expression: (Definition) -> Expression,
+        filter: (Definition) -> Filter
     ) -> SQL.Select<PostgreSQL.JSON.Text?, Self, ()> {
         Self.all.select().select { _ in expression(columns).jsonb(filter: filter(columns)) }
     }
@@ -61,7 +61,7 @@ extension SQL.Table {
     public static func index<Value: PostgreSQL.JSON.Document>(
         _ method: PostgreSQL.Index = .gin,
         name: String? = nil,
-        on column: KeyPath<TableColumns, SQL.Columns.Stored<Self, Value>>,
+        on column: KeyPath<Definition, SQL.Columns.Stored<Self, Value>>,
         operators: PostgreSQL.JSON.Operators = .jsonb
     ) -> SQL.Expression<()> {
         let columnName = columns[keyPath: column].name
@@ -74,7 +74,7 @@ extension SQL.Table {
     public static func index<Value: PostgreSQL.JSON.Document>(
         _ method: PostgreSQL.Index = .gin,
         name: String? = nil,
-        on column: KeyPath<TableColumns, SQL.Columns.Stored<Self, Value>>,
+        on column: KeyPath<Definition, SQL.Columns.Stored<Self, Value>>,
         path: [String],
         operators: PostgreSQL.JSON.Operators = .jsonb
     ) -> SQL.Expression<()> {
@@ -105,7 +105,7 @@ extension SQL.Table {
     public static func index<Value: PostgreSQL.Search.Document>(
         _ method: PostgreSQL.Index = .gin,
         name: String? = nil,
-        on column: KeyPath<TableColumns, SQL.Columns.Stored<Self, Value>>
+        on column: KeyPath<Definition, SQL.Columns.Stored<Self, Value>>
     ) -> SQL.Expression<()> {
         let column = columns[keyPath: column].name
         return SQL.Expression(
@@ -116,7 +116,7 @@ extension SQL.Table {
     public static func index(
         _ method: PostgreSQL.Index = .gin,
         name: String? = nil,
-        searching column: KeyPath<TableColumns, SQL.Columns.Stored<Self, String>>,
+        searching column: KeyPath<Definition, SQL.Columns.Stored<Self, String>>,
         configuration: PostgreSQL.Search.Configuration
     ) -> SQL.Expression<()> {
         let column = columns[keyPath: column].name
