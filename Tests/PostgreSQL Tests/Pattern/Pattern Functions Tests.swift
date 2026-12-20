@@ -12,7 +12,7 @@ extension `Pattern Tests` {
 
         @Test func `ilike binds the pattern`() throws {
             #expect(
-                try PostgreSQL().render(title.ilike("a%").queryFragment)
+                try PostgreSQL().render(title.ilike("a%").fragment)
                     == ISO.`9075`.Rendering(
                         sql: #"("documents"."title" ILIKE $1)"#,
                         values: [.text("a%")]
@@ -22,7 +22,7 @@ extension `Pattern Tests` {
 
         @Test func `ilike binds an escape character`() throws {
             #expect(
-                try PostgreSQL().render(title.ilike("50\\%", escape: "\\").queryFragment)
+                try PostgreSQL().render(title.ilike("50\\%", escape: "\\").fragment)
                     == ISO.`9075`.Rendering(
                         sql: #"("documents"."title" ILIKE $1 ESCAPE $2)"#,
                         values: [.text("50\\%"), .text("\\")]
@@ -32,31 +32,31 @@ extension `Pattern Tests` {
 
         @Test func `similar to and not similar to`() throws {
             #expect(
-                try PostgreSQL().render(title.similar(to: "%(b|d)%").queryFragment)
+                try PostgreSQL().render(title.similar(to: "%(b|d)%").fragment)
                     == ISO.`9075`.Rendering(
                         sql: #"("documents"."title" SIMILAR TO $1)"#,
                         values: [.text("%(b|d)%")]
                     )
             )
-            #expect(try PostgreSQL().render((!title.similar(to: "%(b|d)%")).queryFragment).sql == #"NOT (("documents"."title" SIMILAR TO $1))"#)
+            #expect(try PostgreSQL().render((!title.similar(to: "%(b|d)%")).fragment).sql == #"NOT (("documents"."title" SIMILAR TO $1))"#)
         }
 
         @Test func `regex operators`() throws {
             #expect(
-                try PostgreSQL().render(title.matches("^A").queryFragment)
+                try PostgreSQL().render(title.matches("^A").fragment)
                     == ISO.`9075`.Rendering(
                         sql: #"("documents"."title" ~ $1)"#,
                         values: [.text("^A")]
                     )
             )
-            #expect(try PostgreSQL().render(title.matches("^a", .insensitive).queryFragment).sql == #"("documents"."title" ~* $1)"#)
-            #expect(try PostgreSQL().render((!title.matches("^A")).queryFragment).sql == #"NOT (("documents"."title" ~ $1))"#)
-            #expect(try PostgreSQL().render((!title.matches("^a", .insensitive)).queryFragment).sql == #"NOT (("documents"."title" ~* $1))"#)
+            #expect(try PostgreSQL().render(title.matches("^a", .insensitive).fragment).sql == #"("documents"."title" ~* $1)"#)
+            #expect(try PostgreSQL().render((!title.matches("^A")).fragment).sql == #"NOT (("documents"."title" ~ $1))"#)
+            #expect(try PostgreSQL().render((!title.matches("^a", .insensitive)).fragment).sql == #"NOT (("documents"."title" ~* $1))"#)
         }
 
         @Test func `regexp_like with flags`() throws {
             #expect(
-                try PostgreSQL().render(title.regexpLike("^a", flags: "i").queryFragment)
+                try PostgreSQL().render(title.regexpLike("^a", flags: "i").fragment)
                     == ISO.`9075`.Rendering(
                         sql: #"regexp_like("documents"."title", $1, $2)"#,
                         values: [.text("^a"), .text("i")]
@@ -65,10 +65,10 @@ extension `Pattern Tests` {
         }
 
         @Test func `regexp_count fills the start before flags`() throws {
-            #expect(try PostgreSQL().render(title.regexpCount("a").queryFragment).sql == #"regexp_count("documents"."title", $1)"#)
-            #expect(try PostgreSQL().render(title.regexpCount("a", start: 3).queryFragment).sql == #"regexp_count("documents"."title", $1, 3)"#)
+            #expect(try PostgreSQL().render(title.regexpCount("a").fragment).sql == #"regexp_count("documents"."title", $1)"#)
+            #expect(try PostgreSQL().render(title.regexpCount("a", start: 3).fragment).sql == #"regexp_count("documents"."title", $1, 3)"#)
             #expect(
-                try PostgreSQL().render(title.regexpCount("a", flags: "i").queryFragment)
+                try PostgreSQL().render(title.regexpCount("a", flags: "i").fragment)
                     == ISO.`9075`.Rendering(
                         sql: #"regexp_count("documents"."title", $1, 1, $2)"#,
                         values: [.text("a"), .text("i")]
@@ -77,14 +77,14 @@ extension `Pattern Tests` {
         }
 
         @Test func `regexp_instr places flags after the end option`() throws {
-            #expect(try PostgreSQL().render(title.regexpInstr("a", flags: "i").queryFragment).sql == #"regexp_instr("documents"."title", $1, 1, 1, 0, $2)"#)
-            #expect(try PostgreSQL().render(title.regexpInstr("a", occurrence: 2).queryFragment).sql == #"regexp_instr("documents"."title", $1, 1, 2)"#)
+            #expect(try PostgreSQL().render(title.regexpInstr("a", flags: "i").fragment).sql == #"regexp_instr("documents"."title", $1, 1, 1, 0, $2)"#)
+            #expect(try PostgreSQL().render(title.regexpInstr("a", occurrence: 2).fragment).sql == #"regexp_instr("documents"."title", $1, 1, 2)"#)
         }
 
         @Test func `regexp_replace uses the flags form without a start`() throws {
-            #expect(try PostgreSQL().render(title.regexpReplace("a", "b").queryFragment).sql == #"regexp_replace("documents"."title", $1, $2)"#)
+            #expect(try PostgreSQL().render(title.regexpReplace("a", "b").fragment).sql == #"regexp_replace("documents"."title", $1, $2)"#)
             #expect(
-                try PostgreSQL().render(title.regexpReplace("a", "b", flags: "g").queryFragment)
+                try PostgreSQL().render(title.regexpReplace("a", "b", flags: "g").fragment)
                     == ISO.`9075`.Rendering(
                         sql: #"regexp_replace("documents"."title", $1, $2, $3)"#,
                         values: [.text("a"), .text("b"), .text("g")]
@@ -93,14 +93,14 @@ extension `Pattern Tests` {
         }
 
         @Test func `regexp_replace keeps global flags with a start`() throws {
-            #expect(try PostgreSQL().render(title.regexpReplace("a", "b", start: 2, flags: "g").queryFragment).sql == #"regexp_replace("documents"."title", $1, $2, 2, 0, $3)"#)
-            #expect(try PostgreSQL().render(title.regexpReplace("a", "b", start: 2, flags: "i").queryFragment).sql == #"regexp_replace("documents"."title", $1, $2, 2, 1, $3)"#)
-            #expect(try PostgreSQL().render(title.regexpReplace("a", "b", start: 2).queryFragment).sql == #"regexp_replace("documents"."title", $1, $2, 2)"#)
+            #expect(try PostgreSQL().render(title.regexpReplace("a", "b", start: 2, flags: "g").fragment).sql == #"regexp_replace("documents"."title", $1, $2, 2, 0, $3)"#)
+            #expect(try PostgreSQL().render(title.regexpReplace("a", "b", start: 2, flags: "i").fragment).sql == #"regexp_replace("documents"."title", $1, $2, 2, 1, $3)"#)
+            #expect(try PostgreSQL().render(title.regexpReplace("a", "b", start: 2).fragment).sql == #"regexp_replace("documents"."title", $1, $2, 2)"#)
         }
 
         @Test func `regexp_substr fills the start before an occurrence`() throws {
             let expression: some SQL.Query.Expression<String?> = title.regexpSubstr("a+", occurrence: 2)
-            #expect(try PostgreSQL().render(expression.queryFragment).sql == #"regexp_substr("documents"."title", $1, 1, 2)"#)
+            #expect(try PostgreSQL().render(expression.fragment).sql == #"regexp_substr("documents"."title", $1, 1, 2)"#)
         }
 
         @Test func `ilike filters a select`() throws {

@@ -11,7 +11,7 @@
             batch: Cardinal
         ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<QueryValue.QueryOutput> where QueryValue: SQL.Query.Representable {
             try connection.cursor(query, batch: batch) { decoder throws(SQL.Query.Decoding.Error) in
-                try QueryValue(decoder: &decoder).queryOutput
+                try QueryValue(decoder: &decoder).output
             }
         }
 

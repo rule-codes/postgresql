@@ -8,7 +8,7 @@ extension SQL.Search.Engine {
         }
         let query: @Sendable (SQL.Search.Query.Group) -> ISO.`9075`.Fragment = { group in
             let parts: [ISO.`9075`.Fragment] = group.words.map { word in
-                "websearch_to_tsquery(\(configuration.queryFragment), \(bind: word))"
+                "websearch_to_tsquery(\(configuration.fragment), \(bind: word))"
             }
             return "(\(parts.joined(separator: " || ")))"
         }
@@ -25,7 +25,7 @@ extension SQL.Search.Engine {
             highlighting: { column, group, words in
                 let most = Swift.max(words, 2 as Cardinal)
                 let options = "StartSel=\(SQL.Search.Snippet.open), StopSel=\(SQL.Search.Snippet.close), MaxWords=\(most), MinWords=\(most.rawValue / 2)"
-                return "ts_headline(\(configuration.queryFragment), \(column.reference), \(query(group)), \(text: options))"
+                return "ts_headline(\(configuration.fragment), \(column.reference), \(query(group)), \(text: options))"
             },
             containing: { text, needle in
                 "(strpos(\(text), \(bind: needle)) > 0)"

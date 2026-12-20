@@ -31,7 +31,7 @@ extension SQL.Query.Expression where QueryValue == String {
         flags: String? = nil
     ) -> some SQL.Query.Expression<Bool> {
         SQL.Expression(
-            regexp("regexp_like", [String(pattern).queryFragment], [flags?.queryFragment], defaults: [""]),
+            regexp("regexp_like", [String(pattern).fragment], [flags?.fragment], defaults: [""]),
             as: Bool.self
         )
     }
@@ -46,8 +46,8 @@ extension SQL.Query.Expression where QueryValue == String {
         SQL.Expression(
             regexp(
                 "regexp_count",
-                [String(pattern).queryFragment],
-                [start.map(Self.literal), flags?.queryFragment],
+                [String(pattern).fragment],
+                [start.map(Self.literal), flags?.fragment],
                 defaults: ["1", ""]
             ),
             as: Int.self
@@ -65,8 +65,8 @@ extension SQL.Query.Expression where QueryValue == String {
         SQL.Expression(
             regexp(
                 "regexp_instr",
-                [String(pattern).queryFragment],
-                [start.map(Self.literal), occurrence.map(Self.literal), nil, flags?.queryFragment],
+                [String(pattern).fragment],
+                [start.map(Self.literal), occurrence.map(Self.literal), nil, flags?.fragment],
                 defaults: ["1", "1", "0", ""]
             ),
             as: Int.self
@@ -85,10 +85,10 @@ extension SQL.Query.Expression where QueryValue == String {
         SQL.Expression(
             regexp(
                 "regexp_replace",
-                [String(pattern).queryFragment, String(replacement).queryFragment],
+                [String(pattern).fragment, String(replacement).fragment],
                 start == nil && occurrence == nil
-                    ? [flags?.queryFragment]
-                    : [start.map(Self.literal), occurrence.map(Self.literal), flags?.queryFragment],
+                    ? [flags?.fragment]
+                    : [start.map(Self.literal), occurrence.map(Self.literal), flags?.fragment],
                 defaults: ["1", flags?.contains("g") == true ? "0" : "1", ""]
             ),
             as: String.self
@@ -106,8 +106,8 @@ extension SQL.Query.Expression where QueryValue == String {
         SQL.Expression(
             regexp(
                 "regexp_substr",
-                [String(pattern).queryFragment],
-                [start.map(Self.literal), occurrence.map(Self.literal), flags?.queryFragment],
+                [String(pattern).fragment],
+                [start.map(Self.literal), occurrence.map(Self.literal), flags?.fragment],
                 defaults: ["1", "1", ""]
             ),
             as: String?.self
@@ -133,7 +133,7 @@ extension SQL.Query.Expression where QueryValue == String {
         flags: String? = nil
     ) -> some SQL.Query.Expression<String> {
         SQL.Expression(
-            "regexp_split_to_table(\(([queryFragment, pattern.queryFragment] + (flags.map { [$0.queryFragment] } ?? [])).joined(separator: ", ")))",
+            "regexp_split_to_table(\(([fragment, pattern.fragment] + (flags.map { [$0.fragment] } ?? [])).joined(separator: ", ")))",
             as: String.self
         )
     }
@@ -160,7 +160,7 @@ extension SQL.Query.Expression where QueryValue == String {
         _ options: [ISO.`9075`.Fragment?],
         defaults: [ISO.`9075`.Fragment]
     ) -> ISO.`9075`.Fragment {
-        "\(raw: name)(\(([queryFragment] + arguments + Self.positional(options, defaults: defaults)).joined(separator: ", ")))"
+        "\(raw: name)(\(([fragment] + arguments + Self.positional(options, defaults: defaults)).joined(separator: ", ")))"
     }
 
     private static func positional(

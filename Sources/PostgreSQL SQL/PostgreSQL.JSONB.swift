@@ -21,15 +21,15 @@ extension PostgreSQL.JSONB: Hashable where Value: Hashable {}
 extension PostgreSQL.JSONB: Sendable where Value: Sendable {}
 
 extension PostgreSQL.JSONB: SQL.Query.Representable {
-    public init(queryOutput: Value) {
-        self.init(queryOutput)
+    public init(output: Value) {
+        self.init(output)
     }
 
-    public var queryOutput: Value { document }
+    public var output: Value { document }
 }
 
 extension PostgreSQL.JSONB: SQL.Query.Bindable {
-    public var queryBinding: ISO.`9075`.Value {
+    public var parameter: ISO.`9075`.Value {
         do throws(EncodingError) {
             return .json(try JSON(encoding: document).serialize(keys: .sorted, as: [UInt8].self).map(Byte.init(bitPattern:)))
         } catch {

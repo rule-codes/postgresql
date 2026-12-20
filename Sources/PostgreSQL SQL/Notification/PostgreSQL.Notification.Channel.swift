@@ -78,7 +78,7 @@ extension PostgreSQL.Notification.Channel {
 extension PostgreSQL.Notification.Channel {
     public func function<On: SQL.Table>(on table: On.Type) -> PostgreSQL.Function
     where Payload == PostgreSQL.Notification.Change<On> {
-        PostgreSQL.Function(Self.bounded("\(On.tableName)_\(name)_notify"), schema: On.schemaName)
+        PostgreSQL.Function(Self.bounded("\(On.primary.name)_\(name)_notify"), schema: On.primary.schema)
     }
 
     public func trigger<On: SQL.Table>(
@@ -87,7 +87,7 @@ extension PostgreSQL.Notification.Channel {
         timing: PostgreSQL.Trigger<On>.Timing = .after
     ) -> PostgreSQL.Trigger<On>
     where Payload == PostgreSQL.Notification.Change<On> {
-        PostgreSQL.Trigger(Self.bounded("\(On.tableName)_\(name)_trigger"), timing, events, executing: function(on: table))
+        PostgreSQL.Trigger(Self.bounded("\(On.primary.name)_\(name)_trigger"), timing, events, executing: function(on: table))
     }
 
     public func install<On: SQL.Table>(

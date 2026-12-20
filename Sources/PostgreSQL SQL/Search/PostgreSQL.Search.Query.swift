@@ -14,9 +14,9 @@ extension PostgreSQL.Search {
 extension PostgreSQL.Search.Query: SQL.Query.Representable {}
 
 extension PostgreSQL.Search.Query: SQL.Query.Bindable {
-    public var queryBinding: ISO.`9075`.Value { .text(text) }
+    public var parameter: ISO.`9075`.Value { .text(text) }
 
-    public var queryFragment: ISO.`9075`.Fragment { "CAST(\(queryBinding) AS TSQUERY)" }
+    public var fragment: ISO.`9075`.Fragment { "CAST(\(parameter) AS TSQUERY)" }
 }
 
 extension PostgreSQL.Search.Query: SQL.Query.Decodable {

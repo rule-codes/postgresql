@@ -15,7 +15,7 @@ extension PostgreSQL.Series {
         by step: (some SQL.Query.Expression<Int>)? = Int?.none
     ) -> some SQL.Query.Expression<Int> {
         SQL.Expression(
-            "generate_series(\(([start.queryFragment, stop.queryFragment] + (step.map { [$0.queryFragment] } ?? [])).joined(separator: ", ")))",
+            "generate_series(\(([start.fragment, stop.fragment] + (step.map { [$0.fragment] } ?? [])).joined(separator: ", ")))",
             as: Int.self
         )
     }

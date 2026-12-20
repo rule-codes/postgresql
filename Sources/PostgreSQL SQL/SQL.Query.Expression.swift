@@ -10,9 +10,9 @@ extension SQL.Query.Expression {
         SQL.Query.Aggregate<PostgreSQL.JSON.Text?>(
             "json_agg",
             quantifier: quantifier,
-            [queryFragment],
-            order: order?.queryFragment,
-            filter: filter?.queryFragment
+            [fragment],
+            order: order?.fragment,
+            filter: filter?.fragment
         )
     }
 
@@ -24,9 +24,9 @@ extension SQL.Query.Expression {
         SQL.Query.Aggregate<PostgreSQL.JSON.Text?>(
             "jsonb_agg",
             quantifier: quantifier,
-            [queryFragment],
-            order: order?.queryFragment,
-            filter: filter?.queryFragment
+            [fragment],
+            order: order?.fragment,
+            filter: filter?.fragment
         )
     }
 

@@ -10,7 +10,7 @@ extension PostgreSQL.Search {
         _ text: some SQL.Query.Expression<some _OptionalPromotable<String?>>,
         configuration: Configuration
     ) -> some SQL.Query.Expression<Vector> {
-        SQL.Expression("to_tsvector(\(configuration.queryFragment), \(text))", as: Vector.self)
+        SQL.Expression("to_tsvector(\(configuration.fragment), \(text))", as: Vector.self)
     }
 
     public static func query(
@@ -18,6 +18,6 @@ extension PostgreSQL.Search {
         syntax: Syntax = .web,
         configuration: Configuration
     ) -> some SQL.Query.Expression<Query> {
-        SQL.Expression("\(raw: syntax.rawValue)(\(configuration.queryFragment), \(text))", as: Query.self)
+        SQL.Expression("\(raw: syntax.rawValue)(\(configuration.fragment), \(text))", as: Query.self)
     }
 }

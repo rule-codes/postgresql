@@ -12,7 +12,7 @@ extension `Subquery Tests` {
 
         @Test func `equality against any row of a subquery`() throws {
             let subquery = SQL.Expression("SELECT id FROM featured", as: Int.self)
-            let rendering = try PostgreSQL().render(product.id.eq(.any(subquery)).queryFragment)
+            let rendering = try PostgreSQL().render(product.id.eq(.any(subquery)).fragment)
             #expect(
                 rendering
                     == ISO.`9075`.Rendering(
@@ -25,37 +25,37 @@ extension `Subquery Tests` {
         @Test func `each comparison renders its operator`() throws {
             let subquery = SQL.Expression("SELECT price FROM competitors", as: Double.self)
             #expect(
-                try PostgreSQL().render(product.price.neq(.any(subquery)).queryFragment).sql
+                try PostgreSQL().render(product.price.neq(.any(subquery)).fragment).sql
                     == #"("shop_products"."price") <> ANY (SELECT price FROM competitors)"#
             )
             #expect(
-                try PostgreSQL().render(product.price.lt(.all(subquery)).queryFragment).sql
+                try PostgreSQL().render(product.price.lt(.all(subquery)).fragment).sql
                     == #"("shop_products"."price") < ALL (SELECT price FROM competitors)"#
             )
             #expect(
-                try PostgreSQL().render(product.price.lte(.all(subquery)).queryFragment).sql
+                try PostgreSQL().render(product.price.lte(.all(subquery)).fragment).sql
                     == #"("shop_products"."price") <= ALL (SELECT price FROM competitors)"#
             )
             #expect(
-                try PostgreSQL().render(product.price.gt(.some(subquery)).queryFragment).sql
+                try PostgreSQL().render(product.price.gt(.some(subquery)).fragment).sql
                     == #"("shop_products"."price") > SOME (SELECT price FROM competitors)"#
             )
             #expect(
-                try PostgreSQL().render(product.price.gte(.some(subquery)).queryFragment).sql
+                try PostgreSQL().render(product.price.gte(.some(subquery)).fragment).sql
                     == #"("shop_products"."price") >= SOME (SELECT price FROM competitors)"#
             )
         }
 
         @Test func `a select statement renders as the subquery`() throws {
             let rendering = try PostgreSQL().render(
-                product.id.eq(.any(Fixtures.Featured.select(\.productID))).queryFragment
+                product.id.eq(.any(Fixtures.Featured.select(\.productID))).fragment
             )
             #expect(rendering.sql == "(\"shop_products\".\"id\") = ANY (SELECT \"featured_products\".\"productID\"\nFROM \"featured_products\")")
         }
 
         @Test func `an array operand is bound`() throws {
             let rendering = try PostgreSQL().render(
-                product.id.eq(.any(PostgreSQL.Array<Int>([1, 2]))).queryFragment
+                product.id.eq(.any(PostgreSQL.Array<Int>([1, 2]))).fragment
             )
             #expect(
                 rendering

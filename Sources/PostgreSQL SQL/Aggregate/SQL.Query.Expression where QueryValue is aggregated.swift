@@ -10,9 +10,9 @@ extension SQL.Query.Expression where QueryValue: SQL.Query.Bindable & SQL.Query.
         SQL.Query.Aggregate<PostgreSQL.Array<QueryValue>?>(
             "array_agg",
             quantifier: quantifier,
-            [queryFragment],
-            order: order?.queryFragment,
-            filter: filter?.queryFragment
+            [fragment],
+            order: order?.fragment,
+            filter: filter?.fragment
         )
     }
 }
@@ -27,9 +27,9 @@ extension SQL.Query.Expression where QueryValue: _OptionalPromotable<String?> {
         SQL.Query.Aggregate<String?>(
             "string_agg",
             quantifier: quantifier,
-            [queryFragment, "\(bind: separator)"],
-            order: order?.queryFragment,
-            filter: filter?.queryFragment
+            [fragment, "\(bind: separator)"],
+            order: order?.fragment,
+            filter: filter?.fragment
         )
     }
 }
@@ -46,8 +46,8 @@ extension SQL.Query.Expression where QueryValue: SQL.Query.Bindable {
             "string_agg",
             quantifier: quantifier,
             ["CAST(\(self) AS TEXT)", "\(bind: separator)"],
-            order: order?.queryFragment,
-            filter: filter?.queryFragment
+            order: order?.fragment,
+            filter: filter?.fragment
         )
     }
 }
@@ -57,27 +57,27 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
     public func stddev(
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> SQL.Query.Aggregate<Double?> {
-        SQL.Query.Aggregate<Double?>("stddev", [queryFragment], filter: filter?.queryFragment)
+        SQL.Query.Aggregate<Double?>("stddev", [fragment], filter: filter?.fragment)
     }
 
     public func stddev(
         _ basis: PostgreSQL.Basis,
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> SQL.Query.Aggregate<Double?> {
-        SQL.Query.Aggregate<Double?>("stddev_\(raw: basis.suffix)", [queryFragment], filter: filter?.queryFragment)
+        SQL.Query.Aggregate<Double?>("stddev_\(raw: basis.suffix)", [fragment], filter: filter?.fragment)
     }
 
     public func variance(
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> SQL.Query.Aggregate<Double?> {
-        SQL.Query.Aggregate<Double?>("variance", [queryFragment], filter: filter?.queryFragment)
+        SQL.Query.Aggregate<Double?>("variance", [fragment], filter: filter?.fragment)
     }
 
     public func variance(
         _ basis: PostgreSQL.Basis,
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> SQL.Query.Aggregate<Double?> {
-        SQL.Query.Aggregate<Double?>("var_\(raw: basis.suffix)", [queryFragment], filter: filter?.queryFragment)
+        SQL.Query.Aggregate<Double?>("var_\(raw: basis.suffix)", [fragment], filter: filter?.fragment)
     }
 
     public func percentile(
@@ -88,8 +88,8 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
         return SQL.Query.Aggregate<Double?>(
             "percentile_cont",
             ["\(bind: fraction)"],
-            within: queryFragment,
-            filter: filter?.queryFragment
+            within: fragment,
+            filter: filter?.fragment
         )
     }
 
@@ -98,7 +98,7 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> SQL.Query.Aggregate<Double?>
     where Other.QueryValue: _OptionalPromotable, Other.QueryValue._Optionalized.Wrapped: Numeric {
-        SQL.Query.Aggregate<Double?>("corr", [queryFragment, other.queryFragment], filter: filter?.queryFragment)
+        SQL.Query.Aggregate<Double?>("corr", [fragment, other.fragment], filter: filter?.fragment)
     }
 
     public func covariance<Other: SQL.Query.Expression>(
@@ -107,7 +107,7 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> SQL.Query.Aggregate<Double?>
     where Other.QueryValue: _OptionalPromotable, Other.QueryValue._Optionalized.Wrapped: Numeric {
-        SQL.Query.Aggregate<Double?>("covar_\(raw: basis.suffix)", [queryFragment, other.queryFragment], filter: filter?.queryFragment)
+        SQL.Query.Aggregate<Double?>("covar_\(raw: basis.suffix)", [fragment, other.fragment], filter: filter?.fragment)
     }
 
     public func regression<Other: SQL.Query.Expression>(
@@ -116,7 +116,7 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> SQL.Query.Aggregate<Double?>
     where Other.QueryValue: _OptionalPromotable, Other.QueryValue._Optionalized.Wrapped: Numeric {
-        SQL.Query.Aggregate<Double?>("regr_\(raw: statistic.rawValue)", [queryFragment, other.queryFragment], filter: filter?.queryFragment)
+        SQL.Query.Aggregate<Double?>("regr_\(raw: statistic.rawValue)", [fragment, other.fragment], filter: filter?.fragment)
     }
 }
 
@@ -129,15 +129,15 @@ extension SQL.Query.Expression where QueryValue: SQL.Query.Bindable & _OptionalP
         return SQL.Query.Aggregate<QueryValue._Optionalized>(
             "percentile_disc",
             ["\(bind: fraction)"],
-            within: queryFragment,
-            filter: filter?.queryFragment
+            within: fragment,
+            filter: filter?.fragment
         )
     }
 
     public func mode(
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> SQL.Query.Aggregate<QueryValue._Optionalized> {
-        SQL.Query.Aggregate<QueryValue._Optionalized>("mode", [], within: queryFragment, filter: filter?.queryFragment)
+        SQL.Query.Aggregate<QueryValue._Optionalized>("mode", [], within: fragment, filter: filter?.fragment)
     }
 }
 
@@ -145,12 +145,12 @@ extension SQL.Query.Expression where QueryValue: _OptionalPromotable<Bool?> {
     public func conjunction(
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> SQL.Query.Aggregate<Bool?> {
-        SQL.Query.Aggregate<Bool?>("bool_and", [queryFragment], filter: filter?.queryFragment)
+        SQL.Query.Aggregate<Bool?>("bool_and", [fragment], filter: filter?.fragment)
     }
 
     public func disjunction(
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> SQL.Query.Aggregate<Bool?> {
-        SQL.Query.Aggregate<Bool?>("bool_or", [queryFragment], filter: filter?.queryFragment)
+        SQL.Query.Aggregate<Bool?>("bool_or", [fragment], filter: filter?.fragment)
     }
 }

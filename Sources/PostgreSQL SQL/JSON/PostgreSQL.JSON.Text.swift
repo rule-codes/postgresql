@@ -23,7 +23,7 @@ extension PostgreSQL.JSON.Text: CustomStringConvertible {
 extension PostgreSQL.JSON.Text: SQL.Query.Representable {}
 
 extension PostgreSQL.JSON.Text: SQL.Query.Bindable {
-    public var queryBinding: ISO.`9075`.Value { .json(bytes) }
+    public var parameter: ISO.`9075`.Value { .json(bytes) }
 }
 
 extension PostgreSQL.JSON.Text: SQL.Query.Decodable {

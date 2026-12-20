@@ -22,7 +22,7 @@ extension `Time Tests` {
         )
         func `extract renders integer fields`(field: PostgreSQL.Timestamp.Field<Int>, name: String) throws {
             #expect(
-                try PostgreSQL().render(timestamp.extract(field).queryFragment)
+                try PostgreSQL().render(timestamp.extract(field).fragment)
                     == ISO.`9075`.Rendering(
                         sql: #"EXTRACT(\#(name) FROM "events"."timestamp")"#,
                         values: []
@@ -33,13 +33,13 @@ extension `Time Tests` {
         @Test func `extract types epoch and second as Double`() throws {
             let epoch: some SQL.Query.Expression<Double> = timestamp.extract(.epoch)
             let second: some SQL.Query.Expression<Double> = timestamp.extract(.second)
-            #expect(try PostgreSQL().render(epoch.queryFragment).sql == #"EXTRACT(EPOCH FROM "events"."timestamp")"#)
-            #expect(try PostgreSQL().render(second.queryFragment).sql == #"EXTRACT(SECOND FROM "events"."timestamp")"#)
+            #expect(try PostgreSQL().render(epoch.fragment).sql == #"EXTRACT(EPOCH FROM "events"."timestamp")"#)
+            #expect(try PostgreSQL().render(second.fragment).sql == #"EXTRACT(SECOND FROM "events"."timestamp")"#)
         }
 
         @Test func `extract compares against a bound value`() throws {
             #expect(
-                try PostgreSQL().render(timestamp.extract(.year).eq(2024).queryFragment)
+                try PostgreSQL().render(timestamp.extract(.year).eq(2024).fragment)
                     == ISO.`9075`.Rendering(
                         sql: #"(EXTRACT(YEAR FROM "events"."timestamp")) = ($1)"#,
                         values: [.int(2024)]
@@ -50,7 +50,7 @@ extension `Time Tests` {
         @Test(arguments: PostgreSQL.Timestamp.Precision.allCases)
         func `date_trunc inlines the precision`(precision: PostgreSQL.Timestamp.Precision) throws {
             #expect(
-                try PostgreSQL().render(timestamp.truncated(to: precision).queryFragment)
+                try PostgreSQL().render(timestamp.truncated(to: precision).fragment)
                     == ISO.`9075`.Rendering(
                         sql: #"DATE_TRUNC('\#(precision.rawValue)', "events"."timestamp")"#,
                         values: []
@@ -59,8 +59,8 @@ extension `Time Tests` {
         }
 
         @Test func `now renders the function call`() throws {
-            #expect(try PostgreSQL().render(PostgreSQL.Timestamp.now().queryFragment).sql == "now()")
-            #expect(try PostgreSQL().render(PostgreSQL.Timestamp.now().truncated(to: .hour).queryFragment).sql == "DATE_TRUNC('hour', now())")
+            #expect(try PostgreSQL().render(PostgreSQL.Timestamp.now().fragment).sql == "now()")
+            #expect(try PostgreSQL().render(PostgreSQL.Timestamp.now().truncated(to: .hour).fragment).sql == "DATE_TRUNC('hour', now())")
         }
 
         @Test func `extract filters a select`() throws {

@@ -28,16 +28,16 @@ extension PostgreSQL.Array: ExpressibleByArrayLiteral {
 }
 
 extension PostgreSQL.Array: SQL.Query.Representable {
-    public init(queryOutput: [Element.QueryOutput]) {
-        self.elements = queryOutput
+    public init(output: [Element.QueryOutput]) {
+        self.elements = output
     }
 
-    public var queryOutput: [Element.QueryOutput] { elements }
+    public var output: [Element.QueryOutput] { elements }
 }
 
 extension PostgreSQL.Array: SQL.Query.Expression, SQL.Query.Bindable where Element: PostgreSQL.Declarable {
-    public var queryBinding: ISO.`9075`.Value {
-        .array(elements.map { Element(queryOutput: $0).queryBinding }, of: Element.declaration.kind)
+    public var parameter: ISO.`9075`.Value {
+        .array(elements.map { Element(output: $0).parameter }, of: Element.declaration.kind)
     }
 }
 
@@ -58,7 +58,7 @@ extension PostgreSQL.Array: SQL.Query.Decodable {
         }
         self.elements = try fields.map { field throws(SQL.Query.Decoding.Error) in
             var element = Field.Decoder(field: field)
-            return try Element(decoder: &element).queryOutput
+            return try Element(decoder: &element).output
         }
     }
 }
@@ -70,7 +70,7 @@ extension PostgreSQL.Array {
 
     public static func of<Elements: Swift.Sequence>(_ elements: Elements) -> some SQL.Query.Expression<Self>
     where Elements.Element: SQL.Query.Expression, Elements.Element.QueryValue == Element {
-        SQL.Expression("ARRAY[\(elements.map(\.queryFragment).joined(separator: ", "))]", as: Self.self)
+        SQL.Expression("ARRAY[\(elements.map(\.fragment).joined(separator: ", "))]", as: Self.self)
     }
 }
 

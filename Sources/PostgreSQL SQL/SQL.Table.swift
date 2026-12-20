@@ -67,7 +67,7 @@ extension SQL.Table {
         let columnName = columns[keyPath: column].name
         let suffix: ISO.`9075`.Fragment = method == .gin ? operators.suffix : ""
         return SQL.Expression(
-            "CREATE INDEX \(quote: name ?? "idx_\(tableName)_\(columnName)_\(method.rawValue.lowercased())") ON \(Self.self) USING \(raw: method.rawValue) (\(quote: columnName)\(suffix))"
+            "CREATE INDEX \(quote: name ?? "idx_\(primary.name)_\(columnName)_\(method.rawValue.lowercased())") ON \(Self.self) USING \(raw: method.rawValue) (\(quote: columnName)\(suffix))"
         )
     }
 
@@ -81,7 +81,7 @@ extension SQL.Table {
         let columnName = columns[keyPath: column].name
         let suffix: ISO.`9075`.Fragment = method == .gin ? operators.suffix : ""
         return SQL.Expression(
-            "CREATE INDEX \(quote: name ?? "idx_\(tableName)_\(columnName)_\(path.joined(separator: "_"))_\(method.rawValue.lowercased())") ON \(Self.self) USING \(raw: method.rawValue) ((\(quote: columnName) #> \(PostgreSQL.JSON.textArrayLiteral(path)))\(suffix))"
+            "CREATE INDEX \(quote: name ?? "idx_\(primary.name)_\(columnName)_\(path.joined(separator: "_"))_\(method.rawValue.lowercased())") ON \(Self.self) USING \(raw: method.rawValue) ((\(quote: columnName) #> \(PostgreSQL.JSON.textArrayLiteral(path)))\(suffix))"
         )
     }
 }
@@ -95,7 +95,7 @@ extension SQL.Table {
     ) -> SQL.Expression<()> {
         precondition(!sources.isEmpty, "a search vector needs at least one source column")
         let vector = sources.map { source -> ISO.`9075`.Fragment in
-            "setweight(to_tsvector(\(configuration.queryFragment), coalesce(\(quote: source.column), '')), \(text: source.weight.rawValue))"
+            "setweight(to_tsvector(\(configuration.fragment), coalesce(\(quote: source.column), '')), \(text: source.weight.rawValue))"
         }
         return SQL.Expression(
             "ALTER TABLE \(Self.self) ADD COLUMN \(raw: existing.absent)\(quote: name) TSVECTOR GENERATED ALWAYS AS (\(vector.joined(separator: " || "))) STORED"
@@ -109,7 +109,7 @@ extension SQL.Table {
     ) -> SQL.Expression<()> {
         let column = columns[keyPath: column].name
         return SQL.Expression(
-            "CREATE INDEX \(quote: name ?? "idx_\(tableName)_\(column)_\(method.rawValue.lowercased())") ON \(Self.self) USING \(raw: method.rawValue) (\(quote: column))"
+            "CREATE INDEX \(quote: name ?? "idx_\(primary.name)_\(column)_\(method.rawValue.lowercased())") ON \(Self.self) USING \(raw: method.rawValue) (\(quote: column))"
         )
     }
 
@@ -120,7 +120,7 @@ extension SQL.Table {
         configuration: PostgreSQL.Search.Configuration
     ) -> SQL.Expression<()> {
         let column = columns[keyPath: column].name
-        let index = name ?? "idx_\(tableName)_\(column)_\(configuration.name)_\(method.rawValue.lowercased())"
+        let index = name ?? "idx_\(primary.name)_\(column)_\(configuration.name)_\(method.rawValue.lowercased())"
         return SQL.Expression(
             "CREATE INDEX \(quote: index) ON \(Self.self) USING \(raw: method.rawValue) (\(configuration.vector("\(quote: column)")))"
         )

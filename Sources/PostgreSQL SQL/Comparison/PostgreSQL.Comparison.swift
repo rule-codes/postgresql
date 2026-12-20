@@ -77,7 +77,7 @@ extension PostgreSQL.Comparison {
     ) -> [ISO.`9075`.Fragment] {
         var fragments: [ISO.`9075`.Fragment] = []
         for argument in repeat each arguments {
-            fragments.append(argument.queryFragment)
+            fragments.append(argument.fragment)
         }
         return fragments
     }

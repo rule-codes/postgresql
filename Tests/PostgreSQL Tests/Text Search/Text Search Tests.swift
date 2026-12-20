@@ -11,12 +11,12 @@ extension `Search Tests` {
         let document = Fixtures.Document.columns
 
         @Test func `a vector inlines its configuration`() throws {
-            let rendering = try PostgreSQL().render(PostgreSQL.Search.vector(document.title, configuration: .english).queryFragment)
+            let rendering = try PostgreSQL().render(PostgreSQL.Search.vector(document.title, configuration: .english).fragment)
             #expect(rendering == ISO.`9075`.Rendering(sql: #"to_tsvector('english'::regconfig, "documents"."title")"#, values: []))
         }
 
         @Test func `a query binds its text and defaults to web syntax`() throws {
-            let rendering = try PostgreSQL().render(PostgreSQL.Search.query("swift sql", configuration: .english).queryFragment)
+            let rendering = try PostgreSQL().render(PostgreSQL.Search.query("swift sql", configuration: .english).fragment)
             #expect(
                 rendering
                     == ISO.`9075`.Rendering(
@@ -28,31 +28,31 @@ extension `Search Tests` {
 
         @Test func `each syntax names its parser`() throws {
             #expect(
-                try PostgreSQL().render(PostgreSQL.Search.query("a & b", syntax: .standard, configuration: .simple).queryFragment).sql
+                try PostgreSQL().render(PostgreSQL.Search.query("a & b", syntax: .standard, configuration: .simple).fragment).sql
                     == "to_tsquery('simple'::regconfig, $1)"
             )
             #expect(
-                try PostgreSQL().render(PostgreSQL.Search.query("a b", syntax: .phrase, configuration: .simple).queryFragment).sql
+                try PostgreSQL().render(PostgreSQL.Search.query("a b", syntax: .phrase, configuration: .simple).fragment).sql
                     == "phraseto_tsquery('simple'::regconfig, $1)"
             )
         }
 
         @Test func `a configuration name is escaped as a literal`() throws {
             let rendering = try PostgreSQL().render(
-                PostgreSQL.Search.vector(document.title, configuration: PostgreSQL.Search.Configuration("o'hare")).queryFragment
+                PostgreSQL.Search.vector(document.title, configuration: PostgreSQL.Search.Configuration("o'hare")).fragment
             )
             #expect(rendering.sql == #"to_tsvector('o''hare'::regconfig, "documents"."title")"#)
         }
 
         @Test func `bound vectors and queries are cast`() throws {
             #expect(
-                try PostgreSQL().render(PostgreSQL.Search.Vector("a:1").queryFragment)
+                try PostgreSQL().render(PostgreSQL.Search.Vector("a:1").fragment)
                     == ISO.`9075`.Rendering(
                         sql: "CAST($1 AS TSVECTOR)",
                         values: [.text("a:1")]
                     )
             )
-            #expect(try PostgreSQL().render(PostgreSQL.Search.Query("a & b").queryFragment).sql == "CAST($1 AS TSQUERY)")
+            #expect(try PostgreSQL().render(PostgreSQL.Search.Query("a & b").fragment).sql == "CAST($1 AS TSQUERY)")
         }
     }
 }
@@ -63,14 +63,14 @@ extension `Search Tests` {
 
         @Test func `a vector column matches a query`() throws {
             let rendering = try PostgreSQL().render(
-                document.search.matches(PostgreSQL.Search.query("swift", configuration: .english)).queryFragment
+                document.search.matches(PostgreSQL.Search.query("swift", configuration: .english)).fragment
             )
             #expect(rendering.sql == #"("documents"."search" @@ websearch_to_tsquery('english'::regconfig, $1))"#)
         }
 
         @Test func `a text column matches through a vector`() throws {
             let rendering = try PostgreSQL().render(
-                document.body.matches(PostgreSQL.Search.query("swift", configuration: .english), configuration: .english).queryFragment
+                document.body.matches(PostgreSQL.Search.query("swift", configuration: .english), configuration: .english).fragment
             )
             #expect(rendering.sql == #"(to_tsvector('english'::regconfig, "documents"."body") @@ websearch_to_tsquery('english'::regconfig, $1))"#)
         }
@@ -78,31 +78,31 @@ extension `Search Tests` {
         @Test func `ranks inline their normalization`() throws {
             let query = PostgreSQL.Search.query("swift", configuration: .english)
             #expect(
-                try PostgreSQL().render(document.search.rank(query).queryFragment).sql
+                try PostgreSQL().render(document.search.rank(query).fragment).sql
                     == #"ts_rank("documents"."search", websearch_to_tsquery('english'::regconfig, $1), 0)"#
             )
             #expect(
-                try PostgreSQL().render(document.search.rank(covering: query, normalization: [.logarithmic.length, .unitRange]).queryFragment).sql
+                try PostgreSQL().render(document.search.rank(covering: query, normalization: [.logarithmic.length, .unitRange]).fragment).sql
                     == #"ts_rank_cd("documents"."search", websearch_to_tsquery('english'::regconfig, $1), 33)"#
             )
         }
 
         @Test func `vector edits inline the weight`() throws {
-            #expect(try PostgreSQL().render(document.search.weighted(.a).queryFragment).sql == #"setweight("documents"."search", 'A')"#)
-            #expect(try PostgreSQL().render(document.search.stripped().queryFragment).sql == #"strip("documents"."search")"#)
-            #expect(try PostgreSQL().render(document.search.lexemes().queryFragment).sql == #"length("documents"."search")"#)
+            #expect(try PostgreSQL().render(document.search.weighted(.a).fragment).sql == #"setweight("documents"."search", 'A')"#)
+            #expect(try PostgreSQL().render(document.search.stripped().fragment).sql == #"strip("documents"."search")"#)
+            #expect(try PostgreSQL().render(document.search.lexemes().fragment).sql == #"length("documents"."search")"#)
         }
 
         @Test func `queries combine`() throws {
             let swift = PostgreSQL.Search.query("swift", syntax: .plain, configuration: .simple)
             let sql = PostgreSQL.Search.query("sql", syntax: .plain, configuration: .simple)
             #expect(
-                try PostgreSQL().render(swift.and(sql).queryFragment).sql
+                try PostgreSQL().render(swift.and(sql).fragment).sql
                     == "(plainto_tsquery('simple'::regconfig, $1) && plainto_tsquery('simple'::regconfig, $2))"
             )
-            #expect(try PostgreSQL().render(swift.negated().queryFragment).sql == "(!! plainto_tsquery('simple'::regconfig, $1))")
+            #expect(try PostgreSQL().render(swift.negated().fragment).sql == "(!! plainto_tsquery('simple'::regconfig, $1))")
             #expect(
-                try PostgreSQL().render(swift.followed(by: sql, distance: 2).queryFragment).sql
+                try PostgreSQL().render(swift.followed(by: sql, distance: 2).fragment).sql
                     == "tsquery_phrase(plainto_tsquery('simple'::regconfig, $1), plainto_tsquery('simple'::regconfig, $2), 2)"
             )
         }
@@ -114,7 +114,7 @@ extension `Search Tests` {
                     options: PostgreSQL.Search.Headline(selection: .init(start: "<b>", stop: "</b>"), words: .init(maximum: 20)),
                     configuration: .english
                 )
-                .queryFragment
+                .fragment
             )
             #expect(
                 rendering
@@ -127,7 +127,7 @@ extension `Search Tests` {
 
         @Test func `a headline without options passes none`() throws {
             let rendering = try PostgreSQL().render(
-                document.title.headline(PostgreSQL.Search.query("swift", configuration: .english), configuration: .english).queryFragment
+                document.title.headline(PostgreSQL.Search.query("swift", configuration: .english), configuration: .english).fragment
             )
             #expect(rendering.values == [.text("swift")])
         }

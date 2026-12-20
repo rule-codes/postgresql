@@ -101,7 +101,7 @@ extension PostgreSQL.JSON {
     ) -> [ISO.`9075`.Fragment] {
         var fragments: [ISO.`9075`.Fragment] = []
         for value in repeat each values {
-            fragments.append(value.queryFragment)
+            fragments.append(value.fragment)
         }
         return fragments
     }

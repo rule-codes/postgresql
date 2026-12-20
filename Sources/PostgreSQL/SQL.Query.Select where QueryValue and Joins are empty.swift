@@ -11,7 +11,7 @@
             batch: Cardinal
         ) throws(ISO.`9075`.Error) -> PostgreSQL.Cursor<From.QueryOutput> {
             try connection.cursor(query, batch: batch) { decoder throws(SQL.Query.Decoding.Error) in
-                try From(decoder: &decoder).queryOutput
+                try From(decoder: &decoder).output
             }
         }
     }

@@ -67,7 +67,7 @@ extension SQL.Query.Expression where QueryValue: _OptionalPromotable<String?> {
         configuration: PostgreSQL.Search.Configuration
     ) -> some SQL.Query.Expression<Bool> {
         SQL.Expression(
-            "(to_tsvector(\(configuration.queryFragment), \(self)) @@ \(query))",
+            "(to_tsvector(\(configuration.fragment), \(self)) @@ \(query))",
             as: Bool.self
         )
     }
@@ -79,7 +79,7 @@ extension SQL.Query.Expression where QueryValue: _OptionalPromotable<String?> {
     ) -> some SQL.Query.Expression<QueryValue> {
         let options: ISO.`9075`.Fragment = options.text.map { ", \(bind: $0)" } ?? ""
         return SQL.Expression(
-            "ts_headline(\(configuration.queryFragment), \(self), \(query)\(options))",
+            "ts_headline(\(configuration.fragment), \(self), \(query)\(options))",
             as: QueryValue.self
         )
     }

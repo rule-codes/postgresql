@@ -149,8 +149,8 @@
             @Test func `a JSON path index serves the path a query reads`() async throws {
                 let query = Sample.where { $0.settings.extract(["volume"]).eq(PostgreSQL.JSON.Text("7")) }.select(\.id)
                 let plan = try await plan(
-                    [Sample.index(.btree, name: "samples_volume", on: \.settings, path: ["volume"]).queryFragment],
-                    explaining: query.queryFragment
+                    [Sample.index(.btree, name: "samples_volume", on: \.settings, path: ["volume"]).fragment],
+                    explaining: query.fragment
                 )
                 #expect(plan.contains("samples_volume"), "\(plan)")
             }
@@ -160,8 +160,8 @@
                 let column = SQL.Search.Column(\Article.Definition.body)
                 let query = Article.where { _ in engine.matches(column, SQL.Search.Query.Group(words: ["fat"])) }.select(\.id)
                 let plan = try await plan(
-                    [Article.index(name: "articles_search", searching: \.body, configuration: .english).queryFragment],
-                    explaining: query.queryFragment
+                    [Article.index(name: "articles_search", searching: \.body, configuration: .english).fragment],
+                    explaining: query.fragment
                 )
                 #expect(plan.contains("articles_search"), "\(plan)")
             }

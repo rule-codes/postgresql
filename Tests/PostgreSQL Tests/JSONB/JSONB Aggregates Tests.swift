@@ -9,11 +9,11 @@ extension `JSONB Tests` {
     @Suite struct `JSONB aggregates` {
         @Test func `json and jsonb aggregates`() throws {
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.name.json().queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.name.json().fragment).sql
                     == #"json_agg("users"."name")"#
             )
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.name.jsonb().queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.name.jsonb().fragment).sql
                     == #"jsonb_agg("users"."name")"#
             )
         }
@@ -22,14 +22,14 @@ extension `JSONB Tests` {
             #expect(
                 try PostgreSQL().render(
                     Fixtures.Order.columns.id.jsonb(quantifier: .distinct, filter: Fixtures.Order.columns.isPaid)
-                        .queryFragment
+                        .fragment
                 ).sql == #"jsonb_agg(DISTINCT "orders"."id") FILTER (WHERE "orders"."isPaid")"#
             )
         }
 
         @Test func `jsonb aggregate with order`() throws {
             let sql = try PostgreSQL().render(
-                Fixtures.User.columns.name.jsonb(order: Fixtures.User.columns.name.desc()).queryFragment
+                Fixtures.User.columns.name.jsonb(order: Fixtures.User.columns.name.desc()).fragment
             ).sql
             #expect(sql.hasPrefix(#"jsonb_agg("users"."name" ORDER BY "#))
             #expect(sql.hasSuffix(")"))
@@ -37,7 +37,7 @@ extension `JSONB Tests` {
 
         @Test func `jsonb aggregate of a calculated expression`() throws {
             #expect(
-                try PostgreSQL().render((Fixtures.Order.columns.amount * 2.0).jsonb().queryFragment)
+                try PostgreSQL().render((Fixtures.Order.columns.amount * 2.0).jsonb().fragment)
                     == ISO.`9075`.Rendering(sql: #"jsonb_agg(("orders"."amount") * ($1))"#, values: [.double(2.0)])
             )
         }

@@ -10,14 +10,14 @@ import Testing
 extension `JSONB Tests` {
     @Suite struct `JSONB functions` {
         @Test func `set binds path and document`() throws {
-            let fragment = Fixtures.User.columns.settings.setting(["theme"], to: "dark").queryFragment
+            let fragment = Fixtures.User.columns.settings.setting(["theme"], to: "dark").fragment
             #expect(try PostgreSQL().render(fragment).sql == #"jsonb_set("users"."settings", $1::text[], $2::jsonb, $3)"#)
             #expect(fragment.debugDescription == #"jsonb_set("users"."settings", ARRAY['theme']::text[], '"dark"'::jsonb, TRUE)"#)
         }
 
         @Test func `set binds path elements rather than spelling them`() {
             let fragment = Fixtures.User.columns.settings.setting(Fixtures.reservedPath, to: "dark", ifMissing: .skip)
-                .queryFragment
+                .fragment
             #expect(
                 fragment.debugDescription
                     == #"jsonb_set("users"."settings", ARRAY['a,b', 'o''brien', '}']::text[], '"dark"'::jsonb, FALSE)"#
@@ -26,7 +26,7 @@ extension `JSONB Tests` {
 
         @Test func `insert binds path, document and position`() throws {
             let fragment = Fixtures.User.columns.settings.inserting("dark", at: Fixtures.reservedPath, placement: .after)
-                .queryFragment
+                .fragment
             #expect(try PostgreSQL().render(fragment).sql == #"jsonb_insert("users"."settings", $1::text[], $2::jsonb, $3)"#)
             #expect(
                 fragment.debugDescription
@@ -36,33 +36,33 @@ extension `JSONB Tests` {
 
         @Test func `processing functions`() throws {
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.pruned().queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.settings.pruned().fragment).sql
                     == #"jsonb_strip_nulls("users"."settings")"#
             )
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.pretty().queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.settings.pretty().fragment).sql
                     == #"jsonb_pretty("users"."settings")"#
             )
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.metadata.type().queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.metadata.type().fragment).sql
                     == #"jsonb_typeof("users"."metadata")"#
             )
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.arrayLength().gt(5).queryFragment)
+                try PostgreSQL().render(Fixtures.User.columns.settings.arrayLength().gt(5).fragment)
                     == ISO.`9075`.Rendering(sql: #"(jsonb_array_length("users"."settings")) > ($1)"#, values: [.int(5)])
             )
         }
 
         @Test func `path extraction binds a text array and uses the operators a path index is built on`() throws {
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.extract(["a", "b"]).queryFragment)
+                try PostgreSQL().render(Fixtures.User.columns.settings.extract(["a", "b"]).fragment)
                     == ISO.`9075`.Rendering(
                         sql: #"("users"."settings" #> $1::text[])"#,
                         values: [.array([.text("a"), .text("b")], of: .text)]
                     )
             )
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.extract(["a"], as: String.self).queryFragment)
+                try PostgreSQL().render(Fixtures.User.columns.settings.extract(["a"], as: String.self).fragment)
                     == ISO.`9075`.Rendering(
                         sql: #"("users"."settings" #>> $1::text[])"#,
                         values: [.array([.text("a")], of: .text)]
@@ -72,57 +72,57 @@ extension `JSONB Tests` {
 
         @Test func `jsonpath functions cast the bound path`() throws {
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.contains(path: "$.theme").queryFragment)
+                try PostgreSQL().render(Fixtures.User.columns.settings.contains(path: "$.theme").fragment)
                     == ISO.`9075`.Rendering(sql: #"jsonb_path_exists("users"."settings", $1::jsonpath)"#, values: [.text("$.theme")])
             )
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.query(path: "$.items[*]").queryFragment)
+                try PostgreSQL().render(Fixtures.User.columns.settings.query(path: "$.items[*]").fragment)
                     == ISO.`9075`.Rendering(sql: #"jsonb_path_query("users"."settings", $1::jsonpath)"#, values: [.text("$.items[*]")])
             )
         }
 
         @Test func `set-returning functions`() throws {
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.elements().queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.settings.elements().fragment).sql
                     == #"jsonb_array_elements("users"."settings")"#
             )
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.elements(format: .json).queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.settings.elements(format: .json).fragment).sql
                     == #"json_array_elements("users"."settings")"#
             )
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.elements(as: String.self).queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.settings.elements(as: String.self).fragment).sql
                     == #"jsonb_array_elements_text("users"."settings")"#
             )
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.elements(format: .json, as: String.self).queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.settings.elements(format: .json, as: String.self).fragment).sql
                     == #"json_array_elements_text("users"."settings")"#
             )
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.each().queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.settings.each().fragment).sql
                     == #"jsonb_each("users"."settings")"#
             )
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.each(as: String.self).queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.settings.each(as: String.self).fragment).sql
                     == #"jsonb_each_text("users"."settings")"#
             )
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.settings.keys().queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.settings.keys().fragment).sql
                     == #"jsonb_object_keys("users"."settings")"#
             )
         }
 
         @Test func `conversion functions`() throws {
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.id.encoded(as: .jsonb).queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.id.encoded(as: .jsonb).fragment).sql
                     == #"to_jsonb("users"."id")"#
             )
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.name.encoded(as: .json).queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.name.encoded(as: .json).fragment).sql
                     == #"to_json("users"."name")"#
             )
             #expect(
-                try PostgreSQL().render(Fixtures.User.columns.tags.encoded().queryFragment).sql
+                try PostgreSQL().render(Fixtures.User.columns.tags.encoded().fragment).sql
                     == #"array_to_json("users"."tags")"#
             )
         }
@@ -130,15 +130,15 @@ extension `JSONB Tests` {
         @Test func `build array renders its arguments in order`() throws {
             #expect(
                 try PostgreSQL().render(
-                    PostgreSQL.JSON.buildArray(Fixtures.User.columns.name, Fixtures.User.columns.id).queryFragment
+                    PostgreSQL.JSON.buildArray(Fixtures.User.columns.name, Fixtures.User.columns.id).fragment
                 ).sql == #"jsonb_build_array("users"."name", "users"."id")"#
             )
             #expect(
                 try PostgreSQL().render(
-                    PostgreSQL.JSON.buildArray(Fixtures.User.columns.name, format: .json).queryFragment
+                    PostgreSQL.JSON.buildArray(Fixtures.User.columns.name, format: .json).fragment
                 ).sql == #"json_build_array("users"."name")"#
             )
-            #expect(try PostgreSQL().render(PostgreSQL.JSON.buildArray().queryFragment).sql == "jsonb_build_array()")
+            #expect(try PostgreSQL().render(PostgreSQL.JSON.buildArray().fragment).sql == "jsonb_build_array()")
         }
 
         @Test func `build arrays nest`() throws {
@@ -147,7 +147,7 @@ extension `JSONB Tests` {
                     PostgreSQL.JSON.buildArray(
                         Fixtures.User.columns.name,
                         PostgreSQL.JSON.buildArray(Fixtures.User.columns.id, Fixtures.User.columns.name.encoded(as: .jsonb))
-                    ).queryFragment
+                    ).fragment
                 ).sql == #"jsonb_build_array("users"."name", jsonb_build_array("users"."id", to_jsonb("users"."name")))"#
             )
         }
@@ -156,7 +156,7 @@ extension `JSONB Tests` {
             #expect(
                 try PostgreSQL().render(
                     PostgreSQL.JSON.object(("name", Fixtures.User.columns.name), ("id", Fixtures.User.columns.id))
-                        .queryFragment
+                        .fragment
                 )
                     == ISO.`9075`.Rendering(
                         sql: #"jsonb_build_object($1, "users"."name", $2, "users"."id")"#,
@@ -165,7 +165,7 @@ extension `JSONB Tests` {
             )
             #expect(
                 try PostgreSQL().render(
-                    PostgreSQL.JSON.object(("name", Fixtures.User.columns.name), format: .json).queryFragment
+                    PostgreSQL.JSON.object(("name", Fixtures.User.columns.name), format: .json).fragment
                 ).sql == #"json_build_object($1, "users"."name")"#
             )
         }
@@ -174,7 +174,7 @@ extension `JSONB Tests` {
             #expect(
                 try PostgreSQL().render(
                     PostgreSQL.JSON.object(keys: ["name", "email"], values: ["Alice", "alice@example.com"], format: .json)
-                        .queryFragment
+                        .fragment
                 )
                     == ISO.`9075`.Rendering(
                         sql: "json_object($1::text[], $2::text[])",
@@ -185,14 +185,14 @@ extension `JSONB Tests` {
                     )
             )
             #expect(
-                PostgreSQL.JSON.object(keys: ["a,b", "}"], values: ["o'brien", "{x}"]).queryFragment.debugDescription
+                PostgreSQL.JSON.object(keys: ["a,b", "}"], values: ["o'brien", "{x}"]).fragment.debugDescription
                     == "jsonb_object(ARRAY['a,b', '}']::text[], ARRAY['o''brien', '{x}']::text[])"
             )
         }
 
         @Test func `row renders the table row`() throws {
             #expect(
-                try PostgreSQL().render(PostgreSQL.JSON.row(Fixtures.User.self).queryFragment).sql
+                try PostgreSQL().render(PostgreSQL.JSON.row(Fixtures.User.self).fragment).sql
                     == #"row_to_json("users".*)"#
             )
         }

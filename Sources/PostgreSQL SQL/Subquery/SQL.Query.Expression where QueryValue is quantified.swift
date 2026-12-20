@@ -30,6 +30,6 @@ extension SQL.Query.Expression where QueryValue: SQL.Query.Representable {
         _ comparison: String,
         _ other: PostgreSQL.Subquery.Quantified<QueryValue>
     ) -> SQL.Expression<Bool> {
-        SQL.Expression("(\(self)) \(raw: comparison) \(other.queryFragment)", as: Bool.self)
+        SQL.Expression("(\(self)) \(raw: comparison) \(other.fragment)", as: Bool.self)
     }
 }

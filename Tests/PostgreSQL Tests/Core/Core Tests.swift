@@ -97,12 +97,12 @@ extension `Dialect Tests` {
         }
 
         @Test func `cast renders CAST AS the type name`() throws {
-            let fragment = Fixtures.Post.columns.id.cast(as: String.self).queryFragment
+            let fragment = Fixtures.Post.columns.id.cast(as: String.self).fragment
             #expect(try PostgreSQL().render(fragment).sql == #"CAST("posts"."id" AS TEXT)"#)
         }
 
         @Test func `an integer casts to double precision`() throws {
-            #expect(try PostgreSQL().render(Fixtures.Post.columns.id.cast().queryFragment).sql == #"CAST("posts"."id" AS DOUBLE PRECISION)"#)
+            #expect(try PostgreSQL().render(Fixtures.Post.columns.id.cast().fragment).sql == #"CAST("posts"."id" AS DOUBLE PRECISION)"#)
         }
     }
 }
@@ -111,13 +111,13 @@ extension `Dialect Tests` {
     @Suite struct `Arrays` {
         @Test func `bind their elements as one array value`() throws {
             let array = PostgreSQL.Array<String>(["a", "b"])
-            #expect(array.queryBinding == .array([.text("a"), .text("b")], of: .text))
-            #expect(try PostgreSQL().render(array.queryFragment) == ISO.`9075`.Rendering(sql: "$1", values: [.array([.text("a"), .text("b")], of: .text)]))
+            #expect(array.parameter == .array([.text("a"), .text("b")], of: .text))
+            #expect(try PostgreSQL().render(array.fragment) == ISO.`9075`.Rendering(sql: "$1", values: [.array([.text("a"), .text("b")], of: .text)]))
         }
 
         @Test func `bind empty with their element kind`() throws {
-            #expect(try PostgreSQL().render(PostgreSQL.Array<Int>([]).queryFragment) == ISO.`9075`.Rendering(sql: "$1", values: [.array([], of: .int)]))
-            #expect(PostgreSQL.Array<IETF.RFC.`4122`.UUID>([]).queryBinding == .array([], of: .uuid))
+            #expect(try PostgreSQL().render(PostgreSQL.Array<Int>([]).fragment) == ISO.`9075`.Rendering(sql: "$1", values: [.array([], of: .int)]))
+            #expect(PostgreSQL.Array<IETF.RFC.`4122`.UUID>([]).parameter == .array([], of: .uuid))
         }
 
         @Test func `inline empty with their element type`() throws {
@@ -125,11 +125,11 @@ extension `Dialect Tests` {
         }
 
         @Test func `render a typed empty array`() throws {
-            #expect(try PostgreSQL().render(PostgreSQL.Array<Int>.empty().queryFragment).sql == "ARRAY[]::BIGINT[]")
+            #expect(try PostgreSQL().render(PostgreSQL.Array<Int>.empty().fragment).sql == "ARRAY[]::BIGINT[]")
         }
 
         @Test func `construct an array from expressions`() throws {
-            let rendering = try PostgreSQL().render(PostgreSQL.Array<Int>.of([1, 2]).queryFragment)
+            let rendering = try PostgreSQL().render(PostgreSQL.Array<Int>.of([1, 2]).fragment)
             #expect(rendering == ISO.`9075`.Rendering(sql: "ARRAY[$1, $2]", values: [.int(1), .int(2)]))
         }
 
@@ -181,14 +181,14 @@ extension `Dialect Tests` {
 extension `Dialect Tests` {
     @Suite struct `JSONB` {
         @Test func `binds its value as JSON with sorted keys`() {
-            let value = PostgreSQL.JSONB(queryOutput: Fixtures.Settings(theme: "dark", isCompact: true))
-            #expect(value.queryBinding == .json(Array(#"{"isCompact":true,"theme":"dark"}"#.utf8).map(Byte.init(bitPattern:))))
+            let value = PostgreSQL.JSONB(output: Fixtures.Settings(theme: "dark", isCompact: true))
+            #expect(value.parameter == .json(Array(#"{"isCompact":true,"theme":"dark"}"#.utf8).map(Byte.init(bitPattern:))))
         }
 
         @Test func `decodes its value from JSON text`() throws {
             var decoder = Fixtures.Text(text: #"{"theme":"light","isCompact":false}"#)
             let value = try PostgreSQL.JSONB<Fixtures.Settings>(decoder: &decoder)
-            #expect(value.queryOutput == Fixtures.Settings(theme: "light", isCompact: false))
+            #expect(value.output == Fixtures.Settings(theme: "light", isCompact: false))
         }
 
         @Test func `reports malformed JSON as corrupted data`() throws {
@@ -212,7 +212,7 @@ extension `Dialect Tests` {
 extension `Dialect Tests` {
     @Suite struct `Collations` {
         @Test func `quote their names`() throws {
-            let fragment = Fixtures.Post.columns.title.collate(PostgreSQL.Collation.c).queryFragment
+            let fragment = Fixtures.Post.columns.title.collate(PostgreSQL.Collation.c).fragment
             #expect(try PostgreSQL().render(fragment).sql == #""posts"."title" COLLATE "C""#)
         }
     }

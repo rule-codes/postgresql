@@ -11,19 +11,19 @@ import Testing
 extension `Aggregate Tests` {
     @Suite struct `Aggregate array_agg` {
         @Test func `array_agg aggregates the expression`() throws {
-            let rendering = try PostgreSQL().render(Fixtures.Customer.columns.name.array().queryFragment)
+            let rendering = try PostgreSQL().render(Fixtures.Customer.columns.name.array().fragment)
             #expect(rendering == ISO.`9075`.Rendering(sql: #"array_agg("customers"."name")"#, values: []))
         }
 
         @Test func `distinct and order render inside the call`() throws {
             let name = Fixtures.Customer.columns.name
-            let rendering = try PostgreSQL().render(name.array(quantifier: .distinct, order: name.desc()).queryFragment)
+            let rendering = try PostgreSQL().render(name.array(quantifier: .distinct, order: name.desc()).fragment)
             #expect(rendering.sql == #"array_agg(DISTINCT "customers"."name" ORDER BY "customers"."name" DESC)"#)
         }
 
         @Test func `a filter renders after the call`() throws {
             let columns = Fixtures.Purchase.columns
-            let rendering = try PostgreSQL().render(columns.customerID.array(filter: columns.isPaid).queryFragment)
+            let rendering = try PostgreSQL().render(columns.customerID.array(filter: columns.isPaid).fragment)
             #expect(rendering.sql == #"array_agg("purchases"."customerID") FILTER (WHERE "purchases"."isPaid")"#)
         }
 
@@ -54,23 +54,23 @@ extension `Aggregate Tests` {
 extension `Aggregate Tests` {
     @Suite struct `Aggregate string_agg` {
         @Test func `string_agg binds the separator`() throws {
-            let rendering = try PostgreSQL().render(Fixtures.Customer.columns.name.joined(", ").queryFragment)
+            let rendering = try PostgreSQL().render(Fixtures.Customer.columns.name.joined(", ").fragment)
             #expect(rendering == ISO.`9075`.Rendering(sql: #"string_agg("customers"."name", $1)"#, values: [.text(", ")]))
         }
 
         @Test func `the separator defaults to a comma`() throws {
-            let rendering = try PostgreSQL().render(Fixtures.Customer.columns.name.joined().queryFragment)
+            let rendering = try PostgreSQL().render(Fixtures.Customer.columns.name.joined().fragment)
             #expect(rendering.values == [.text(",")])
         }
 
         @Test func `distinct and order render inside the call`() throws {
             let name = Fixtures.Customer.columns.name
-            let rendering = try PostgreSQL().render(name.joined(";", quantifier: .distinct, order: name.asc()).queryFragment)
+            let rendering = try PostgreSQL().render(name.joined(";", quantifier: .distinct, order: name.asc()).fragment)
             #expect(rendering.sql == #"string_agg(DISTINCT "customers"."name", $1 ORDER BY "customers"."name" ASC)"#)
         }
 
         @Test func `a non-text expression is cast to text`() throws {
-            let rendering = try PostgreSQL().render(Fixtures.Customer.columns.id.joined().queryFragment)
+            let rendering = try PostgreSQL().render(Fixtures.Customer.columns.id.joined().fragment)
             #expect(
                 rendering
                     == ISO.`9075`.Rendering(
@@ -86,22 +86,22 @@ extension `Aggregate Tests` {
     @Suite struct `Aggregate statistics` {
         @Test func `each statistic renders its function`() throws {
             let amount = Fixtures.Purchase.columns.amount
-            #expect(try PostgreSQL().render(amount.stddev().queryFragment).sql == #"stddev("purchases"."amount")"#)
-            #expect(try PostgreSQL().render(amount.stddev(.population).queryFragment).sql == #"stddev_pop("purchases"."amount")"#)
-            #expect(try PostgreSQL().render(amount.stddev(.sample).queryFragment).sql == #"stddev_samp("purchases"."amount")"#)
-            #expect(try PostgreSQL().render(amount.variance().queryFragment).sql == #"variance("purchases"."amount")"#)
-            #expect(try PostgreSQL().render(amount.variance(.population).queryFragment).sql == #"var_pop("purchases"."amount")"#)
-            #expect(try PostgreSQL().render(amount.variance(.sample).queryFragment).sql == #"var_samp("purchases"."amount")"#)
+            #expect(try PostgreSQL().render(amount.stddev().fragment).sql == #"stddev("purchases"."amount")"#)
+            #expect(try PostgreSQL().render(amount.stddev(.population).fragment).sql == #"stddev_pop("purchases"."amount")"#)
+            #expect(try PostgreSQL().render(amount.stddev(.sample).fragment).sql == #"stddev_samp("purchases"."amount")"#)
+            #expect(try PostgreSQL().render(amount.variance().fragment).sql == #"variance("purchases"."amount")"#)
+            #expect(try PostgreSQL().render(amount.variance(.population).fragment).sql == #"var_pop("purchases"."amount")"#)
+            #expect(try PostgreSQL().render(amount.variance(.sample).fragment).sql == #"var_samp("purchases"."amount")"#)
         }
 
         @Test func `an optional numeric column aggregates`() throws {
-            let rendering = try PostgreSQL().render(Fixtures.Purchase.columns.discount.stddev().queryFragment)
+            let rendering = try PostgreSQL().render(Fixtures.Purchase.columns.discount.stddev().fragment)
             #expect(rendering.sql == #"stddev("purchases"."discount")"#)
         }
 
         @Test func `a filter renders after the call`() throws {
             let columns = Fixtures.Purchase.columns
-            let rendering = try PostgreSQL().render(columns.amount.variance(filter: columns.isPaid).queryFragment)
+            let rendering = try PostgreSQL().render(columns.amount.variance(filter: columns.isPaid).fragment)
             #expect(rendering.sql == #"variance("purchases"."amount") FILTER (WHERE "purchases"."isPaid")"#)
         }
 
@@ -132,7 +132,7 @@ extension `Aggregate Tests` {
         let purchase = Fixtures.Purchase.columns
 
         @Test func `a continuous percentile binds its fraction and orders within the group`() throws {
-            let rendering = try PostgreSQL().render(purchase.amount.percentile(continuous: 0.5).queryFragment)
+            let rendering = try PostgreSQL().render(purchase.amount.percentile(continuous: 0.5).fragment)
             #expect(
                 rendering
                     == ISO.`9075`.Rendering(
@@ -143,12 +143,12 @@ extension `Aggregate Tests` {
         }
 
         @Test func `a discrete percentile keeps the value type`() throws {
-            let rendering = try PostgreSQL().render(purchase.customerID.percentile(discrete: 0.9, filter: purchase.isPaid).queryFragment)
+            let rendering = try PostgreSQL().render(purchase.customerID.percentile(discrete: 0.9, filter: purchase.isPaid).fragment)
             #expect(rendering.sql == #"percentile_disc($1) WITHIN GROUP (ORDER BY "purchases"."customerID") FILTER (WHERE "purchases"."isPaid")"#)
         }
 
         @Test func `mode takes no arguments`() throws {
-            let rendering = try PostgreSQL().render(purchase.customerID.mode().queryFragment)
+            let rendering = try PostgreSQL().render(purchase.customerID.mode().fragment)
             #expect(rendering.sql == #"mode() WITHIN GROUP (ORDER BY "purchases"."customerID")"#)
         }
     }
@@ -159,21 +159,21 @@ extension `Aggregate Tests` {
         let purchase = Fixtures.Purchase.columns
 
         @Test func `boolean aggregates render their names`() throws {
-            #expect(try PostgreSQL().render(purchase.isPaid.conjunction().queryFragment).sql == #"bool_and("purchases"."isPaid")"#)
-            #expect(try PostgreSQL().render(purchase.isPaid.disjunction().queryFragment).sql == #"bool_or("purchases"."isPaid")"#)
+            #expect(try PostgreSQL().render(purchase.isPaid.conjunction().fragment).sql == #"bool_and("purchases"."isPaid")"#)
+            #expect(try PostgreSQL().render(purchase.isPaid.disjunction().fragment).sql == #"bool_or("purchases"."isPaid")"#)
         }
 
         @Test func `two-variable statistics take both expressions`() throws {
             #expect(
-                try PostgreSQL().render(purchase.amount.corr(purchase.discount).queryFragment).sql
+                try PostgreSQL().render(purchase.amount.corr(purchase.discount).fragment).sql
                     == #"corr("purchases"."amount", "purchases"."discount")"#
             )
             #expect(
-                try PostgreSQL().render(purchase.amount.covariance(purchase.customerID, .sample).queryFragment).sql
+                try PostgreSQL().render(purchase.amount.covariance(purchase.customerID, .sample).fragment).sql
                     == #"covar_samp("purchases"."amount", "purchases"."customerID")"#
             )
             #expect(
-                try PostgreSQL().render(purchase.amount.regression(.slope, against: purchase.discount).queryFragment).sql
+                try PostgreSQL().render(purchase.amount.regression(.slope, against: purchase.discount).fragment).sql
                     == #"regr_slope("purchases"."amount", "purchases"."discount")"#
             )
         }

@@ -8,7 +8,7 @@ extension `Binary Tests` {
     @Suite struct `Binary string functions` {
         @Test func `encode inlines the encoding`() throws {
             #expect(
-                try PostgreSQL().render(Fixtures.Attachment.columns.content.encode(.hex).queryFragment)
+                try PostgreSQL().render(Fixtures.Attachment.columns.content.encode(.hex).fragment)
                     == ISO.`9075`.Rendering(
                         sql: #"encode("attachments"."content", 'hex')"#,
                         values: []
@@ -17,7 +17,7 @@ extension `Binary Tests` {
         }
 
         @Test func `decode inlines the encoding`() throws {
-            #expect(try PostgreSQL().render(Fixtures.Attachment.columns.digest.decode(.base64).queryFragment).sql == #"decode("attachments"."digest", 'base64')"#)
+            #expect(try PostgreSQL().render(Fixtures.Attachment.columns.digest.decode(.base64).fragment).sql == #"decode("attachments"."digest", 'base64')"#)
         }
     }
 }

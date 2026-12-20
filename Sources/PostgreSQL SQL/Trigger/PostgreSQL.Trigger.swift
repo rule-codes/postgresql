@@ -41,7 +41,7 @@ extension PostgreSQL.Trigger {
     public func create(_ creation: PostgreSQL.Creation = .create) -> SQL.Expression<()> {
         let when: ISO.`9075`.Fragment = condition.map { " WHEN (\($0))" } ?? ""
         return SQL.Expression(
-            "\(raw: creation.keyword) TRIGGER \(quote: name) \(raw: timing.rawValue) \(events.map(\.queryFragment).joined(separator: " OR ")) ON \(On.self) FOR EACH \(raw: level.rawValue)\(when) EXECUTE FUNCTION \(function.reference)()"
+            "\(raw: creation.keyword) TRIGGER \(quote: name) \(raw: timing.rawValue) \(events.map(\.fragment).joined(separator: " OR ")) ON \(On.self) FOR EACH \(raw: level.rawValue)\(when) EXECUTE FUNCTION \(function.reference)()"
         )
     }
 

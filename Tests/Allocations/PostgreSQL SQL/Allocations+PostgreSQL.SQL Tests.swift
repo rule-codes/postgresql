@@ -23,10 +23,10 @@
         }
 
         @Test
-        func `PostgreSQL JSONB queryBinding encodes its document`() {
+        func `PostgreSQL JSONB parameter encodes its document`() {
             let document = PostgreSQL.JSONB<Int>(1)
-            Self.record("PostgreSQL.JSONB.queryBinding", expected: 3) {
-                Benchmark.consume(document.queryBinding)
+            Self.record("PostgreSQL.JSONB.parameter", expected: 3) {
+                Benchmark.consume(document.parameter)
             }
         }
 
@@ -54,18 +54,18 @@
         }
 
         @Test
-        func `PostgreSQL Search Query queryFragment builds its cast`() {
+        func `PostgreSQL Search Query fragment builds its cast`() {
             let query = PostgreSQL.Search.Query("a")
-            Self.record("PostgreSQL.Search.Query.queryFragment", expected: 3) {
-                Benchmark.consume(query.queryFragment)
+            Self.record("PostgreSQL.Search.Query.fragment", expected: 3) {
+                Benchmark.consume(query.fragment)
             }
         }
 
         @Test
-        func `PostgreSQL Search Vector queryFragment builds its cast`() {
+        func `PostgreSQL Search Vector fragment builds its cast`() {
             let vector = PostgreSQL.Search.Vector("a")
-            Self.record("PostgreSQL.Search.Vector.queryFragment", expected: 3) {
-                Benchmark.consume(vector.queryFragment)
+            Self.record("PostgreSQL.Search.Vector.fragment", expected: 3) {
+                Benchmark.consume(vector.fragment)
             }
         }
     }
