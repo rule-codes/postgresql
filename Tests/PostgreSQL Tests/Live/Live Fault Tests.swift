@@ -58,6 +58,31 @@
             }
 
             @Test(.timeLimit(.minutes(1)))
+            func `a read after the idle connections were closed gets a new connection and succeeds`() async throws {
+                let proxy = try await PostgreSQL.Proxy(to: PostgreSQL.Test.Database.database.configuration)
+                var configuration = proxy.configuration
+                configuration.poolSize = 4
+                let database = try PostgreSQL.Database(configuration: configuration)
+                let one = { @Sendable () async throws(ISO.`9075`.Error) -> [ISO.`9075`.Value] in
+                    try await database.read { connection throws(ISO.`9075`.Error) in
+                        try connection.fetchAll("SELECT 1") { row throws(ISO.`9075`.Error) -> ISO.`9075`.Value in try row.value(at: 0) }
+                    }
+                }
+                try await withThrowingTaskGroup { group in
+                    for _ in 0..<4 { group.addTask { _ = try await one() } }
+                    try await group.waitForAll()
+                }
+                let opened = proxy.forwarded
+                await proxy.cut()
+                for _ in 0..<4 {
+                    #expect(try await one() == [.int(1)])
+                }
+                #expect(proxy.forwarded > opened, "the pool opened a new connection")
+                await proxy.close()
+                await database.close()
+            }
+
+            @Test(.timeLimit(.minutes(1)))
             func `a listener whose connection goes silent ends with an error`() async throws {
                 let proxy = try await PostgreSQL.Proxy(to: PostgreSQL.Test.Database.database.configuration)
                 var configuration = proxy.configuration

@@ -17,6 +17,7 @@
             private let abandoned = Atomic<Bool>(false)
             private let finishing = Atomic<Bool>(false)
             private let asking = Atomic<Bool>(false)
+            private let answered = Atomic<Bool>(false)
             // swift-linter:disable:next lock without reason
             // REASON: set and cleared around a synchronous wait on the worker's thread and read by abandon(); no await inside.
             private let current = Mutex<Task<Void, Never>?>(nil)
@@ -34,6 +35,8 @@
         var isAbandoned: Bool { abandoned.load(ordering: .acquiring) }
 
         var isAsking: Bool { asking.load(ordering: .sequentiallyConsistent) }
+
+        var hasAnswered: Bool { answered.load(ordering: .acquiring) }
 
         func discard() -> Swift.String {
             abandon()
@@ -108,6 +111,7 @@
                 )
             }
             let outcome = try box.take().get()
+            answered.store(true, ordering: .releasing)
             if let failure = outcome.failure { throw failure }
             return outcome
         }

@@ -8,13 +8,39 @@
             end: ISO.`9075`.Fragment?,
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
         ) async throws(PostgreSQL.Database.Fault<Thrown>) -> sending Value {
-            let lease: Lease
-            do throws(PostgreSQL.Error) {
-                lease = try await self.lease()
-            } catch {
-                throw .database(error)
+            // SAFETY: `work` is only read by one worker thread at a time, which this call awaits before it returns or tries again.
+            nonisolated(unsafe) let work = body
+            var attempts = 0
+            while true {
+                attempts += 1
+                let lease: Lease
+                do throws(PostgreSQL.Error) {
+                    lease = try await self.lease()
+                } catch {
+                    throw .database(error)
+                }
+                let (outcome, unanswered) = await attempt(on: lease, begin: begin, end: end, unsafe work)
+                lease.release()
+                if case .failure(.database(let error)) = outcome,
+                    Self.retries(error, idle: lease.idle, began: begin != nil, unanswered: unanswered),
+                    attempts <= pool.size, !Task.isCancelled
+                {
+                    continue
+                }
+                return try outcome.get()
             }
-            defer { lease.release() }
+        }
+
+        static func retries(_ error: PostgreSQL.Error, idle: Bool, began: Bool, unanswered: Bool) -> Bool {
+            idle && began && unanswered && error.kind == .closed
+        }
+
+        nonisolated(nonsending) private func attempt<Value, Thrown: Swift.Error>(
+            on lease: Lease,
+            begin: ISO.`9075`.Fragment?,
+            end: ISO.`9075`.Fragment?,
+            _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
+        ) async -> sending (Result<Value, PostgreSQL.Database.Fault<Thrown>>, unanswered: Bool) {
             let thread = workers.lease()
             defer { workers.release(thread) }
             let core = PostgreSQL.Connection.Core(lease.session, limit: configuration.timeout.statement, observers: observers)
@@ -27,7 +53,7 @@
                 stopping.start { await self.stop(core) }
             }
             await stopping.ended()
-            return try outcome.get()
+            return (outcome, !core.hasAnswered)
         }
 
         private static func outcome<Value, Thrown: Swift.Error>(

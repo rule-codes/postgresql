@@ -62,6 +62,15 @@
             for link in links { link.silence() }
         }
 
+        package func cut() async {
+            let links = state.lock.withLock { state in
+                defer { state.links = [] }
+                return state.links
+            }
+            for link in links { link.close() }
+            for link in links { await link.ended() }
+        }
+
         package func heal() {
             state.lock.withLock { $0.reception = .forwarded }
         }

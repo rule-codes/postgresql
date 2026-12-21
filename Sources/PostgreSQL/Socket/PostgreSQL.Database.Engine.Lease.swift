@@ -6,6 +6,7 @@
         struct Lease: Sendable {
             let session: PostgreSQL.Session
             let pool: PostgreSQL.Database.Pool
+            let idle: Bool
         }
     }
 
@@ -25,11 +26,11 @@
             }
             let timeout = configuration.timeout.acquire
             switch await pool.take(within: timeout, clock: clock) {
-            case .session(let session): return Lease(session: session, pool: pool)
+            case .session(let session): return Lease(session: session, pool: pool, idle: true)
 
             case .slot:
                 do throws(PostgreSQL.Error) {
-                    return Lease(session: try await open(), pool: pool)
+                    return Lease(session: try await open(), pool: pool, idle: false)
                 } catch {
                     pool.release(nil)
                     throw error
