@@ -1,5 +1,6 @@
 #if Socket && !os(Windows)
     import Byte
+    import IETF_RFC_4013
     import ISO_9075_Call_Level_Interface
     @testable import PostgreSQL
     import PostgreSQL_Wire
@@ -66,6 +67,17 @@
                 let error = PostgreSQL.Link.failure(.unsupported(.md5(salt: [0, 0, 0, 0].map(Byte.init(bitPattern:)))))
                 #expect(error.kind == .authentication)
                 #expect(error.message.contains("MD5"))
+            }
+        }
+
+        @Suite struct `The SCRAM password` {
+            @Test(.timeLimit(.minutes(1))) func `is prepared with SASLprep`() throws {
+                #expect(try PostgreSQL.Link.Scram(user: "app", password: "I\u{AD}X").password.value == "IX")
+                #expect(try PostgreSQL.Link.Scram(user: "app", password: "pass 🔑").password.value == "pass 🔑")
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `that SASLprep prohibits is an authentication error`() {
+                #expect(throws: PostgreSQL.Error.self) { try PostgreSQL.Link.Scram(user: "app", password: "a\u{7}b") }
             }
         }
 

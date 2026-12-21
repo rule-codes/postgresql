@@ -1,12 +1,13 @@
 #if Socket && !os(Windows)
     internal import Byte
+    internal import IETF_RFC_4013
     internal import IETF_RFC_7677
     internal import PostgreSQL_SQL
 
     extension PostgreSQL.Link {
         struct Scram: Sendable {
             let first: IETF.RFC.`5802`.Message.Client.First
-            let password: [UInt8]
+            let password: IETF.RFC.`4013`.Prepared
             var server: IETF.RFC.`5802`.Message.Server.First?
             var final: IETF.RFC.`5802`.Message.Client.Final?
             var keys: IETF.RFC.`5802`.Keys?
@@ -29,7 +30,11 @@
             } catch {
                 throw PostgreSQL.Error(kind: .authentication, message: "the SCRAM client-first message: \(error)")
             }
-            self.password = Array(password.utf8)
+            do {
+                self.password = try IETF.RFC.`4013`.Prepared(password, as: .query)
+            } catch {
+                throw PostgreSQL.Error(kind: .authentication, message: "the SCRAM password, prepared with SASLprep: \(error)")
+            }
         }
 
         var initial: [Byte] { [Byte](utf8: first.text) }
