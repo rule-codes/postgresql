@@ -25,8 +25,8 @@ extension `Configuration Tests` {
                 ]
             )
             #expect(
-                configuration
-                    == PostgreSQL.Configuration(host: "localhost", user: "postgres", password: "secret", database: "test_db")
+                try configuration
+                    == PostgreSQL.Configuration(host: PostgreSQL.Configuration.Host("localhost"), user: "postgres", password: "secret", database: "test_db")
             )
         }
 
@@ -34,7 +34,7 @@ extension `Configuration Tests` {
             let configuration = try PostgreSQL.Configuration(
                 environment: ["POSTGRES_HOST": "db", "POSTGRES_PORT": "6543", "POSTGRES_DB": "app", "POSTGRES_USER": "app"]
             )
-            #expect(configuration.host == "db")
+            #expect(try configuration.host == PostgreSQL.Configuration.Host("db"))
             #expect(configuration.port == 6543)
             #expect(configuration.password == nil)
             #expect(configuration.tls == .disabled)
@@ -44,7 +44,7 @@ extension `Configuration Tests` {
             let configuration = try PostgreSQL.Configuration(
                 environment: ["DATABASE_URL": "postgres://u:p@url-host/url_db", "DATABASE_HOST": "variable-host"]
             )
-            #expect(configuration.host == "url-host")
+            #expect(try configuration.host == PostgreSQL.Configuration.Host("url-host"))
             #expect(configuration.database == "url_db")
         }
 
@@ -84,9 +84,9 @@ extension `Configuration Tests` {
             }
         }
 
-        @Test func `defaults the test configuration to the local test database, as the current user`() {
+        @Test func `defaults the test configuration to the local test database, as the current user`() throws {
             let configuration = PostgreSQL.Configuration.test(environment: ["USER": "maker"])
-            #expect(configuration.host == "localhost")
+            #expect(try configuration.host == PostgreSQL.Configuration.Host("localhost"))
             #expect(configuration.port == 5432)
             #expect(configuration.user == "maker")
             #expect(PostgreSQL.Configuration.test(environment: [:]).user == "postgres")
@@ -95,7 +95,7 @@ extension `Configuration Tests` {
             #expect(configuration.tls == .disabled)
         }
 
-        @Test func `lets the environment override the test configuration`() {
+        @Test func `lets the environment override the test configuration`() throws {
             let configuration = PostgreSQL.Configuration.test(
                 environment: [
                     "POSTGRES_HOST": "ci", "POSTGRES_PORT": "15432", "POSTGRES_USER": "ci", "POSTGRES_PASSWORD": "pw",
@@ -103,9 +103,9 @@ extension `Configuration Tests` {
                 ]
             )
             #expect(
-                configuration
+                try configuration
                     == PostgreSQL.Configuration(
-                        host: "ci",
+                        host: PostgreSQL.Configuration.Host("ci"),
                         port: 15432,
                         user: "ci",
                         password: "pw",
@@ -122,9 +122,9 @@ extension `Configuration Tests` {
         @Test func `reads every part`() throws {
             let configuration = try PostgreSQL.Configuration(url: "postgres://maker:s3cret@db.example.com:6543/directory")
             #expect(
-                configuration
+                try configuration
                     == PostgreSQL.Configuration(
-                        host: "db.example.com",
+                        host: PostgreSQL.Configuration.Host("db.example.com"),
                         port: 6543,
                         user: "maker",
                         password: "s3cret",
@@ -134,8 +134,8 @@ extension `Configuration Tests` {
         }
 
         @Test func `takes either scheme`() throws {
-            #expect(try PostgreSQL.Configuration(url: "postgresql://u@h/d").host == "h")
-            #expect(try PostgreSQL.Configuration(url: "postgres://u@h/d").host == "h")
+            #expect(try PostgreSQL.Configuration(url: "postgresql://u@h/d").host == PostgreSQL.Configuration.Host("h"))
+            #expect(try PostgreSQL.Configuration(url: "postgres://u@h/d").host == PostgreSQL.Configuration.Host("h"))
         }
 
         @Test func `defaults the port to 5432 and the database to the user`() throws {
@@ -154,7 +154,7 @@ extension `Configuration Tests` {
 
         @Test func `reads a bracketed IPv6 host`() throws {
             let configuration = try PostgreSQL.Configuration(url: "postgres://u@[::1]:5433/d")
-            #expect(configuration.host == "::1")
+            #expect(try configuration.host == PostgreSQL.Configuration.Host("::1"))
             #expect(configuration.port == 5433)
         }
 
@@ -189,10 +189,10 @@ extension `Configuration Tests` {
 
         @Test func `reads a host that starts with a slash as the directory of a Unix-domain socket`() throws {
             let encoded = try PostgreSQL.Configuration(url: "postgres://maker@%2Fvar%2Frun%2Fpostgresql:6543/directory")
-            #expect(encoded.host == "/var/run/postgresql")
+            #expect(try encoded.host == PostgreSQL.Configuration.Host("/var/run/postgresql"))
             #expect(encoded.socket.map { "\($0)" } == "/var/run/postgresql/.s.PGSQL.6543")
             let parameter = try PostgreSQL.Configuration(url: "postgres://maker@ignored/directory?host=%2Ftmp")
-            #expect(parameter.host == "/tmp")
+            #expect(try parameter.host == PostgreSQL.Configuration.Host("/tmp"))
             #expect(parameter.socket.map { "\($0)" } == "/tmp/.s.PGSQL.5432")
         }
 
@@ -207,9 +207,9 @@ extension `Configuration Tests` {
             #expect(try PostgreSQL.Configuration(url: "postgres://").database == ProcessInfo.processInfo.userName)
         }
 
-        @Test func `names no socket for a host reached over TCP`() {
-            #expect(PostgreSQL.Configuration(host: "localhost", user: "u", database: "d").socket == nil)
-            #expect(PostgreSQL.Configuration(host: "/tmp/", port: 5433, user: "u", database: "d").socket.map { "\($0)" } == "/tmp/.s.PGSQL.5433")
+        @Test func `names no socket for a host reached over TCP`() throws {
+            #expect(try PostgreSQL.Configuration(host: PostgreSQL.Configuration.Host("localhost"), user: "u", database: "d").socket == nil)
+            #expect(try PostgreSQL.Configuration(host: PostgreSQL.Configuration.Host("/tmp/"), port: 5433, user: "u", database: "d").socket.map { "\($0)" } == "/tmp/.s.PGSQL.5433")
         }
 
         @Test(arguments: [

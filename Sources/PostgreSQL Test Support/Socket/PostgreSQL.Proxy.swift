@@ -49,7 +49,7 @@
                 self.accepting = accepting
                 self.state = state
                 var configuration = target
-                configuration.host = "localhost"
+                configuration.host = .network(.registeredName("localhost"))
                 configuration.port = IETF.RFC.`3986`.URI.Port(port.rawValue)
                 self.configuration = configuration
             }

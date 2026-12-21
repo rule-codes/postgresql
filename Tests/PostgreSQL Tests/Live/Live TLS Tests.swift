@@ -64,11 +64,11 @@
                 #expect(try await encrypted(configuration))
             }
 
-            @Test func `verified refuses an address, which has no name to check`() {
+            @Test func `verified refuses an address, which has no name to check`() throws {
                 var configuration = Self.verified
-                configuration.host = "127.0.0.1"
+                configuration.host = try PostgreSQL.Configuration.Host("127.0.0.1")
                 #expect(throws: PostgreSQL.Error.self) { try PostgreSQL.Database(configuration: configuration) }
-                configuration.host = "::1"
+                configuration.host = try PostgreSQL.Configuration.Host("::1")
                 #expect(throws: PostgreSQL.Error.self) { try PostgreSQL.Database(configuration: configuration) }
             }
 
@@ -78,7 +78,7 @@
                 #expect(try await encrypted(configuration))
                 configuration.host = try PostgreSQL.Configuration.Host(Self.mismatched)
                 #expect(try await encrypted(configuration))
-                configuration.host = "127.0.0.1"
+                configuration.host = try PostgreSQL.Configuration.Host("127.0.0.1")
                 #expect(try await encrypted(configuration))
             }
 

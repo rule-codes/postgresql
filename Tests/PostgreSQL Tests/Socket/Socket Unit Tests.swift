@@ -51,13 +51,13 @@
         }
 
         @Suite struct `The start-up` {
-            @Test func `reads and writes time in UTC, whatever the server's own time zone`() {
-                let configuration = PostgreSQL.Configuration(host: "localhost", user: "postgres", database: "postgres")
+            @Test func `reads and writes time in UTC, whatever the server's own time zone`() throws {
+                let configuration = try PostgreSQL.Configuration(host: PostgreSQL.Configuration.Host("localhost"), user: "postgres", database: "postgres")
                 #expect(configuration.parameters.contains { $0.name == "TimeZone" && $0.value == "UTC" })
             }
 
-            @Test func `limits each statement a second past the client's own limit`() {
-                var configuration = PostgreSQL.Configuration(host: "localhost", user: "postgres", database: "postgres")
+            @Test func `limits each statement a second past the client's own limit`() throws {
+                var configuration = try PostgreSQL.Configuration(host: PostgreSQL.Configuration.Host("localhost"), user: "postgres", database: "postgres")
                 configuration.timeout.statement = .seconds(30)
                 #expect(configuration.parameters.contains { $0.name == "statement_timeout" && $0.value == "31000" })
             }

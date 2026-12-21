@@ -95,7 +95,7 @@
 
             @Test func `nothing listening is a connect error`() async throws {
                 var configuration = PostgreSQL.Configuration.test
-                configuration.host = "127.0.0.1"
+                configuration.host = try PostgreSQL.Configuration.Host("127.0.0.1")
                 configuration.port = 1
                 configuration.tls = .disabled
                 configuration.timeout.acquire = .seconds(20)
