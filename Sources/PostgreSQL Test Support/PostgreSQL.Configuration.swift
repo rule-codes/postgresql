@@ -1,4 +1,3 @@
-internal import IETF_RFC_3986
 public import PostgreSQL
 
 extension PostgreSQL.Configuration {

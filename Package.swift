@@ -156,11 +156,67 @@ let package = Package(
             name: "PostgreSQL Migrations",
             dependencies: [
                 .target(name: "PostgreSQL"),
-                .product(name: "SQL", package: "sql"),
-                .product(name: "SQL Migrations", package: "sql"),
-                .product(name: "ISO 9075", package: "iso-9075"),
-                .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
-                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "SQL", package: "sql", condition: .when(traits: ["Socket"])),
+                .product(name: "SQL Migrations", package: "sql", condition: .when(traits: ["Socket"])),
+                .product(name: "ISO 9075", package: "iso-9075", condition: .when(traits: ["Socket"])),
+                .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075", condition: .when(traits: ["Socket"])),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Socket"])),
+            ]
+        ),
+        // A proxy between a database and its server that makes the connection go silent each way it can, for the
+        // fault checks. No product; only under Socket.
+        .target(
+            name: "PostgreSQL Proxy",
+            dependencies: [
+                .target(name: "PostgreSQL"),
+                .product(name: "Byte", package: "byte", condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])),
+                .product(name: "Stream", package: "stream", condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])),
+                .product(
+                    name: "Ownership",
+                    package: "ownership",
+                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])
+                ),
+                .product(name: "Socket", package: "socket", condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])),
+                .product(
+                    name: "Socket Event",
+                    package: "socket",
+                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])
+                ),
+                .product(
+                    name: "Socket IP Address",
+                    package: "socket",
+                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])
+                ),
+                .product(
+                    name: "IP Address",
+                    package: "ip-address",
+                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])
+                ),
+                .product(
+                    name: "Domain Name System",
+                    package: "domain-name-system",
+                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])
+                ),
+                .product(
+                    name: "Domain Name System ISO 9945",
+                    package: "domain-name-system",
+                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])
+                ),
+                .product(
+                    name: "IETF RFC 1035",
+                    package: "ietf-rfc-1035",
+                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])
+                ),
+                .product(
+                    name: "IETF RFC 3986",
+                    package: "ietf-rfc-3986",
+                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])
+                ),
+                .product(
+                    name: "IETF RFC 4007",
+                    package: "ietf-rfc-4007",
+                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])
+                ),
             ]
         ),
         // The scratch databases a test run makes: their names, which of them a run that no longer exists left
@@ -192,6 +248,7 @@ let package = Package(
             name: "PostgreSQL Test Support",
             dependencies: [
                 .target(name: "PostgreSQL"),
+                .target(name: "PostgreSQL Proxy"),
                 .target(name: "PostgreSQL Scratch"),
             ]
         ),
@@ -213,6 +270,7 @@ let package = Package(
                 .target(name: "PostgreSQL SQL"),
                 .target(name: "PostgreSQL"),
                 .target(name: "PostgreSQL Migrations"),
+                .target(name: "PostgreSQL Proxy"),
                 .target(name: "PostgreSQL Scratch"),
                 .target(name: "PostgreSQL Test Support"),
                 .product(name: "SQL", package: "sql"),

@@ -1,6 +1,5 @@
 #if Socket && !os(Windows)
     public import PostgreSQL
-    internal import ISO_9075_Call_Level_Interface
     internal import PostgreSQL_Scratch
 
     extension PostgreSQL.Test {
