@@ -49,6 +49,12 @@ extension PostgreSQL: ISO.`9075`.Dialect {
 
     public var caseFoldClose: String { "" }
 
+    public var dayStartOpen: String { "date_trunc('day', " }
+
+    public var dayStartClose: String { ", 'UTC')" }
+
+    public var dayAddClose: String { " * INTERVAL '24 hours')" }
+
 }
 
 extension PostgreSQL {

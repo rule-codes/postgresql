@@ -6,6 +6,7 @@
     import PostgreSQL_Test_Support
     import SQL
     import Testing
+    import Time
 
     extension `Live Tests` {
         @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema + Fixtures.seed))
@@ -46,6 +47,27 @@
                         .fetch.all(connection)
                 }
                 #expect(sums == [10, 30, 60, 100, 150])
+            }
+
+            @Test func `the day of a timestamp, days added and subtracted, an integer as text and an ordered string aggregate`() async throws {
+                let instant = try Time.Instant(secondsSinceUnixEpoch: 1_767_275_110, nanosecondFraction: 250_000_000)
+                var draft = try Fixtures.sample("days")
+                draft.createdAt = instant
+                let row = try await database.write { connection throws(ISO.`9075`.Error) in
+                    try Sample.insert { draft }.execute(connection)
+                    return try Sample.where { $0.name.eq("days") }
+                        .select { ($0.createdAt.day(), $0.createdAt.adding(days: 3), $0.createdAt.subtracting(days: 3), $0.count.text()) }
+                        .fetch.one(connection)
+                }
+                let joined = try await database.read { connection throws(ISO.`9075`.Error) in
+                    try Sample.where { $0.name.eq("days") }.select { $0.name.concatenated(separator: ", ", order: $0.name) }.fetch.one(connection)
+                }
+                let day = try Time.Instant(secondsSinceUnixEpoch: 1_767_225_600, nanosecondFraction: 0)
+                #expect(row?.0 == day)
+                #expect(row?.1 == (try Time.Instant(secondsSinceUnixEpoch: 1_767_275_110 + 259_200, nanosecondFraction: 250_000_000)))
+                #expect(row?.2 == (try Time.Instant(secondsSinceUnixEpoch: 1_767_275_110 - 259_200, nanosecondFraction: 250_000_000)))
+                #expect(row?.3 == "1")
+                #expect(joined == "days")
             }
 
             @Test func `aggregates group and round`() async throws {
