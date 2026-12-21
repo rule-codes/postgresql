@@ -4,9 +4,7 @@ public import ISO_9075
 internal import Time
 
 extension PostgreSQL: ISO.`9075`.Dialect {
-    // swift-linter:disable:next int public parameter
-    // REASON: ISO.`9075`.Dialect requires placeholder(_: Int); iso-9075 owns the signature.
-    public func placeholder(_ offset: Int) -> String { "$\(offset)" }
+    public func placeholder(_ position: Ordinal) -> String { "$\(position)" }
 
     public func literal(_ value: ISO.`9075`.Value) throws(ISO.`9075`.Value.Failure) -> String {
         switch value {

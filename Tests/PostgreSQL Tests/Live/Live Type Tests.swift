@@ -18,7 +18,7 @@
             func values(_ statement: ISO.`9075`.Fragment) async throws -> [ISO.`9075`.Value] {
                 try await database.read { connection throws(ISO.`9075`.Error) in
                     try connection.fetchAll(statement) { row throws(ISO.`9075`.Error) in
-                        try row.columns.indices.map { index throws(ISO.`9075`.Error) in try row.value(at: index) }
+                        try row.columns.indices.map { index throws(ISO.`9075`.Error) in try row.value(at: Ordinal(UInt(index))) }
                     }
                 }
                 .flatMap(\.self)

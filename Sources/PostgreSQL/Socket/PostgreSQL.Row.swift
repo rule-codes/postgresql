@@ -14,7 +14,13 @@
     extension PostgreSQL.Row {
         public var columns: [Swift.String] { fields.map(\.name) }
 
-        public func value(at index: Int) throws(ISO.`9075`.Error) -> ISO.`9075`.Value {
+        public func value(at position: Ordinal) throws(ISO.`9075`.Error) -> ISO.`9075`.Value {
+            let index: Int
+            do throws(Ordinal.Error) {
+                index = try Int(position)
+            } catch {
+                throw .decoding("no column \(position)")
+            }
             guard fields.indices.contains(index), values.indices.contains(index) else { throw .decoding("no column \(index)") }
             let field = fields[index]
             guard let bytes = values[index] else { return .null }

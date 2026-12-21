@@ -21,8 +21,9 @@
 
         // swift-linter:disable:next int public parameter
         // REASON: the witness of ISO.`9075`.Connection's execute(_:), whose requirement returns an Int.
-        public func execute(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> Int {
-            statement.sql.isEmpty ? 0 : try core.result(statement).count ?? 0
+        public func execute(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> Cardinal {
+            guard !statement.sql.isEmpty, let count = try core.result(statement).count else { return .zero }
+            return Cardinal(UInt(count))
         }
 
         // swift-linter:disable:next compound identifier
