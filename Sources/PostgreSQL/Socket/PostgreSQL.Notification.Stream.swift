@@ -44,7 +44,7 @@
             }
             let session = lease.session
             session.breaks()
-            defer { lease.release() }
+            defer { await lease.release() }
             guard var link = session.slot.take() else {
                 throw .connection("the connection closed while listening on \(channel.name)")
             }
@@ -68,7 +68,7 @@
                 guard var messages = reader.take() else { return }
                 while true {
                     let message: PostgreSQL.Wire.Backend?
-                    do {
+                    do throws(PostgreSQL.Link.Incoming.Failure) {
                         message = try await messages.next()
                     } catch {
                         continuation.yield(.failure(PostgreSQL.Error(kind: .closed, message: "reading from the server failed: \(error)")))

@@ -32,7 +32,7 @@ extension PostgreSQL.Configuration.Host {
 
 extension PostgreSQL.Configuration.Host: ExpressibleByStringLiteral {
     public init(stringLiteral value: Swift.String) {
-        do {
+        do throws(PostgreSQL.Configuration.Error) {
             try self.init(value)
         } catch {
             preconditionFailure("\(error)")

@@ -1,4 +1,5 @@
 public import Byte
+public import Cardinal
 
 extension PostgreSQL.Wire {
     public struct Reader: Sendable {
@@ -7,9 +8,9 @@ extension PostgreSQL.Wire {
         var buffer: [Byte]
         var start: Int
 
-        public init(limit: Int, phase: Phase = .startup) {
+        public init(limit: Cardinal, phase: Phase = .startup) {
             self.phase = phase
-            self.limit = limit
+            self.limit = Int(bitPattern: limit)
             self.buffer = []
             self.start = 0
         }

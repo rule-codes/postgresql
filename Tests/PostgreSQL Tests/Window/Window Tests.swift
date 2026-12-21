@@ -3,7 +3,7 @@ import SQL
 import SQL_Macros
 import Testing
 
-@Suite struct `Window Aggregate Tests` {
+@Suite struct `Window Tests` {
     let price = Fixtures.Price.columns
 
     @Test func `a dialect aggregate runs over a window`() throws {

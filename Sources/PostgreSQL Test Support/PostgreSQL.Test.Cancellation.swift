@@ -45,7 +45,7 @@
             let left = await running(on: observer, within: .seconds(1), until: { $0 == 0 })
             #expect(left == 0, "the server still runs the cancelled statement", sourceLocation: sourceLocation)
             let next = clock.now
-            do {
+            do throws(ISO.`9075`.Error) {
                 let _: Cardinal = try await database.read { connection throws(ISO.`9075`.Error) in try connection.execute("SELECT 1") }
             } catch {
                 Issue.record("the next request failed: \(error)", sourceLocation: sourceLocation)

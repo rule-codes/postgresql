@@ -17,7 +17,7 @@
 
     extension PostgreSQL.Database.Pool {
 
-        func take(within timeout: Duration, clock: any _Concurrency.Clock<Duration>) async -> Handoff {
+        func take(within timeout: Duration, clock: some _Concurrency.Clock<Duration>) async -> Handoff {
             let id = state.withLock { state in
                 defer { state.next += 1 }
                 return state.next
@@ -54,7 +54,7 @@
             waiter?.resume(returning: handoff)
         }
 
-        func release(_ session: PostgreSQL.Session?) {
+        func release(_ session: PostgreSQL.Session?) async {
             let healthy = session.map { !$0.isBroken } ?? false
             let (waiter, handoff, closing): (CheckedContinuation<Handoff, Never>?, Handoff, PostgreSQL.Session?) = state.withLock { state in
                 if !state.closed, !state.waiters.isEmpty {
@@ -70,15 +70,7 @@
                 return (nil, .slot, session)
             }
             waiter?.resume(returning: handoff)
-            if let closing { Task { await closing.close() } }
-        }
-
-        func drain() -> [PostgreSQL.Session] {
-            state.withLock { state in
-                state.closed = true
-                defer { state.idle = [] }
-                return state.idle
-            }
+            if let closing { await closing.close() }
         }
 
         func close() async {

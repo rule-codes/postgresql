@@ -1,7 +1,7 @@
 import SQL
 import SQL_Macros
 
-extension `Window Aggregate Tests` {
+extension `Window Tests` {
     enum Fixtures {
         @Table("scores")
         struct Score {

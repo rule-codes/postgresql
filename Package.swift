@@ -54,7 +54,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Semaphore"]),
         .package(url: "https://github.com/rule-codes/socket", branch: "main", traits: ["Event", "IPAddress"]),
         .package(url: "https://github.com/rule-codes/stream", branch: "main"),
-        .package(url: "https://github.com/rule-codes/either", branch: "main"),
         .package(url: "https://github.com/rule-codes/ownership", branch: "main"),
         .package(url: "https://github.com/rule-codes/tls", branch: "main"),
         .package(url: "https://github.com/rule-codes/domain-name-system", branch: "main", traits: ["ISO_9945"]),
@@ -76,6 +75,7 @@ let package = Package(
             name: "PostgreSQL Wire",
             dependencies: [
                 .product(name: "Byte", package: "byte"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Binary", package: "binary"),
                 .product(name: "ISO 9075", package: "iso-9075"),
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
@@ -116,8 +116,6 @@ let package = Package(
                 .product(name: "ISO 9075 Information Schema", package: "iso-9075"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
-                .product(name: "Time", package: "time"),
-                .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "Thread", package: "thread", condition: socket),
                 .product(name: "Environment", package: "environment"),
                 .product(
@@ -137,7 +135,6 @@ let package = Package(
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "IETF RFC 4007", package: "ietf-rfc-4007"),
                 .product(name: "Stream", package: "stream", condition: socket),
-                .product(name: "Either", package: "either", condition: socket),
                 .product(name: "Ownership", package: "ownership", condition: socket),
                 .product(name: "TLS", package: "tls", condition: socket),
                 .product(name: "Domain Name System", package: "domain-name-system", condition: socket),
@@ -199,6 +196,7 @@ let package = Package(
         .testTarget(
             name: "PostgreSQL Tests",
             dependencies: [
+                .target(name: "PostgreSQL Wire"),
                 .target(name: "PostgreSQL SQL"),
                 .target(name: "PostgreSQL"),
                 .target(name: "PostgreSQL Migrations"),
@@ -211,11 +209,11 @@ let package = Package(
                 .product(name: "SQL Migrations", package: "sql"),
                 .product(name: "ISO 9075", package: "iso-9075"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
+                .product(name: "ISO 9075 Information Schema", package: "iso-9075"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Time", package: "time"),
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
-                .product(name: "Tagged", package: "tagged"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Difference", package: "difference"),
             ]

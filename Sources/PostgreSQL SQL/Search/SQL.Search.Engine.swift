@@ -2,7 +2,7 @@ internal import ISO_9075
 public import SQL
 
 extension SQL.Search.Engine {
-    public static func postgreSQL(_ configuration: PostgreSQL.Search.Configuration) -> Self {
+    public static func postgresql(_ configuration: PostgreSQL.Search.Configuration) -> Self {
         let vector: @Sendable (SQL.Search.Column) -> ISO.`9075`.Fragment = { column in
             configuration.vector(column.reference)
         }

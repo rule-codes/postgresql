@@ -27,17 +27,24 @@
                 } catch {
                     throw PostgreSQL.Error(kind: .connect, message: "the proxy cannot listen: \(error)")
                 }
-                guard case .ipv4(let bound)? = try? first.address else {
+                let address: Socket.Address?
+                do throws(Socket.Failure) {
+                    address = try first.address
+                } catch {
+                    await first.close()
+                    throw PostgreSQL.Error(kind: .connect, message: "the proxy's listener has no address: \(error)")
+                }
+                guard case .ipv4(let bound)? = address else {
                     await first.close()
                     throw PostgreSQL.Error(kind: .connect, message: "the proxy's listener has no IPv4 address")
                 }
                 let port = bound.port
                 let state = Board()
                 let upstream = target
-                var accepting = [Self.accept(Ownership.Slot(first), upstream: upstream, state: state, io: io)]
+                var accepting = [Self.accept(Ownership.Slot(first), state: state, io: io, upstream: upstream)]
                 do {
                     let second = try await Socket.Listener(on: .ipv6(.loopback(port: port)), io: io)
-                    accepting.append(Self.accept(Ownership.Slot(second), upstream: upstream, state: state, io: io))
+                    accepting.append(Self.accept(Ownership.Slot(second), state: state, io: io, upstream: upstream))
                 } catch {}
                 self.accepting = accepting
                 self.state = state
@@ -88,9 +95,9 @@
 
         private static func accept(
             _ listener: Ownership.Slot<Socket.Listener>,
-            upstream: PostgreSQL.Configuration,
             state: Board,
-            io: IO<Socket.Capabilities>
+            io: IO<Socket.Capabilities>,
+            upstream: PostgreSQL.Configuration
         ) -> Task<Void, Never> {
             Task {
                 guard let listener = listener.take() else { return }
@@ -138,7 +145,7 @@
             switch upstream.host {
             case .socket:
                 guard let socket = upstream.socket else { throw PostgreSQL.Error(kind: .connect, message: "no socket") }
-                do {
+                do throws(Kernel.Socket.Address.Unix.Error) {
                     addresses = [.unix(try Kernel.Socket.Address.Unix(path: .init(Swift.String(socket))))]
                 } catch {
                     throw PostgreSQL.Error(kind: .connect, message: "\(error)")
@@ -148,8 +155,13 @@
             case .network(.ipv6(let address)): addresses = [Socket.Address(.v6(address.address), port: .init(port))]
 
             case .network(.registeredName(let name)):
-                do {
-                    let domain = try IETF.RFC.`1035`.Domain(name)
+                let domain: IETF.RFC.`1035`.Domain
+                do throws(IETF.RFC.`1035`.Domain.Error) {
+                    domain = try IETF.RFC.`1035`.Domain(name)
+                } catch {
+                    throw PostgreSQL.Error(kind: .connect, message: "\(error)")
+                }
+                do throws(DNS.Resolver.System.Failure) {
                     addresses = try await DNS.Resolver.System().resolve(DNS.Query(name: domain)).map { address in
                         Socket.Address(address, port: .init(port))
                     }
@@ -157,7 +169,7 @@
                     throw PostgreSQL.Error(kind: .connect, message: "\(error)")
                 }
             }
-            do {
+            do throws(Socket.Unreachable) {
                 return try await Socket.connect(toFirstOf: addresses, io: io)
             } catch {
                 throw PostgreSQL.Error(kind: .connect, message: "\(error)")

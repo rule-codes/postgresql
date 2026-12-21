@@ -11,6 +11,10 @@ public import PostgreSQL_SQL
     internal import Microsoft_Windows_32_Identity
 #endif
 
+#if Socket && !os(Windows)
+    internal import PostgreSQL_Wire
+#endif
+
 extension PostgreSQL {
     public struct Configuration: Sendable, Hashable {
         public var host: Host
@@ -270,3 +274,29 @@ extension PostgreSQL.Configuration {
         }
     }
 }
+
+#if Socket && !os(Windows)
+    extension PostgreSQL.Configuration {
+        var parameters: [PostgreSQL.Wire.Parameter] {
+            let limit = timeout.statement + .seconds(1)
+            let milliseconds = limit.components.seconds * 1_000 + limit.components.attoseconds / 1_000_000_000_000_000
+            var parameters = [
+                PostgreSQL.Wire.Parameter(name: "statement_timeout", value: "\(milliseconds)"),
+                PostgreSQL.Wire.Parameter(name: "TimeZone", value: "UTC"),
+            ]
+            if !schemas.isEmpty {
+                let searched = schemas.map(\.delimited).joined(separator: ",")
+                parameters.append(PostgreSQL.Wire.Parameter(name: "search_path", value: searched))
+            }
+            return parameters
+        }
+
+        func requireNamedHostForVerifiedTLS() throws(PostgreSQL.Error) {
+            guard tls.mode == .verified, case .network(let name) = host, name.registeredNameValue == nil else { return }
+            throw PostgreSQL.Error(
+                kind: .tls,
+                message: "verified TLS checks the server's certificate against a host name, and \(host) is an address: connect by the name the certificate is for"
+            )
+        }
+    }
+#endif

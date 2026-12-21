@@ -10,7 +10,7 @@
         @Test(.timeLimit(.minutes(1))) func `PostgreSQL's full-text search keeps the search laws, as SQLite does`() async throws {
             let violations = try await Laws.search(
                 of: PostgreSQL.Test.Database.database,
-                engine: .postgreSQL(.english),
+                engine: .postgresql(.english),
                 create: #"CREATE TABLE "sql_search_laws" ("id" integer NOT NULL, "body" text NOT NULL)"#
             )
             #expect(violations == [])

@@ -16,8 +16,8 @@ extension Capture {
     }
 
     func messages() throws(PostgreSQL.Wire.Error) -> [Message] {
-        var frontend = PostgreSQL.Wire.Reader(limit: 1 << 20)
-        var backend = PostgreSQL.Wire.Reader(limit: 1 << 20)
+        var frontend = PostgreSQL.Wire.Reader(limit: 1_048_576)
+        var backend = PostgreSQL.Wire.Reader(limit: 1_048_576)
         var messages: [Message] = []
         for (direction, hex) in chunks {
             switch direction {

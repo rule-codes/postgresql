@@ -22,12 +22,6 @@
                 clock: some _Concurrency.Clock<Duration>,
                 observer: (@Sendable (SQL.Observation) -> Void)?
             ) throws(PostgreSQL.Error) {
-                if configuration.socket == nil {
-                    try configuration.requireNamedHostForVerifiedTLS()
-                    if configuration.tls.mode == .verified, !configuration.tls.rootCertificates.isEmpty {
-                        _ = try configuration.tls.verification()
-                    }
-                }
                 do {
                     self.io = try IO.platform()
                 } catch {
@@ -40,10 +34,6 @@
                 self.observing = observer.map { observers.observe($0) }
                 self.workers = Workers(count: max(1, Int(clamping: configuration.poolSize)))
                 self.pool = Pool(size: Int(clamping: configuration.poolSize))
-            }
-
-            deinit {
-                for session in pool.drain() { Task { await session.close() } }
             }
         }
     }

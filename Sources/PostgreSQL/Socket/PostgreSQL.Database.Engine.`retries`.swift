@@ -20,7 +20,7 @@
                     throw .database(error)
                 }
                 let (outcome, unanswered) = await attempt(on: lease, begin: begin, end: end, unsafe work)
-                lease.release()
+                await lease.release()
                 if case .failure(.database(let error)) = outcome,
                     Self.retries(error, idle: lease.idle, began: begin != nil, unanswered: unanswered),
                     attempts <= pool.size, !Task.isCancelled
@@ -76,7 +76,7 @@
             guard core.isAsking else { return }
             let session = core.session
             do throws(PostgreSQL.Error) {
-                try await PostgreSQL.Link.cancel(process: session.process, key: session.key, configuration, io: io)
+                try await PostgreSQL.Link.cancel(configuration, process: session.process, key: session.key, io: io)
             } catch {}
             let clock = ContinuousClock()
             let deadline = clock.now + .seconds(1)

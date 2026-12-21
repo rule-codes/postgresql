@@ -18,7 +18,7 @@ extension PostgreSQL.Configuration {
             tls.rootCertificates = [.file(file)]
         }
         let host: Host
-        do {
+        do throws(PostgreSQL.Configuration.Error) {
             host = try Host(environment["POSTGRES_HOST"] ?? "localhost")
         } catch {
             preconditionFailure("POSTGRES_HOST: \(error)")

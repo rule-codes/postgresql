@@ -13,6 +13,12 @@
                 clock: Timer = ContinuousClock(),
                 observer: (@Sendable (SQL.Observation) -> Void)? = nil
             ) throws(PostgreSQL.Error) {
+                if configuration.socket == nil {
+                    try configuration.requireNamedHostForVerifiedTLS()
+                    if configuration.tls.mode == .verified, !configuration.tls.rootCertificates.isEmpty {
+                        _ = try configuration.tls.verification()
+                    }
+                }
                 self.engine = try Engine(configuration: configuration, clock: clock, observer: observer)
             }
         }

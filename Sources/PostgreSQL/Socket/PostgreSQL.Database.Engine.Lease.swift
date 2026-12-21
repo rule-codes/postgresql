@@ -11,8 +11,8 @@
     }
 
     extension PostgreSQL.Database.Engine.Lease {
-        func release() {
-            pool.release(session)
+        func release() async {
+            await pool.release(session)
         }
     }
 
@@ -32,7 +32,7 @@
                 do throws(PostgreSQL.Error) {
                     return Lease(session: try await open(), pool: pool, idle: false)
                 } catch {
-                    pool.release(nil)
+                    await pool.release(nil)
                     throw error
                 }
 

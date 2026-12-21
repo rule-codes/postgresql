@@ -1,6 +1,8 @@
 #if Socket && !os(Windows)
     internal import Async_Lifecycle
     internal import Byte
+    internal import ISO_9075
+    internal import ISO_9075_Call_Level_Interface
     internal import PostgreSQL_SQL
     internal import PostgreSQL_Wire
     internal import Socket
@@ -9,11 +11,7 @@
 
     extension PostgreSQL {
         struct Link: ~Copyable {
-            typealias Reader = Either<Socket.Reader, TLS.Reader<Stream.Prefixed<Socket.Reader>>>
-
-            typealias Writer = Either<Socket.Writer, TLS.Writer<Socket.Writer>>
-
-            var messages: Stream.Messages<Reader, Decoder>
+            var messages: Incoming
 
             var writer: Writer
 
@@ -29,6 +27,14 @@
     }
 
     extension PostgreSQL.Link {
+        typealias Reader = Either<Socket.Reader, TLS.Reader<Stream.Prefixed<Socket.Reader>>>
+
+        typealias Writer = Either<Socket.Writer, TLS.Writer<Socket.Writer>>
+
+        typealias Incoming = Stream.Messages<Reader, Decoder>
+    }
+
+    extension PostgreSQL.Link {
         static let bytes = 1 << 30
 
         static let limit = Cardinal(UInt(bytes))
@@ -36,16 +42,12 @@
         mutating func send(_ messages: [PostgreSQL.Wire.Frontend]) async throws(PostgreSQL.Error) {
             var bytes: [Byte] = []
             for message in messages { PostgreSQL.Wire.Frontend.serialize(message, into: &bytes) }
-            do {
-                try await writer.write(bytes.span)
-            } catch {
-                throw PostgreSQL.Error(kind: .closed, message: "writing to the server failed: \(error)")
-            }
+            try await Self.write(bytes, to: &writer)
         }
 
         mutating func receive() async throws(PostgreSQL.Error) -> PostgreSQL.Wire.Backend {
             let message: PostgreSQL.Wire.Backend?
-            do {
+            do throws(Incoming.Failure) {
                 message = try await messages.next()
             } catch {
                 if case .below(let failure) = error, Self.isCancelled(failure) {
@@ -71,7 +73,7 @@
         }
 
         static func write(_ bytes: [Byte], to writer: inout Writer) async throws(PostgreSQL.Error) {
-            do {
+            do throws(Either<Socket.Failure, TLS.Failure<Socket.Failure>>) {
                 try await writer.write(bytes.span)
             } catch {
                 throw PostgreSQL.Error(kind: .closed, message: "writing to the server failed: \(error)")
@@ -82,6 +84,58 @@
             switch failure {
             case .left(.left(.cancelled)), .right(.left(.left(.cancelled))): true
             default: false
+            }
+        }
+    }
+
+    extension PostgreSQL.Link {
+        mutating func run(
+            _ sql: Swift.String,
+            values: [PostgreSQL.Wire.Value],
+            notified: (PostgreSQL.Wire.Query.Event) -> Void = { _ in }
+        ) async throws(PostgreSQL.Error) -> Outcome {
+            var query = PostgreSQL.Wire.Query()
+            let messages: [PostgreSQL.Wire.Frontend]
+            do {
+                messages = try query.extended(sql, values: values, results: .binary)
+            } catch {
+                throw PostgreSQL.Error(kind: .server, message: "\(error)", statement: sql)
+            }
+            try await send(messages)
+            var outcome = Outcome()
+            var failure: PostgreSQL.Error?
+            while true {
+                let message = try await receive()
+                let event: PostgreSQL.Wire.Query.Event
+                do throws(PostgreSQL.Wire.Query.Failure) {
+                    event = try query.receive(message)
+                } catch {
+                    throw PostgreSQL.Error(kind: .closed, message: "the server sent \(error)", statement: sql)
+                }
+                switch event {
+                case .columns(let columns): outcome.columns = columns
+                case .row(let values): outcome.rows.append(values)
+                case .complete(let tag): outcome.tag = tag
+                case .failed(let fields): failure = PostgreSQL.Error(fields: fields, statement: sql)
+                case .notification: notified(event)
+
+                case .copyIn:
+                    try await send([try Self.wire { () throws(PostgreSQL.Wire.Query.Failure) in try query.finish(failing: "COPY FROM STDIN is not supported") }])
+
+                case .ready:
+                    outcome.failure = failure
+                    return outcome
+
+                default: continue
+                }
+            }
+        }
+
+        static func wire<Value>(_ body: () throws(PostgreSQL.Wire.Query.Failure) -> Value) throws(PostgreSQL.Error) -> Value {
+            do {
+                return try body()
+            } catch {
+                throw PostgreSQL.Error(kind: .server, message: "\(error)")
             }
         }
     }

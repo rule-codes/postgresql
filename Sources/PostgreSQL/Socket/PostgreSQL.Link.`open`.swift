@@ -26,12 +26,12 @@
         ) async throws(PostgreSQL.Error) -> PostgreSQL.Link {
             let addresses = try await Self.addresses(configuration)
             let connection = try await Self.connect(addresses, io: io)
-            var link: PostgreSQL.Link
-            if configuration.socket != nil || configuration.tls.mode == .disabled {
-                link = PostgreSQL.Link(reader: .left(connection.reader), writer: .left(connection.writer))
-            } else {
-                link = try await Self.secure(connection, configuration, addresses: addresses)
-            }
+            var link: PostgreSQL.Link =
+                if configuration.socket != nil || configuration.tls.mode == .disabled {
+                    PostgreSQL.Link(reader: .left(connection.reader), writer: .left(connection.writer))
+                } else {
+                    try await Self.secure(configuration, connection, addresses: addresses)
+                }
             do throws(PostgreSQL.Error) {
                 try await link.start(configuration)
             } catch {
@@ -42,16 +42,16 @@
         }
 
         static func cancel(
+            _ configuration: PostgreSQL.Configuration,
             process: Int32,
             key: [Byte],
-            _ configuration: PostgreSQL.Configuration,
             io: IO<Socket.Capabilities>
         ) async throws(PostgreSQL.Error) {
             let connection = try await Self.connect(try await Self.addresses(configuration), io: io)
             let writer = connection.writer
             var bytes: [Byte] = []
             PostgreSQL.Wire.Frontend.serialize(.cancel(process: process, key: key), into: &bytes)
-            do {
+            do throws(Socket.Failure) {
                 try await writer.finish(bytes.span, ())
             } catch {
                 await connection.reader.close()
@@ -97,7 +97,7 @@
         }
 
         static func connect(_ addresses: [Socket.Address], io: IO<Socket.Capabilities>) async throws(PostgreSQL.Error) -> Socket.Connection {
-            do {
+            do throws(Socket.Unreachable) {
                 return try await Socket.connect(toFirstOf: addresses, io: io)
             } catch {
                 guard !Task.isCancelled else { throw PostgreSQL.Error(kind: .cancelled, message: "the task was cancelled") }
@@ -106,8 +106,8 @@
         }
 
         static func secure(
-            _ connection: consuming Socket.Connection,
             _ configuration: PostgreSQL.Configuration,
+            _ connection: consuming Socket.Connection,
             addresses: [Socket.Address]
         ) async throws(PostgreSQL.Error) -> PostgreSQL.Link {
             var writer = connection.writer
@@ -115,8 +115,14 @@
             var bytes: [Byte] = []
             PostgreSQL.Wire.Frontend.serialize(.sslRequest, into: &bytes)
             let answer: PostgreSQL.Wire.Backend?
-            do {
+            do throws(Socket.Failure) {
                 try await writer.write(bytes.span)
+            } catch {
+                await writer.close()
+                await answers.surrender().close()
+                throw PostgreSQL.Error(kind: .tls, message: "asking the server for TLS failed: \(error)")
+            }
+            do throws(Stream.Messages<Socket.Reader, Decoder>.Failure) {
                 answer = try await answers.next()
             } catch {
                 await writer.close()
@@ -150,7 +156,7 @@
                 throw error
             }
             let secured: TLS.Connection<Stream.Prefixed<Socket.Reader>, Socket.Writer>
-            do {
+            do throws(TLS.Failure<Socket.Failure>) {
                 secured = try await client.connect(Stream.Duplex(reader: answers.surrender(), writer: writer), to: reference)
             } catch {
                 throw PostgreSQL.Error(kind: .tls, message: "the TLS handshake failed: \(error)")
@@ -172,7 +178,9 @@
             case .network(.ipv6(let address)): literal = .v6(address.address)
 
             case .network(.registeredName(let name)):
-                if let domain = try? IETF.RFC.`1123`.Domain(name) { return .dns(domain) }
+                do {
+                    return .dns(try IETF.RFC.`1123`.Domain(name))
+                } catch {}
                 literal = nil
 
             case .socket: literal = nil
