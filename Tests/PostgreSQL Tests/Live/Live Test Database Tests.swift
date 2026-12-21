@@ -9,12 +9,12 @@
     import Synchronization
     import Testing
 
-    let seeds = Mutex(0)
+    let seeds = Atomic<Int>(0)
 
     extension `Live Tests` {
         @Suite(
             .postgreSQL { database in
-                seeds.withLock { $0 += 1 }
+                seeds.add(1, ordering: .sequentiallyConsistent)
                 _ = try await database.write(transaction: .omitted) { connection in
                     _ = try connection.execute(#"CREATE TABLE "seeded" ("id" INTEGER PRIMARY KEY)"#)
                     _ = try connection.execute(#"INSERT INTO "seeded" VALUES (1), (2)"#)
@@ -69,7 +69,7 @@
         @Suite(.timeLimit(.minutes(1))) struct `The seed` {
             @Test func `ran once for every suite under the one that carries the trait`() async throws {
                 #expect(try await `Live Tests`.`Live test databases`.count(on: PostgreSQL.Test.Database.database) == 2)
-                #expect(seeds.withLock { $0 } == 1)
+                #expect(seeds.load(ordering: .sequentiallyConsistent) == 1)
             }
         }
 

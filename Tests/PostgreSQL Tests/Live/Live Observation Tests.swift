@@ -14,6 +14,7 @@
             typealias Account = Fixtures.Account
 
             @Test(.timeLimit(.minutes(1))) func `an observer is told each statement with its text and rows`() async throws {
+                // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let observed = Mutex<[SQL.Observation]>([])
                 let database = try PostgreSQL.Database(
                     configuration: PostgreSQL.Test.Database.database.configuration,
@@ -40,6 +41,7 @@
             }
 
             @Test(.timeLimit(.minutes(1))) func `an observer is told a failed statement with its failure`() async throws {
+                // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let observed = Mutex<[SQL.Observation]>([])
                 let database = try PostgreSQL.Database(
                     configuration: PostgreSQL.Test.Database.database.configuration,
@@ -57,6 +59,7 @@
             }
 
             @Test(.timeLimit(.minutes(1))) func `an observer is told a statement that ran out of time`() async throws {
+                // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let observed = Mutex<[SQL.Observation]>([])
                 var configuration = PostgreSQL.Test.Database.database.configuration
                 configuration.timeout.statement = .seconds(1)
@@ -76,6 +79,7 @@
             }
 
             @Test(.timeLimit(.minutes(1))) func `a statement over its bound is logged, one within it is not`() async throws {
+                // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let logged = Mutex<[String]>([])
                 let database = try PostgreSQL.Database(configuration: PostgreSQL.Test.Database.database.configuration)
                 let subscription = database.log(over: .init(rows: 1, duration: .seconds(60))) { line in logged.withLock { $0.append(line) } }
