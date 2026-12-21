@@ -12,6 +12,8 @@ extension PostgreSQL.Configuration {
         case invalidURI(IETF.RFC.`3986`.Error)
 
         case invalidHost(String)
+
+        case noAddress
     }
 }
 
@@ -23,6 +25,7 @@ extension PostgreSQL.Configuration.Error {
         case .invalidURL(let part, let found): Self.joined("the URL's ", part.rawValue, " is wrong: ", found)
         case .invalidURI(let error): Self.joined("the URL is wrong: ", "\(error)", "")
         case .invalidHost(let host): Self.joined("", host, " is not a host")
+        case .noAddress: "no database address is present and not empty"
         }
     }
 
