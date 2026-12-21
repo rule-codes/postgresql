@@ -70,8 +70,8 @@ jobs:
         run: |
           set -eu
           mkdir -p tls && cd tls
-          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=swift-postgresql test CA" -keyout ca.key -out ca.pem
-          openssl req -newkey rsa:2048 -nodes -subj "/CN=localhost" -keyout server.key -out server.csr
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj "/CN=swift-postgresql test CA" -keyout ca.key -out ca.pem
+          openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj "/CN=localhost" -keyout server.key -out server.csr
           printf 'subjectAltName=DNS:localhost\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n' > server.ext
           openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 2 -extfile server.ext -out server.crt
           id="${{ job.services.postgres.id }}"
