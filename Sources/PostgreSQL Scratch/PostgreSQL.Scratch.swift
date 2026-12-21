@@ -2,13 +2,19 @@
     package import ISO_9075
     package import ISO_9945_Kernel_Process
     internal import ISO_9945_Kernel_System
-    internal import PostgreSQL
+    package import Async_Semaphore
+    internal import Cardinal
+    package import PostgreSQL
 
-    extension PostgreSQL.Test {
+    extension PostgreSQL {
         package enum Scratch {}
     }
 
-    extension PostgreSQL.Test.Scratch {
+    extension PostgreSQL.Scratch {
+        package static let limit = 16
+
+        package static let slots = Async.Semaphore(capacity: Cardinal(UInt(limit)))
+
         static let prefix = "scratch_h"
 
         package static let machine: Swift.String = {

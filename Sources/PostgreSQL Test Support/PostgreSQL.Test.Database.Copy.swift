@@ -2,6 +2,7 @@
     internal import PostgreSQL
     internal import ISO_9075_Call_Level_Interface
     internal import Async_Semaphore
+    internal import PostgreSQL_Scratch
 
     extension PostgreSQL.Test.Database {
         struct Copy {
@@ -11,16 +12,16 @@
 
             init(of template: ISO.`9075`.Identifier, on configuration: PostgreSQL.Configuration) async throws(PostgreSQL.Error) {
                 do throws(Async.Semaphore.Error) {
-                    try await PostgreSQL.Test.Database.slots.wait()
+                    try await PostgreSQL.Scratch.slots.wait()
                 } catch {
                     throw PostgreSQL.Error(slot: error)
                 }
-                let name = PostgreSQL.Test.Scratch.fresh()
+                let name = PostgreSQL.Scratch.fresh()
                 let administration: Administration
                 do throws(PostgreSQL.Error) {
                     administration = try await Administration(configuration: configuration)
                 } catch {
-                    PostgreSQL.Test.Database.slots.signal()
+                    PostgreSQL.Scratch.slots.signal()
                     throw error
                 }
                 do throws(PostgreSQL.Error) {
@@ -28,7 +29,7 @@
                     self.database = try administration.opened(name, poolSize: 4)
                 } catch {
                     await administration.discard(name)
-                    PostgreSQL.Test.Database.slots.signal()
+                    PostgreSQL.Scratch.slots.signal()
                     throw error
                 }
                 self.administration = administration
@@ -39,7 +40,7 @@
 
     extension PostgreSQL.Test.Database.Copy {
         func release() async throws(PostgreSQL.Error) {
-            defer { PostgreSQL.Test.Database.slots.signal() }
+            defer { PostgreSQL.Scratch.slots.signal() }
             await database.close()
             do throws(PostgreSQL.Error) {
                 try await administration.drop(name)
@@ -53,7 +54,7 @@
         func discard() async {
             await database.close()
             await administration.discard(name)
-            PostgreSQL.Test.Database.slots.signal()
+            PostgreSQL.Scratch.slots.signal()
         }
     }
 

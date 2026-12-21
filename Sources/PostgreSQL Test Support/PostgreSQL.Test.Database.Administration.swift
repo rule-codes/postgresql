@@ -2,6 +2,7 @@
     internal import PostgreSQL
     internal import Cardinal
     internal import ISO_9075_Call_Level_Interface
+    internal import PostgreSQL_Scratch
 
     extension PostgreSQL.Test.Database {
         struct Administration {
@@ -67,7 +68,7 @@
                     throw PostgreSQL.Error(error)
                 }
             }
-            for name in names where PostgreSQL.Test.Scratch.isOrphaned(name) {
+            for name in names where PostgreSQL.Scratch.isOrphaned(name) {
                 do throws(PostgreSQL.Error) {
                     try await drop(ISO.`9075`.Identifier(name))
                 } catch {}

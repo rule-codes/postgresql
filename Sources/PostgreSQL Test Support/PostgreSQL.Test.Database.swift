@@ -1,7 +1,7 @@
 #if Socket && !os(Windows)
     public import PostgreSQL
-    internal import Async_Semaphore
     internal import ISO_9075_Call_Level_Interface
+    internal import PostgreSQL_Scratch
 
     extension PostgreSQL.Test {
         public enum Database {}
@@ -17,9 +17,7 @@
             return current
         }
 
-        public static let limit = 16
-
-        static let slots = Async.Semaphore(capacity: Cardinal(UInt(limit)))
+        public static let limit = PostgreSQL.Scratch.limit
 
         @TaskLocal static var template: ISO.`9075`.Identifier?
 

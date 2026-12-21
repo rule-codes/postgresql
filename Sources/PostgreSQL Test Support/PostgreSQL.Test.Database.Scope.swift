@@ -3,6 +3,7 @@
     internal import Cardinal
     public import ISO_9075_Call_Level_Interface
     public import ISO_9075
+    internal import PostgreSQL_Scratch
     public import Testing
 
     extension PostgreSQL.Test.Database {
@@ -42,7 +43,7 @@
         ) async throws {
             let outer = PostgreSQL.Test.Database.template
             var made: PostgreSQL.Test.Database.Administration?
-            let template = outer ?? PostgreSQL.Test.Scratch.fresh()
+            let template = outer ?? PostgreSQL.Scratch.fresh()
             if outer == nil {
                 let administration: PostgreSQL.Test.Database.Administration
                 do throws(PostgreSQL.Error) {

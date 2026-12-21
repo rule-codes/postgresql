@@ -161,25 +161,36 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
             ]
         ),
+        // The scratch databases a test run makes: their names, which of them a run that no longer exists left
+        // behind, and how many are open at once. No product; only under Socket.
+        .target(
+            name: "PostgreSQL Scratch",
+            dependencies: [
+                .target(name: "PostgreSQL"),
+                .product(name: "ISO 9075", package: "iso-9075", condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])),
+                .product(
+                    name: "ISO 9945 Kernel Process",
+                    package: "iso-9945",
+                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])
+                ),
+                .product(
+                    name: "ISO 9945 Kernel System",
+                    package: "iso-9945",
+                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])
+                ),
+                .product(
+                    name: "Async Semaphore",
+                    package: "async",
+                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])
+                ),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])),
+            ]
+        ),
         .target(
             name: "PostgreSQL Test Support",
             dependencies: [
                 .target(name: "PostgreSQL"),
-                .product(name: "ISO 9075", package: "iso-9075"),
-                .product(name: "ISO 9945 Kernel Process", package: "iso-9945", condition: socket),
-                .product(name: "ISO 9945 Kernel System", package: "iso-9945", condition: socket),
-                .product(name: "Async Semaphore", package: "async", condition: socket),
-                .product(name: "Socket", package: "socket", condition: socket),
-                .product(name: "Socket Event", package: "socket", condition: socket),
-                .product(name: "Socket IP Address", package: "socket", condition: socket),
-                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
-                .product(name: "IETF RFC 4007", package: "ietf-rfc-4007", condition: socket),
-                .product(name: "Stream", package: "stream", condition: socket),
-                .product(name: "IP Address", package: "ip-address", condition: socket),
-                .product(name: "Ownership", package: "ownership", condition: socket),
-                .product(name: "Domain Name System", package: "domain-name-system", condition: socket),
-                .product(name: "Domain Name System ISO 9945", package: "domain-name-system", condition: socket),
-                .product(name: "IETF RFC 1035", package: "ietf-rfc-1035", condition: socket),
+                .target(name: "PostgreSQL Scratch"),
             ]
         ),
         .testTarget(
@@ -200,6 +211,7 @@ let package = Package(
                 .target(name: "PostgreSQL SQL"),
                 .target(name: "PostgreSQL"),
                 .target(name: "PostgreSQL Migrations"),
+                .target(name: "PostgreSQL Scratch"),
                 .target(name: "PostgreSQL Test Support"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "SQL Test Support", package: "sql"),
