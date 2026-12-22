@@ -1,5 +1,6 @@
 #if Socket && !os(Windows)
-    public import PostgreSQL
+    internal import PostgreSQL
+    public import PostgreSQL_SQL
 
     extension PostgreSQL {
         public enum Test {}

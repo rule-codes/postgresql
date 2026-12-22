@@ -1,5 +1,6 @@
 #if Socket && !os(Windows)
     internal import ISO_9075_Call_Level_Interface
+    public import PostgreSQL_SQL
 
     extension PostgreSQL.Database {
         public enum Transaction: Sendable, Hashable {

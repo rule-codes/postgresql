@@ -1,5 +1,6 @@
 #if Socket && !os(Windows)
     public import PostgreSQL
+    public import PostgreSQL_SQL
     public import SQL
     public import SQL_Migrations
 

@@ -2,6 +2,7 @@
     import ISO_9075_Call_Level_Interface
     import ISO_9075_Information_Schema
     import PostgreSQL
+    import PostgreSQL_SQL
     import PostgreSQL_Test_Support
     import SQL_Test_Support
     import Testing

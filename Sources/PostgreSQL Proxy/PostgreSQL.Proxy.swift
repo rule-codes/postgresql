@@ -7,6 +7,7 @@
     internal import IP_Address
     internal import Ownership
     package import PostgreSQL
+    package import PostgreSQL_SQL
     internal import Socket
     internal import Socket_Event
     internal import Socket_IP_Address

@@ -1,6 +1,7 @@
 #if Socket && !os(Windows)
     public import Cardinal
     public import SQL
+    public import PostgreSQL_SQL
 
     extension PostgreSQL.Database {
         public struct Bound: Sendable, Hashable {

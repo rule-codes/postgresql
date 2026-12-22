@@ -1,6 +1,7 @@
 #if Socket && !os(Windows)
     public import ISO_9075_Call_Level_Interface
-    public import PostgreSQL
+    internal import PostgreSQL
+    public import PostgreSQL_SQL
 
     extension PostgreSQL.Schemas {
         public enum Failure: Swift.Error, Equatable, Sendable {

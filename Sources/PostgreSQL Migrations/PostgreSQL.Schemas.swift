@@ -3,6 +3,7 @@
     public import ISO_9075
     import ISO_9075_Call_Level_Interface
     public import PostgreSQL
+    public import PostgreSQL_SQL
     import SQL
     import SQL_Migrations
 

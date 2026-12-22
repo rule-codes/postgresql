@@ -1,6 +1,7 @@
 #if Socket && !os(Windows)
     public import ISO_9075_Call_Level_Interface
     public import ISO_9075_Information_Schema
+    public import PostgreSQL_SQL
 
     extension PostgreSQL.Database {
         public func schema() async throws(ISO.`9075`.Error) -> ISO.`9075`.Schema {

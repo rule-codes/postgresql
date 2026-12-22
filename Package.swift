@@ -156,6 +156,7 @@ let package = Package(
             name: "PostgreSQL Migrations",
             dependencies: [
                 .target(name: "PostgreSQL"),
+                .target(name: "PostgreSQL SQL"),
                 .product(name: "SQL", package: "sql", condition: .when(traits: ["Socket"])),
                 .product(name: "SQL Migrations", package: "sql", condition: .when(traits: ["Socket"])),
                 .product(name: "ISO 9075", package: "iso-9075", condition: .when(traits: ["Socket"])),
@@ -169,6 +170,7 @@ let package = Package(
             name: "PostgreSQL Proxy",
             dependencies: [
                 .target(name: "PostgreSQL"),
+                .target(name: "PostgreSQL SQL"),
                 .product(name: "Byte", package: "byte", condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])),
                 .product(name: "Stream", package: "stream", condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])),
                 .product(
@@ -224,7 +226,7 @@ let package = Package(
         .target(
             name: "PostgreSQL Scratch",
             dependencies: [
-                .target(name: "PostgreSQL"),
+                .target(name: "PostgreSQL SQL"),
                 .product(name: "ISO 9075", package: "iso-9075", condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])),
                 .product(
                     name: "ISO 9945 Kernel Process",
@@ -248,6 +250,7 @@ let package = Package(
             name: "PostgreSQL Test Support",
             dependencies: [
                 .target(name: "PostgreSQL"),
+                .target(name: "PostgreSQL SQL"),
                 .target(name: "PostgreSQL Proxy"),
                 .target(name: "PostgreSQL Scratch"),
             ]

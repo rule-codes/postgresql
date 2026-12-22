@@ -2,6 +2,7 @@
     import Byte
     import ISO_9075
     import PostgreSQL
+    import PostgreSQL_SQL
     import IETF_RFC_4122
     import SQL
     import SQL_Macros

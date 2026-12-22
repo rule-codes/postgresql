@@ -3,6 +3,7 @@ import Cardinal
 import Difference
 import ISO_9075
 import PostgreSQL
+import PostgreSQL_SQL
 import SQL
 import SQL_Macros
 import Testing

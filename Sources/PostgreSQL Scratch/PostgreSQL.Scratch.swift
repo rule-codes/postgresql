@@ -4,7 +4,7 @@
     internal import ISO_9945_Kernel_System
     package import Async_Semaphore
     internal import Cardinal
-    package import PostgreSQL
+    package import PostgreSQL_SQL
 
     extension PostgreSQL {
         package enum Scratch {}

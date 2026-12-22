@@ -3,6 +3,7 @@
     import IETF_RFC_4013
     import ISO_9075_Call_Level_Interface
     @testable import PostgreSQL
+    import PostgreSQL_SQL
     import PostgreSQL_Wire
     import Stream
     import Testing

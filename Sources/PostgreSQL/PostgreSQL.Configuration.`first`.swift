@@ -1,4 +1,5 @@
 internal import IETF_RFC_3986
+public import PostgreSQL_SQL
 
 extension PostgreSQL.Configuration {
     public static func first(

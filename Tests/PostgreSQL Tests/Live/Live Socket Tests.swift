@@ -3,6 +3,7 @@
     import IETF_RFC_3986
     import ISO_9075_Call_Level_Interface
     import PostgreSQL
+    import PostgreSQL_SQL
     import Testing
 
     extension `Live Tests` {

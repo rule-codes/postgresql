@@ -2,6 +2,7 @@
     internal import Byte
     internal import Ownership
     internal import PostgreSQL
+    internal import PostgreSQL_SQL
     internal import Socket
     internal import Stream
     internal import Synchronization

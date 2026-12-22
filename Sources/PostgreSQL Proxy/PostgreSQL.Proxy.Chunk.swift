@@ -1,6 +1,7 @@
 #if Socket && !os(Windows)
     internal import Byte
     internal import PostgreSQL
+    internal import PostgreSQL_SQL
     internal import Stream
 
     extension PostgreSQL.Proxy {

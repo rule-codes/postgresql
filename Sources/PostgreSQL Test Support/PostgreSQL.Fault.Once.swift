@@ -1,5 +1,6 @@
 #if Socket && !os(Windows)
     internal import PostgreSQL
+    internal import PostgreSQL_SQL
     internal import Synchronization
 
     extension PostgreSQL.Fault {

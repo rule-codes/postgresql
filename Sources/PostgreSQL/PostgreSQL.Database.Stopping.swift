@@ -1,5 +1,6 @@
 #if Socket && !os(Windows)
     internal import Synchronization
+    internal import PostgreSQL_SQL
 
     extension PostgreSQL.Database {
         final class Stopping: Sendable {

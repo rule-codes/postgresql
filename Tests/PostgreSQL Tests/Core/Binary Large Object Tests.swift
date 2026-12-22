@@ -1,5 +1,6 @@
 import ISO_9075
 import PostgreSQL
+import PostgreSQL_SQL
 import Testing
 
 extension PostgreSQL {

@@ -1,5 +1,6 @@
 import IETF_RFC_3986
 import PostgreSQL
+import PostgreSQL_SQL
 import PostgreSQL_Test_Support
 import Testing
 

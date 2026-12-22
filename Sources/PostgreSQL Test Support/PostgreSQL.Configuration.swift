@@ -1,4 +1,5 @@
 public import PostgreSQL
+public import PostgreSQL_SQL
 
 extension PostgreSQL.Configuration {
     public static var test: Self {

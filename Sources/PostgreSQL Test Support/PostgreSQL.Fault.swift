@@ -1,5 +1,6 @@
 #if Socket && !os(Windows)
     public import PostgreSQL
+    public import PostgreSQL_SQL
     internal import PostgreSQL_Proxy
     public import Testing
 

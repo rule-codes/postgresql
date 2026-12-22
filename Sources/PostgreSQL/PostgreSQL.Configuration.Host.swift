@@ -1,6 +1,7 @@
 public import File_System
 public import IETF_RFC_3986
 internal import IETF_RFC_4007
+public import PostgreSQL_SQL
 
 extension PostgreSQL.Configuration {
     public enum Host: Sendable, Hashable {
