@@ -102,6 +102,28 @@
                 #expect(selects.first?.contains("gave 2 rows") == true)
             }
 
+            @Test(.timeLimit(.minutes(1))) func `a failed statement and one that ran out of time are each logged once, within the bound or not`() async throws {
+                // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
+                let logged = Mutex<[String]>([])
+                var configuration = PostgreSQL.Test.Database.database.configuration
+                configuration.timeout.statement = .seconds(1)
+                let database = try PostgreSQL.Database(configuration: configuration)
+                let subscription = database.log(over: .init(rows: 1_000, duration: .seconds(60))) { line in logged.withLock { $0.append(line) } }
+                for statement: ISO.`9075`.Fragment in [#"SELECT * FROM "no such table""#, "SELECT pg_sleep(5)"] {
+                    await #expect(throws: (any Swift.Error).self) {
+                        try await database.read { connection throws(ISO.`9075`.Error) in
+                            _ = try connection.execute(statement)
+                        }
+                    }
+                }
+                subscription.cancel()
+                await database.close()
+                let lines = logged.withLock { $0 }
+                #expect(lines.filter { $0.contains("no such table") }.count == 1)
+                #expect(lines.filter { $0.contains("pg_sleep") }.count == 1)
+                #expect(lines.allSatisfy { $0.hasPrefix("postgresql: a statement failed with 0 rows in ") })
+            }
+
             @Test(.timeLimit(.minutes(1))) func `a tally adds up each statement by its text, without its values, and starts again once taken`() async throws {
                 let tally = PostgreSQL.Database.Tally()
                 let database = try PostgreSQL.Database(configuration: PostgreSQL.Test.Database.database.configuration, observer: { tally.add($0) })

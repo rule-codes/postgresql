@@ -21,14 +21,17 @@
         }
 
         public func line(_ observation: SQL.Observation) -> String {
-            "postgresql: a statement over its bound of \(rows) rows and \(duration) gave \(observation.rows) rows in \(observation.duration): \(observation.statement)"
+            if let failure = observation.failure {
+                return "postgresql: a statement failed with \(observation.rows) rows in \(observation.duration): \(observation.statement): \(failure)"
+            }
+            return "postgresql: a statement over its bound of \(rows) rows and \(duration) gave \(observation.rows) rows in \(observation.duration): \(observation.statement)"
         }
     }
 
     extension PostgreSQL.Database {
         public func log(over bound: Bound, to write: @escaping @Sendable (String) -> Void) -> SQL.Observation.Subscription {
             observe(statements: { observation in
-                if bound.exceeded(by: observation) { write(bound.line(observation)) }
+                if observation.failure != nil || bound.exceeded(by: observation) { write(bound.line(observation)) }
             })
         }
     }
