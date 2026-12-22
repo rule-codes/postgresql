@@ -101,6 +101,48 @@
                 #expect(selects.count == 1)
                 #expect(selects.first?.contains("gave 2 rows") == true)
             }
+
+            @Test(.timeLimit(.minutes(1))) func `a tally adds up each statement by its text, without its values, and starts again once taken`() async throws {
+                let tally = PostgreSQL.Database.Tally()
+                let database = try PostgreSQL.Database(configuration: PostgreSQL.Test.Database.database.configuration, observer: { tally.add($0) })
+                for owner in ["ada of the tally", "bob of the tally"] {
+                    _ = try await database.read { connection throws(ISO.`9075`.Error) in
+                        try Account.where { $0.owner.eq(owner) }.fetch.all(connection, maximum: 1)
+                            + Account.where { $0.owner.eq("a literal of the tally") }.fetch.all(connection, maximum: 1)
+                    }
+                }
+                await database.close()
+                let sums = tally.take(10)
+                #expect(sums.count == 1)
+                #expect(sums.first?.count == 4)
+                #expect(sums.first?.failures == 0)
+                #expect(sums.allSatisfy { !$0.statement.contains("tally") })
+                #expect(sums.allSatisfy { $0.longest <= $0.total })
+                #expect(tally.take(10).isEmpty)
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `an observer is told how long a read waited for the one connection`() async throws {
+                // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
+                let waited = Mutex<[Duration]>([])
+                var configuration = PostgreSQL.Test.Database.database.configuration
+                configuration.poolSize = 1
+                let database = try PostgreSQL.Database(configuration: configuration)
+                let subscription = database.observe(waits: { duration in waited.withLock { $0.append(duration) } })
+                try await withThrowingTaskGroup(of: Void.self) { group in
+                    for _ in 0..<2 {
+                        group.addTask {
+                            try await database.read { connection throws(ISO.`9075`.Error) in _ = try connection.execute("SELECT pg_sleep(0.3)") }
+                        }
+                    }
+                    try await group.waitForAll()
+                }
+                subscription.cancel()
+                await database.close()
+                let waits = waited.withLock { $0 }.sorted()
+                #expect(waits.count == 2)
+                #expect((waits.first ?? .seconds(9)) < .milliseconds(200))
+                #expect((waits.last ?? .zero) >= .milliseconds(250))
+            }
         }
     }
 #endif
