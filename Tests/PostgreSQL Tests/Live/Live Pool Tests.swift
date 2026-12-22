@@ -9,7 +9,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: []))
         struct `Live pool` {
             static func database(connections: Cardinal = 1, statement: Duration = .seconds(30)) throws -> PostgreSQL.Database {
                 var configuration = PostgreSQL.Configuration.test
