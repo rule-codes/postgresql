@@ -63,13 +63,11 @@ extension PostgreSQL.Configuration {
         return directory.path / File.Path.Component(unchecked: ".s.PGSQL.\(port.value)")
     }
 
-    public static var defaultSocketDirectory: File.Directory {
-        #if os(Linux) || os(Android)
-            File.Directory("/var/run/postgresql")
-        #else
-            File.Directory("/tmp")
-        #endif
-    }
+    #if os(Linux) || os(Android)
+        public static let defaultSocketDirectory = File.Directory("/var/run/postgresql")
+    #else
+        public static let defaultSocketDirectory = File.Directory("/tmp")
+    #endif
 }
 
 extension PostgreSQL.Configuration {
