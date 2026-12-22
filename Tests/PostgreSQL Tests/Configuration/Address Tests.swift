@@ -26,4 +26,41 @@ extension `Address Tests` {
             try PostgreSQL.Configuration.first(of: ["http://wrong.example/x", "postgres://u:p@two.example:5432/second"])
         }
     }
+
+    @Test func `takes the given address as it stands, without the environment and with TLS off`() throws {
+        let configuration = try PostgreSQL.Configuration(
+            given: "postgres://u@one.example/given",
+            variables: ["ADDRESS"],
+            environment: ["ADDRESS": "postgres://u@two.example/named"]
+        )
+        #expect(configuration?.database == "given")
+        #expect(configuration?.tls.mode == .disabled)
+    }
+
+    @Test func `takes the first named variable that holds an address, and requires TLS`() throws {
+        let configuration = try PostgreSQL.Configuration(
+            given: nil,
+            variables: ["UNSET", "EMPTY", "ADDRESS", "LATER"],
+            environment: ["EMPTY": "", "ADDRESS": "postgres://u@one.example/named", "LATER": "postgres://u@two.example/later"]
+        )
+        #expect(configuration?.database == "named")
+        #expect(configuration?.tls.mode == .required)
+    }
+
+    @Test func `is nil when no address is given and no named variable holds one`() throws {
+        #expect(try PostgreSQL.Configuration(given: nil, variables: ["ADDRESS"], environment: ["OTHER": "postgres://u@h/d"]) == nil)
+    }
+
+    @Test(arguments: ["", "http://wrong.example/x"])
+    func `throws for a given address that is wrong or empty`(address: String) {
+        #expect(throws: PostgreSQL.Configuration.Error.self) {
+            try PostgreSQL.Configuration(given: address, variables: [], environment: [:])
+        }
+    }
+
+    @Test func `throws for a named variable that holds a wrong address`() {
+        #expect(throws: PostgreSQL.Configuration.Error.self) {
+            try PostgreSQL.Configuration(given: nil, variables: ["ADDRESS"], environment: ["ADDRESS": "http://wrong.example/x"])
+        }
+    }
 }
