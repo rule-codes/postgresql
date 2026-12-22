@@ -97,3 +97,6 @@ extension PostgreSQL.Wire.Startup {
         return .saslResponse(data)
     }
 }
+
+extension PostgreSQL.Wire.Startup: Swift.Equatable {}
+extension PostgreSQL.Wire.Startup: Swift.Hashable {}

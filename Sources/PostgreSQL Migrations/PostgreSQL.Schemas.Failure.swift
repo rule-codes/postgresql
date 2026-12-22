@@ -23,3 +23,5 @@
         }
     }
 #endif
+
+extension PostgreSQL.Schemas.Failure: Swift.Hashable {}

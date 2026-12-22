@@ -9,3 +9,6 @@ extension PostgreSQL.Error.Code.Undefined {
 
     public var column: PostgreSQL.Error.Code { PostgreSQL.Error.Code(rawValue: "42703") }
 }
+
+extension PostgreSQL.Error.Code.Undefined: Swift.Equatable {}
+extension PostgreSQL.Error.Code.Undefined: Swift.Hashable {}

@@ -128,3 +128,5 @@
         }
     }
 #endif
+
+extension PostgreSQL.Notification.Stream: Swift.Sendable where Payload: Swift.Sendable {}

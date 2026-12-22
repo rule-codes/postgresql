@@ -48,3 +48,6 @@
         }
     }
 #endif
+
+extension PostgreSQL.Row: Swift.Equatable {}
+extension PostgreSQL.Row: Swift.Hashable {}

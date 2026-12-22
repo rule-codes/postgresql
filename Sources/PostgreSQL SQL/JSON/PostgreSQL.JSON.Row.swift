@@ -124,3 +124,5 @@ extension PostgreSQL.JSON.Row: SQL.Query.Decoder {
         }
     }
 }
+
+extension PostgreSQL.JSON.Row: Swift.Sendable {}
