@@ -1,5 +1,6 @@
 #if Socket && !os(Windows)
     internal import PostgreSQL_SQL
+    internal import SQL
     internal import Synchronization
 
     extension PostgreSQL.Database.Engine {
@@ -25,7 +26,10 @@
                 throw PostgreSQL.Error(kind: .cancelled, message: "the task was cancelled")
             }
             let timeout = configuration.timeout.acquire
-            switch await pool.take(within: timeout, clock: clock) {
+            let waited = Self.stopwatch(clock)
+            let handoff = await pool.take(within: timeout, clock: clock)
+            if !waits.isEmpty { waits.emit(SQL.Observation(statement: "", rows: 0, duration: waited())) }
+            switch handoff {
             case .session(let session): return Lease(session: session, pool: pool, idle: true)
 
             case .slot:
@@ -40,6 +44,11 @@
             case .cancelled: throw PostgreSQL.Error(kind: .cancelled, message: "the task was cancelled")
             case .closed: throw PostgreSQL.Error(kind: .closed, message: "the database is closed")
             }
+        }
+
+        private static func stopwatch(_ clock: some _Concurrency.Clock<Duration>) -> () -> Duration {
+            let start = clock.now
+            return { start.duration(to: clock.now) }
         }
 
         func open() async throws(PostgreSQL.Error) -> PostgreSQL.Session {

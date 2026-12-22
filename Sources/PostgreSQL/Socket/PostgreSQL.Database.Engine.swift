@@ -15,6 +15,7 @@
             let closed = Atomic<Bool>(false)
             let clock: any _Concurrency.Clock<Duration>
             let observers: SQL.Observation.Observers
+            let waits: SQL.Observation.Observers
             let observing: SQL.Observation.Subscription?
 
             init(
@@ -31,6 +32,7 @@
                 self.clock = clock
                 let observers = SQL.Observation.Observers(clock: clock)
                 self.observers = observers
+                self.waits = SQL.Observation.Observers(clock: clock)
                 self.observing = observer.map { observers.observe($0) }
                 self.workers = Workers(count: max(1, Int(clamping: configuration.poolSize)))
                 self.pool = Pool(size: Int(clamping: configuration.poolSize))

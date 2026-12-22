@@ -31,6 +31,12 @@
     }
 
     extension PostgreSQL.Database {
+        public func observe(waits observer: @escaping @Sendable (Duration) -> Void) -> SQL.Observation.Subscription {
+            engine.waits.observe { observer($0.duration) }
+        }
+    }
+
+    extension PostgreSQL.Database {
         public var configuration: PostgreSQL.Configuration { engine.configuration }
 
         public func close() async {
