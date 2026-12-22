@@ -4,6 +4,9 @@
     import PostgreSQL
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
+    import SQL
+    import SQL_Macros
+    import SQL_Migrations
     import SQL_Test_Support
     import Testing
 
@@ -14,9 +17,45 @@
         }
     }
 
+    @Table("seats")
+    private struct Seat {
+        let id: Int
+    }
+
     extension PostgreSQL.Database.Test.Integration {
+        @Test func `PostgreSQL holds the rows of a held select, and only in a write`() async throws {
+            let database = PostgreSQL.Test.Database.database
+            _ = try await database.execute(#"CREATE TABLE "seats" ("id" INTEGER PRIMARY KEY)"#)
+            _ = try await database.execute(#"INSERT INTO "seats" ("id") VALUES (1), (2)"#)
+            let holds: ISO.`9075`.Fragment = #"SELECT count(*) FROM pg_locks WHERE pid = pg_backend_pid() AND mode = 'RowShareLock' AND relation = '"seats"'::regclass"#
+            let locks = try await database.write { connection throws(ISO.`9075`.Error) in
+                let before = try connection.fetchOne(holds) { row throws(ISO.`9075`.Error) in try row.value(at: 0) }
+                _ = try Seat.where { $0.id.eq(1) }.held().fetch.all(connection)
+                let after = try connection.fetchOne(holds) { row throws(ISO.`9075`.Error) in try row.value(at: 0) }
+                return [before, after]
+            }
+            #expect(locks == [.int(0), .int(1)])
+            await #expect(throws: ISO.`9075`.Error.self) {
+                try await database.read { connection throws(ISO.`9075`.Error) in try Seat.all.held().fetch.all(connection).count }
+            }
+        }
+
         @Test func `swift-sql's statements run on PostgreSQL as the laws expect`() async throws {
             #expect(try await Laws.violations(of: PostgreSQL.Test.Database.database) == [])
+        }
+
+        @Test func `a migrator installs on PostgreSQL twice as once`() async throws {
+            var migrator = SQL.Migrator<PostgreSQL.Database>()
+            migrator.register("notes") { connection throws(ISO.`9075`.Error) in
+                _ = try connection.execute(#"CREATE TABLE "notes" ("id" INTEGER PRIMARY KEY)"#)
+            }
+            migrator.register("titles") { connection throws(ISO.`9075`.Error) in
+                _ = try connection.execute(#"ALTER TABLE "notes" ADD COLUMN "title" TEXT"#)
+            }
+            let violations = try await Laws.violations(installing: migrator, on: PostgreSQL.Test.Database.database) { database throws(ISO.`9075`.Error) in
+                try await database.schema()
+            }
+            #expect(violations == [], "\(violations)")
         }
 
         @Test func `PostgreSQL emits one observation per executed statement`() async throws {
