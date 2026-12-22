@@ -2,6 +2,7 @@
     public import PostgreSQL_SQL
     public import SQL
     public import ISO_9075_Call_Level_Interface
+    public import ISO_9075_Information_Schema
     internal import Synchronization
 
     extension PostgreSQL {
@@ -139,7 +140,7 @@
 
         @_disfavoredOverload
         nonisolated(nonsending) public func write<T>(
-            transaction: PostgreSQL.Database.Transaction,
+            transaction: ISO.`9075`.Transaction,
             // swift-linter:disable:next untyped throws
             // REASON: a body may throw any error, and it comes out unchanged; typed throws cannot say "the body's error or the database's".
             _ body: sending (borrowing PostgreSQL.Connection) throws -> sending T
@@ -157,7 +158,7 @@
         }
 
         nonisolated(nonsending) public func write<T>(
-            transaction: PostgreSQL.Database.Transaction,
+            transaction: ISO.`9075`.Transaction,
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
             do throws(Fault<PostgreSQL.Error>) {
@@ -232,7 +233,7 @@
 
         @_disfavoredOverload
         nonisolated(nonsending) public func write<Value>(
-            transaction: PostgreSQL.Database.Transaction,
+            transaction: ISO.`9075`.Transaction,
             _ body: sending (borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> sending Value
         ) async throws(ISO.`9075`.Error) -> sending Value {
             do throws(Fault<ISO.`9075`.Error>) {
@@ -246,4 +247,28 @@
         }
     }
 
+    extension PostgreSQL.Database {
+        public func schema() async throws(ISO.`9075`.Error) -> ISO.`9075`.Schema {
+            let rows = try await read { (connection: borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> [(table: String, column: ISO.`9075`.Schema.Column)] in
+                try connection.fetchAll(
+                    """
+                    SELECT CAST(c.table_name AS TEXT), CAST(c.column_name AS TEXT), CAST(c.data_type AS TEXT), CAST(c.is_nullable AS TEXT),
+                        CAST(c.udt_name AS TEXT)
+                    FROM information_schema.columns AS c JOIN information_schema.tables AS t
+                        ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+                    WHERE c.table_schema = current_schema() AND t.table_type = 'BASE TABLE'
+                    ORDER BY c.table_name, c.ordinal_position
+                    """
+                ) { row throws(ISO.`9075`.Error) -> (table: String, column: ISO.`9075`.Schema.Column) in
+                    guard case .text(let table) = try row.value(at: 0), case .text(let name) = try row.value(at: 1),
+                        case .text(let type) = try row.value(at: 2), case .text(let nullable) = try row.value(at: 3),
+                        case .text(let underlying) = try row.value(at: 4)
+                    else { throw .decoding("an information_schema.columns row") }
+                    let kind = ISO.`9075`.Value.Kind(information: type == "USER-DEFINED" ? underlying : type)
+                    return (table: table, column: ISO.`9075`.Schema.Column(name: name, kind: kind, nullable: nullable == "YES"))
+                }
+            }
+            return ISO.`9075`.Schema(columns: rows)
+        }
+    }
 #endif

@@ -125,7 +125,7 @@
             }
 
             @Test(.timeLimit(.minutes(1))) func `a tally adds up each statement by its text, without its values, and starts again once taken`() async throws {
-                let tally = PostgreSQL.Database.Tally()
+                let tally = SQL.Tally()
                 let database = try PostgreSQL.Database(configuration: PostgreSQL.Test.Database.database.configuration, observer: { tally.add($0) })
                 for owner in ["ada of the tally", "bob of the tally"] {
                     _ = try await database.read { connection throws(ISO.`9075`.Error) in

@@ -1,15 +1,8 @@
 #if Socket && !os(Windows)
     internal import ISO_9075_Call_Level_Interface
-    public import PostgreSQL_SQL
+    internal import PostgreSQL_SQL
 
-    extension PostgreSQL.Database {
-        public enum Transaction: Sendable, Hashable {
-            case opened
-            case omitted
-        }
-    }
-
-    extension PostgreSQL.Database.Transaction {
+    extension ISO.`9075`.Transaction {
         var begin: ISO.`9075`.Fragment? {
             switch self {
             case .opened: "BEGIN"
