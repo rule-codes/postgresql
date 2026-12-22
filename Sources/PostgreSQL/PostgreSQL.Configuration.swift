@@ -226,7 +226,7 @@ extension PostgreSQL.Configuration {
                 return nil
             }
         #elseif os(Windows)
-            guard let name = Microsoft.Windows.`32`.Identity.Account.name, !name.isEmpty else { return nil }
+            guard let name = Microsoft.Windows32.Identity.Account.name, !name.isEmpty else { return nil }
             return name
         #else
             return nil

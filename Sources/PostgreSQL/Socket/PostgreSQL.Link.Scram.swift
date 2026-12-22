@@ -15,7 +15,7 @@
     }
 
     extension PostgreSQL.Link.Scram {
-        static let mechanism = IETF.RFC.`5802`.Mechanism.sha256
+        static let mechanism = IETF.RFC.`7677`.Mechanism.sha256
 
         init(user: Swift.String, password: Swift.String) throws(PostgreSQL.Error) {
             let letters = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")

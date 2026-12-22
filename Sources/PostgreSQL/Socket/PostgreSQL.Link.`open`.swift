@@ -211,7 +211,7 @@
                     try await send([try Self.step { () throws(PostgreSQL.Wire.Startup.Failure) in try startup.password(password) }])
 
                 case .sasl(let mechanisms):
-                    let name = IETF.RFC.`5802`.Mechanism.sha256.name
+                    let name = IETF.RFC.`7677`.Mechanism.sha256.name
                     guard mechanisms.contains(name) else {
                         throw PostgreSQL.Error(
                             kind: .authentication,
