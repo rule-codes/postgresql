@@ -31,3 +31,6 @@ extension PostgreSQL.Timestamp.Field where Value == Double {
 
     public static var second: Self { Self("SECOND") }
 }
+
+extension PostgreSQL.Timestamp.Field: Swift.Equatable where Value: Swift.Equatable {}
+extension PostgreSQL.Timestamp.Field: Swift.Hashable where Value: Swift.Hashable {}

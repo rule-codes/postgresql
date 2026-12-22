@@ -11,3 +11,6 @@ extension PostgreSQL.Error.Code.Invalid {
 
     public var catalog: PostgreSQL.Error.Code { PostgreSQL.Error.Code(rawValue: "3D000") }
 }
+
+extension PostgreSQL.Error.Code.Invalid: Swift.Equatable {}
+extension PostgreSQL.Error.Code.Invalid: Swift.Hashable {}

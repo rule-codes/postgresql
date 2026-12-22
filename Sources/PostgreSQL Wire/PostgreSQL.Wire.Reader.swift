@@ -378,3 +378,6 @@ extension PostgreSQL.Wire.Body {
         }
     }
 }
+
+extension PostgreSQL.Wire.Reader: Swift.Equatable {}
+extension PostgreSQL.Wire.Reader: Swift.Hashable {}
