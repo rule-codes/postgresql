@@ -117,62 +117,32 @@ extension PostgreSQL.Configuration {
         let scheme = Swift.String(url[..<schemeEnd.lowerBound])
         guard scheme == "postgres" || scheme == "postgresql" else { throw .invalidURL(.scheme, scheme) }
 
-        var rest = url[schemeEnd.upperBound...]
-        var query = Substring("")
-        if let mark = rest.firstIndex(of: "?") {
-            query = rest[rest.index(after: mark)...]
-            rest = rest[..<mark]
-        }
-        var path = Substring("")
-        if let slash = rest.firstIndex(of: "/") {
-            path = rest[rest.index(after: slash)...]
-            rest = rest[..<slash]
+        let parts: IETF.RFC.`3986`.URI
+        do throws(IETF.RFC.`3986`.Error) {
+            parts = url.contains("#") ? try Self.withoutFragment(uri) : uri
+        } catch {
+            throw .invalidURI(error)
         }
 
-        var authority = rest
         var user = ""
         var password: Swift.String?
-        if let at = authority.lastIndex(of: "@") {
-            let userInfo = authority[..<at]
-            authority = authority[authority.index(after: at)...]
-            if let colon = userInfo.firstIndex(of: ":") {
-                user = try Self.decoded(userInfo[..<colon], .user)
-                password = try Self.decoded(userInfo[userInfo.index(after: colon)...], .password)
-            } else {
-                user = try Self.decoded(userInfo, .user)
-            }
+        if let information = parts.userinfo?.rawValue {
+            let pair = information.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+            user = try Self.decoded(pair[0], .user)
+            if pair.count > 1 { password = try Self.decoded(pair[1], .password) }
         }
 
-        var named: Substring
-        var port: Substring?
-        if authority.hasPrefix("[") {
-            guard let close = authority.firstIndex(of: "]") else { throw .invalidURL(.host, Swift.String(authority)) }
-            named = authority[authority.index(after: authority.startIndex)..<close]
-            let after = authority[authority.index(after: close)...]
-            if !after.isEmpty {
-                guard after.hasPrefix(":") else { throw .invalidURL(.host, Swift.String(authority)) }
-                port = after.dropFirst()
-            }
-        } else if let colon = authority.lastIndex(of: ":") {
-            named = authority[..<colon]
-            port = authority[authority.index(after: colon)...]
-        } else {
-            named = authority
-        }
-        var host = try Self.decoded(named, .host)
+        var written = parts.writtenHost ?? ""
+        if written.hasPrefix("[") { written = written.dropFirst().dropLast() }
+        var host = try Self.decoded(written, .host)
 
-        var number: UInt16 = 5432
-        if let port {
-            guard let parsed = UInt16(port), parsed > 0 else { throw .invalidURL(.port, Swift.String(port)) }
-            number = parsed
-        }
+        let number = parts.port?.value ?? 5432
+        guard number > 0 else { throw .invalidURL(.port, "0") }
 
         var tls = TLS(mode: defaultMode)
         var roots: [TLS.Certificate] = []
-        for parameter in query.split(separator: "&") {
-            let pair = parameter.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-            let name = Swift.String(pair[0])
-            let value = pair.count > 1 ? pair[1] : ""
+        for (name, written) in parts.query?.parameters ?? [] {
+            let value = written ?? ""
             switch name {
             case "sslmode":
                 tls.mode = try Self.mode(try Self.decoded(value, .sslmode))
@@ -205,6 +175,7 @@ extension PostgreSQL.Configuration {
             user = account
         }
         guard !user.isEmpty else { throw .invalidURL(.user, "no user") }
+        let path = parts.path?.segments.joined(separator: "/") ?? ""
         let database = path.isEmpty ? user : try Self.decoded(path, .database)
 
         self.init(host: server, port: IETF.RFC.`3986`.URI.Port(number), user: user, password: password, database: database, tls: tls)
@@ -240,36 +211,28 @@ extension PostgreSQL.Configuration {
         }
     }
 
-    static func decoded(_ text: Substring, _ part: Error.Part) throws(Error) -> Swift.String {
-        guard text.contains("%") else { return Swift.String(text) }
-        var bytes: [UInt8] = []
-        var index = text.utf8.startIndex
-        let utf8 = text.utf8
-        while index < utf8.endIndex {
-            let byte = utf8[index]
-            if byte == UInt8(ascii: "%") {
-                let first = utf8.index(after: index)
-                guard first < utf8.endIndex, utf8.index(after: first) < utf8.endIndex,
-                    let high = Self.hex(utf8[first]), let low = Self.hex(utf8[utf8.index(after: first)])
-                else { throw .invalidURL(part, Swift.String(text)) }
-                bytes.append(high << 4 | low)
-                index = utf8.index(first, offsetBy: 2)
-            } else {
-                bytes.append(byte)
-                index = utf8.index(after: index)
-            }
+    private static func withoutFragment(
+        _ uri: IETF.RFC.`3986`.URI
+    ) throws(IETF.RFC.`3986`.Error) -> IETF.RFC.`3986`.URI {
+        let url = uri.value.replacing("#", with: "%23")
+        guard let schemeEnd = url.firstRange(of: "://") else { return uri }
+        let authority = url[schemeEnd.upperBound...].prefix { $0 != "/" && $0 != "?" }
+        var userinfo = ""
+        var server = authority
+        if let at = authority.lastIndex(of: "@") {
+            userinfo = authority[..<at].replacing("@", with: "%40") + "@"
+            server = authority[authority.index(after: at)...]
         }
-        guard let decoded = Swift.String(validating: bytes, as: UTF8.self) else { throw .invalidURL(part, Swift.String(text)) }
-        return decoded
+        var host = Swift.String(server)
+        if !server.hasPrefix("["), let colon = server.lastIndex(of: ":") {
+            host = server[..<colon].replacing(":", with: "%3A") + Swift.String(server[colon...])
+        }
+        return try IETF.RFC.`3986`.URI(url[..<authority.startIndex] + userinfo + host + url[authority.endIndex...])
     }
 
-    private static func hex(_ byte: UInt8) -> UInt8? {
-        switch byte {
-        case UInt8(ascii: "0")...UInt8(ascii: "9"): byte - UInt8(ascii: "0")
-        case UInt8(ascii: "a")...UInt8(ascii: "f"): byte - UInt8(ascii: "a") + 10
-        case UInt8(ascii: "A")...UInt8(ascii: "F"): byte - UInt8(ascii: "A") + 10
-        default: nil
-        }
+    static func decoded(_ text: some StringProtocol, _ part: Error.Part) throws(Error) -> Swift.String {
+        guard let decoded = IETF.RFC.`3986`.percentDecodedText(text) else { throw .invalidURL(part, Swift.String(text)) }
+        return decoded
     }
 }
 

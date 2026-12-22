@@ -213,6 +213,44 @@ extension `Configuration Tests` {
             #expect(try PostgreSQL.Configuration(host: PostgreSQL.Configuration.Host("/tmp/"), port: 5433, user: "u", database: "d").socket.map { "\($0)" } == "/tmp/.s.PGSQL.5433")
         }
 
+        @Test func `reads a number sign as data, since a connection URL has no fragment`() throws {
+            let configuration = try PostgreSQL.Configuration(url: "postgres://u:12#3@h/d?sslmode=require")
+            #expect(configuration.user == "u")
+            #expect(configuration.password == "12#3")
+            #expect(configuration.database == "d")
+            #expect(configuration.tls.mode == .required)
+            #expect(try PostgreSQL.Configuration(url: "postgres://u@h/d#e").database == "d#e")
+            #expect(try PostgreSQL.Configuration(url: "postgres://us#er@h/d").user == "us#er")
+            #expect(try PostgreSQL.Configuration(url: "postgres://u:1#p@ss@h/d").password == "1#p@ss")
+            #expect(try PostgreSQL.Configuration(url: "postgres://u@%2Ftmp%2F#a::1").host == PostgreSQL.Configuration.Host("/tmp/#a:"))
+            #expect(
+                try PostgreSQL.Configuration(url: "postgres://u@h/d?sslmode=verify-full&sslrootcert=%2Fa#b").tls.rootCertificates
+                    == [.file("/a#b")]
+            )
+        }
+
+        @Test func `keeps the case of a socket directory and of the database`() throws {
+            let configuration = try PostgreSQL.Configuration(url: "postgres://U@%2FTmp%2FPg/Db")
+            #expect(try configuration.host == PostgreSQL.Configuration.Host("/Tmp/Pg"))
+            #expect(configuration.user == "U")
+            #expect(configuration.database == "Db")
+        }
+
+        @Test func `keeps an empty password and the slashes of a database`() throws {
+            #expect(try PostgreSQL.Configuration(url: "postgres://u:@h").password?.isEmpty == true)
+            #expect(try PostgreSQL.Configuration(url: "postgres://u@h//").database == "/")
+            #expect(try PostgreSQL.Configuration(url: "postgres://u@h/a/b/").database == "a/b/")
+            #expect(try PostgreSQL.Configuration(url: "postgres://u@h/").database == "u")
+        }
+
+        @Test(arguments: [
+            "POSTGRES://u@h/d", "postgres:/u@h/d", "postgres:u@h/d", "postgres://u@h#x", "postgres://u@h:5432#x",
+            "postgres://u%2#@h/d", "postgres://u@%#/d", "postgres://u@h/d#e#f",
+        ])
+        func `refuses what is no connection URL`(url: String) {
+            #expect(throws: (any Swift.Error).self) { try PostgreSQL.Configuration(url: url) }
+        }
+
         @Test(arguments: [
             ("mysql://u@h/d", PostgreSQL.Configuration.Error.invalidURL(.scheme, "mysql")),
             ("u@h/d", .invalidURL(.scheme, "u@h/d")),
