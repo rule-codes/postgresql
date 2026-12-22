@@ -48,3 +48,6 @@ extension PostgreSQL.Subquery.Quantified where Value: SQL.Query.Bindable & SQL.Q
         Self(.some, array.fragment)
     }
 }
+
+extension PostgreSQL.Subquery.Quantified: Swift.Equatable where Value: Swift.Equatable {}
+extension PostgreSQL.Subquery.Quantified: Swift.Hashable where Value: Swift.Hashable {}

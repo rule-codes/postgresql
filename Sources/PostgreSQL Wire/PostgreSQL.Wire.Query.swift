@@ -123,3 +123,6 @@ extension PostgreSQL.Wire.Query {
         }
     }
 }
+
+extension PostgreSQL.Wire.Query: Swift.Equatable {}
+extension PostgreSQL.Wire.Query: Swift.Hashable {}
