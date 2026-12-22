@@ -127,6 +127,6 @@
             return try result.get()
         }
     }
-#endif
 
-extension PostgreSQL.Notification.Stream: Swift.Sendable where Payload: Swift.Sendable {}
+    extension PostgreSQL.Notification.Stream: Swift.Sendable where Payload: Swift.Sendable {}
+#endif
