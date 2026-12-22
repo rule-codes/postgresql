@@ -127,9 +127,12 @@ extension PostgreSQL.Configuration {
         var user = ""
         var password: Swift.String?
         if let information = parts.userinfo?.rawValue {
-            let pair = information.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
-            user = try Self.decoded(pair[0], .user)
-            if pair.count > 1 { password = try Self.decoded(pair[1], .password) }
+            if let colon = information.firstIndex(of: ":") {
+                user = try Self.decoded(information[..<colon], .user)
+                password = try Self.decoded(information[information.index(after: colon)...], .password)
+            } else {
+                user = try Self.decoded(information, .user)
+            }
         }
 
         var written = parts.writtenHost ?? ""
@@ -231,6 +234,7 @@ extension PostgreSQL.Configuration {
     }
 
     static func decoded(_ text: some StringProtocol, _ part: Error.Part) throws(Error) -> Swift.String {
+        guard text.utf8.contains(UInt8(ascii: "%")) else { return Swift.String(text) }
         guard let decoded = IETF.RFC.`3986`.percentDecodedText(text) else { throw .invalidURL(part, Swift.String(text)) }
         return decoded
     }

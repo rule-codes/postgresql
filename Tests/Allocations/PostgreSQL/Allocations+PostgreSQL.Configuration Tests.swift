@@ -17,5 +17,31 @@
                 }
             }
         }
+
+        @Test
+        func `PostgreSQL Configuration reads the first address`() {
+            let addresses: [Swift.String?] = [nil, "postgres://a@localhost/a"]
+            // CEILING: the URI the address is parsed into keeps a cache object and the array of its path segments.
+            Self.record("PostgreSQL.Configuration.first(of:defaultMode:)", expected: 2) {
+                do throws(PostgreSQL.Configuration.Error) {
+                    Benchmark.consume(try PostgreSQL.Configuration.first(of: addresses))
+                } catch {
+                    Benchmark.consume(error)
+                }
+            }
+        }
+
+        @Test
+        func `PostgreSQL Configuration reads a given address`() {
+            let address: Swift.String? = "postgres://a@localhost/a"
+            // CEILING: the URI the address is parsed into keeps a cache object and the array of its path segments.
+            Self.record("PostgreSQL.Configuration.init(given:variables:environment:)", expected: 2) {
+                do throws(PostgreSQL.Configuration.Error) {
+                    Benchmark.consume(try PostgreSQL.Configuration(given: address, variables: []))
+                } catch {
+                    Benchmark.consume(error)
+                }
+            }
+        }
     }
 #endif
