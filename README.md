@@ -1,30 +1,178 @@
 # postgresql
 
-Use this package when your queries are written with sql and run against PostgreSQL, or when you need PostgreSQL features the standard SQL layer doesn't have: arrays, JSONB, full-text search, triggers and LISTEN/NOTIFY. Depend on `PostgreSQL SQL` to build statements without a database, and on `PostgreSQL` with its `Socket` trait on to run them: start from `PostgreSQL.Configuration` and `PostgreSQL.Database`. For tests that need a real server, use `PostgreSQL.Test.Database.Scope` from `PostgreSQL Test Support`. If your database is SQLite, use sqlite.
+Use this package when your queries are written with sql and run against PostgreSQL, or when you need PostgreSQL features the standard SQL layer doesn't have: arrays, JSONB, full-text search, window functions, triggers and LISTEN/NOTIFY.
 
-## Laws
+Class: composition.
 
-- Bound values are numbered `$1`, `$2` and so on. When a value is inlined instead, an instant becomes a UTC `TIMESTAMPTZ` literal, bytes become a hex `BYTEA` literal, and an array becomes `ARRAY[...]` cast to its element type.
-- `PostgreSQL SQL` renders and runs nothing, and names no engine. A file that uses `PostgreSQL` imports `PostgreSQL SQL` beside it, because the type `PostgreSQL` comes with it. The database of `PostgreSQL` exists only with the `Socket` trait on, off by default. `Socket` runs the protocol of `PostgreSQL Wire` over rule-codes/socket, stream, tls and ietf-rfc-7677, and leaves out MD5 authentication. No public symbol names the engine underneath, so replacing the engine changes nothing a consumer sees; `The public API` test checks this with every trait on.
-- A read or a write lends its connection to the body. `PostgreSQL.Connection` is neither copyable nor escapable, so a body cannot return it, store it or capture it in a task, and a `PostgreSQL.Cursor` cannot leave the body that made it. A body is `sending` and so is its result: neither has to be `Sendable`, and a body returns values it made, not ones it captured. The scopes are `nonisolated(nonsending)`: the caller is back on its own isolation when one returns. A connection goes back to the pool when its body is over, and not earlier, also when the task is cancelled.
-- `PostgreSQL.Database(configuration:)` connects on first use and keeps at most `poolSize` connections. Each body is synchronous and runs on one of the database's own `poolSize` threads, holding one connection while it runs. A call waits at most `timeout.acquire` for a free connection, then throws a `.timeout` error. `close()` ends the connections and threads, as does the last copy of the database going away; a call after `close()` throws `.closed`.
-- `PostgreSQL.Database.read(_:)` runs its body in a read-only transaction and `PostgreSQL.Database.write(_:)` in a read-write one. Both commit when the body returns and roll back when it throws, or when the calling task was cancelled while the body ran, which then throws `.cancelled`. If the rollback itself fails, the connection is closed and the error says so. `PostgreSQL.Database.withRollback(_:)` always rolls back, and `PostgreSQL.Database.write(transaction: .omitted, _:)` opens no transaction.
-- Errors are `PostgreSQL.Error`: a `kind` (`server`, `connect`, `tls`, `authentication`, `timeout`, `closed`, `cancelled`, `value`), the SQLSTATE `code` when the server gave one, its message, detail and statement. A body that throws anything gets its own errors back unchanged and the database's as `PostgreSQL.Error`, including a server error a connection reported to the body, so a unique violation arrives with code `23505`. The `` ISO.`9075`.Error `` forms carry the same text in `.execution`.
-- A connection that can't be opened fails the waiting call at once with the server's reason: a wrong password is `.authentication`, an unknown database `.connect` with `3D000`, nothing listening `.connect`. The pool keeps trying in the background, so a later call succeeds once the server answers. A connection that dies during a call fails that call with `.closed`; the next call gets a new connection.
-- `PostgreSQL.Connection.savepoint(_:_:)` releases its savepoint when the body returns. When the body throws it rolls back to the savepoint and rethrows, and the outer transaction carries on.
-- An empty statement is not sent to the server: executing it affects 0 rows and fetching it returns nothing.
-- Instants are bound as `TIMESTAMPTZ` with microsecond precision, whatever the session's time zone. Finer digits are dropped toward the earlier microsecond. A `date` column reads as midnight UTC.
-- An array binds as one value only if every element has the array's kind and none is null. Decimal and JSON arrays can't be bound. Arrays decode from the one-dimensional text form only, and a null element fails for a non-optional element type.
-- A decimal binds only if its text is a number, `NaN` or `Infinity`.
-- `PostgreSQL.JSONB<Value>` encodes with sorted keys and dates as ISO 8601 with fractional seconds. It decodes PostgreSQL's own timestamps, with or without a zone offset.
-- `PostgreSQL.Cursor<Element>` declares a forward-only cursor and fetches `batch` rows at a time. A cursor lives only inside a transaction, so use it within `read` or `write`.
-- `fetchOne` adds `LIMIT 1` when the statement selects whole rows of a table. A statement that selects chosen columns is fetched in full and its first row kept.
-- `PostgreSQL.Configuration(url:)` reads `postgres://` and `postgresql://` URLs. User, password and database are percent-decoded, the port defaults to 5432 and the database to the user. `sslmode` is `disable`, `require` or `verify-full`; a URL that names none takes `defaultMode` (`disable` unless given), so a managed host's address that requires TLS without saying so is read with `defaultMode: .required`. `sslrootcert` names a PEM file of extra roots, or `system`. Other parameters are ignored. A malformed URL throws `invalidURL` naming the part that is wrong.
-- A host that starts with `/` names the directory of a server's Unix-domain socket, as libpq reads it, and `socket` is then the path of `.s.PGSQL.<port>` in it. A URL writes such a host percent-encoded (`postgres://%2Ftmp/app`) or as the `host` parameter. `postgres:///app` is the socket in `PostgreSQL.Configuration.defaultSocketDirectory` (`/var/run/postgresql` on Linux, `/tmp` elsewhere), the account the process runs as, and the database `app`: a server's `peer` or `trust` rule lets it in with no password. A socket connection is not encrypted, whatever `tls` says. The same host works in `DATABASE_HOST` and `POSTGRES_HOST`.
-- `PostgreSQL.Configuration(environment:)` reads `DATABASE_URL` when it is set, with `DATABASE_SSLMODE` as the mode of a URL that names none. Otherwise it reads each `DATABASE_` variable before its `POSTGRES_` counterpart, and TLS from `DATABASE_SSLMODE` and `DATABASE_SSLROOTCERT`. The password may be missing. The pool closes connections idle for 60 seconds and pings every 30 seconds to keep them alive.
-- TLS `.disabled` sends everything in the clear. `.required` encrypts but checks nothing about the server. `.verified` checks the certificate chain against the system's roots plus any `rootCertificates`, and the certificate's name against `host`. Because an address has no name to check, `.verified` with an IP address for a host is refused when the database is made.
-- `PostgreSQL.Notification.Channel.setUp(on:_:timing:includingOld:)` installs a trigger that sends each insert, update and delete after it happens, with the new row and, if asked, the old one. An insert has no old row and a delete no new row. Rows travel through `row_to_json`, so a notification decodes the same way whether a trigger or `notify(_:)` sent it.
-- `PostgreSQL.Database.listen(on:consume:)` holds one connection for as long as `consume` runs, and stops listening when it returns.
-- `PostgreSQL.Search.query(_:configuration:syntax:)` parses with the web search syntax unless told otherwise. A generated search vector treats a null source column as empty text.
-- A trigger function's body is dollar-quoted under `$function$`, or under the first of `$function_1$`, `$function_2$` and so on that the body doesn't contain.
-- `PostgreSQL.Test.Database.Scope`, the trait `.postgreSQL(seed:)` or `.postgreSQL(setUp:)`, gives each test case a database of its own, read as `PostgreSQL.Test.Database.database`. On the outermost suite that carries it, it seeds a template once and drops it when the suite ends; nested suites reuse it, so put the trait on a base suite that the other suites extend. Each case gets a copy of the template, dropped with `FORCE` when the case ends, also when it fails; `PostgreSQL.Test.Database.drop()` drops it early. At most `PostgreSQL.Test.Database.limit` (16) copies are open at once, because Swift Testing runs every test at once unless told otherwise. A test database is named `scratch_p<process>_<random>`, and each outermost suite first drops those of processes that no longer run, so a crashed run leaves nothing behind for long. `PostgreSQL.Fault.check(configuration:)` puts each way a connection can go silent between a database and its server, through a proxy, and records an issue for every way the database does not get through it; `check(configuration:open:request:close:)` does the same for a store over the database. If no server answers at the default address and `POSTGRES_HOST` is unset, the suite is cancelled rather than failed; with `POSTGRES_HOST` set it fails. `PostgreSQL.Configuration.test` defaults to `localhost`, port 5432, the current user (`USER`), database `swift_postgresql_test`, without TLS; the scope administers from the `postgres` database when that one doesn't exist. Each `POSTGRES_` variable overrides its part, and `POSTGRES_SSLMODE` and `POSTGRES_SSLROOTCERT` set TLS.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/postgresql", branch: "main")`
+- `.product(name: "PostgreSQL Wire", package: "postgresql")`
+- `.product(name: "PostgreSQL SQL", package: "postgresql")`
+- `.product(name: "PostgreSQL", package: "postgresql")`
+- `.product(name: "PostgreSQL Migrations", package: "postgresql")`
+- `.product(name: "PostgreSQL Test Support", package: "postgresql")`
+
+## Products
+
+- `PostgreSQL Wire` (library)
+- `PostgreSQL SQL` (library)
+- `PostgreSQL` (library)
+- `PostgreSQL Migrations` (library)
+- `PostgreSQL Test Support` (library)
+
+## Traits
+
+- `Socket`
+- `Tagged`
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### PostgreSQL
+
+- `PostgreSQL.Configuration` (struct)
+- `PostgreSQL.Configuration.Error` (enum)
+- `PostgreSQL.Configuration.Error.Part` (enum)
+- `PostgreSQL.Configuration.Host` (enum)
+- `PostgreSQL.Configuration.TLS` (struct)
+- `PostgreSQL.Configuration.TLS.Certificate` (enum)
+- `PostgreSQL.Configuration.TLS.Mode` (enum)
+- `PostgreSQL.Configuration.Timeout` (struct)
+- `PostgreSQL.Connection` (struct)
+- `PostgreSQL.Cursor` (struct)
+- `PostgreSQL.Database` (struct)
+- `PostgreSQL.Database.Bound` (struct)
+- `PostgreSQL.Database.Transaction` (enum)
+- `PostgreSQL.Error` (struct)
+- `PostgreSQL.Error.Code` (struct)
+- `PostgreSQL.Error.Code.Duplicate` (struct)
+- `PostgreSQL.Error.Code.Invalid` (struct)
+- `PostgreSQL.Error.Code.Shutdown` (struct)
+- `PostgreSQL.Error.Code.Undefined` (struct)
+- `PostgreSQL.Error.Code.Violation` (struct)
+- `PostgreSQL.Error.Kind` (enum)
+- `PostgreSQL.Notification.Stream` (struct)
+- `PostgreSQL.Notification.Stream.Iterator` (struct)
+- `PostgreSQL.Row` (struct)
+
+### PostgreSQL_Migrations
+
+- `PostgreSQL.Schemas` (struct)
+- `PostgreSQL.Schemas.Failure` (enum)
+- `PostgreSQL.Schemas.Member` (struct)
+
+### PostgreSQL_SQL
+
+- `Optional.Element` (typealias)
+- `PostgreSQL.Array` (struct)
+- `PostgreSQL.Basis` (enum)
+- `PostgreSQL.Binary` (enum)
+- `PostgreSQL.Binary.Encoding` (enum)
+- `PostgreSQL.Collation` (enum)
+- `PostgreSQL.Collection` (protocol)
+- `PostgreSQL.Comparison` (enum)
+- `PostgreSQL.Creation` (enum)
+- `PostgreSQL.Declarable` (protocol)
+- `PostgreSQL.Declaration` (struct)
+- `PostgreSQL.Dependence` (enum)
+- `PostgreSQL.Function` (struct)
+- `PostgreSQL.Handling` (enum)
+- `PostgreSQL.Index` (enum)
+- `PostgreSQL.Isolation` (enum)
+- `PostgreSQL.JSON` (enum)
+- `PostgreSQL.JSON.Document` (protocol)
+- `PostgreSQL.JSON.Format` (enum)
+- `PostgreSQL.JSON.Missing` (enum)
+- `PostgreSQL.JSON.Operators` (enum)
+- `PostgreSQL.JSON.Placement` (enum)
+- `PostgreSQL.JSON.Row` (struct)
+- `PostgreSQL.JSON.Text` (struct)
+- `PostgreSQL.JSONB` (struct)
+- `PostgreSQL.Math` (enum)
+- `PostgreSQL.Math.Angle` (enum)
+- `PostgreSQL.Notification` (enum)
+- `PostgreSQL.Notification.Change` (struct)
+- `PostgreSQL.Notification.Channel` (struct)
+- `PostgreSQL.Notification.Operation` (enum)
+- `PostgreSQL.Notification.Rows` (enum)
+- `PostgreSQL.Pattern` (enum)
+- `PostgreSQL.Pattern.Sensitivity` (enum)
+- `PostgreSQL.Regression` (enum)
+- `PostgreSQL.Scale` (enum)
+- `PostgreSQL.Search` (enum)
+- `PostgreSQL.Search.Configuration` (struct)
+- `PostgreSQL.Search.Document` (protocol)
+- `PostgreSQL.Search.Headline` (struct)
+- `PostgreSQL.Search.Headline.Fragments` (struct)
+- `PostgreSQL.Search.Headline.Selection` (struct)
+- `PostgreSQL.Search.Headline.Words` (struct)
+- `PostgreSQL.Search.Normalization` (struct)
+- `PostgreSQL.Search.Normalization.Logarithmic` (struct)
+- `PostgreSQL.Search.Query` (struct)
+- `PostgreSQL.Search.Source` (struct)
+- `PostgreSQL.Search.Syntax` (enum)
+- `PostgreSQL.Search.Vector` (struct)
+- `PostgreSQL.Search.Weight` (enum)
+- `PostgreSQL.Series` (enum)
+- `PostgreSQL.Subquery` (enum)
+- `PostgreSQL.Subquery.Quantified` (struct)
+- `PostgreSQL.Subquery.Quantifier` (enum)
+- `PostgreSQL.Text` (enum)
+- `PostgreSQL.Timestamp` (enum)
+- `PostgreSQL.Timestamp.Field` (struct)
+- `PostgreSQL.Timestamp.Precision` (enum)
+- `PostgreSQL.Trigger` (struct)
+- `PostgreSQL.Trigger.Event` (struct)
+- `PostgreSQL.Trigger.Level` (enum)
+- `PostgreSQL.Trigger.Timing` (enum)
+- `PostgreSQL.UUID` (enum)
+
+### PostgreSQL_Test_Support
+
+- `PostgreSQL.Fault` (enum)
+- `PostgreSQL.Test` (enum)
+- `PostgreSQL.Test.Cancellation` (enum)
+- `PostgreSQL.Test.Database` (enum)
+- `PostgreSQL.Test.Database.Scope` (struct)
+
+### PostgreSQL_Wire
+
+- `PostgreSQL` (struct)
+- `PostgreSQL.Wire` (enum)
+- `PostgreSQL.Wire.Backend` (enum)
+- `PostgreSQL.Wire.Backend.Authentication` (enum)
+- `PostgreSQL.Wire.Column` (struct)
+- `PostgreSQL.Wire.Encryption` (enum)
+- `PostgreSQL.Wire.Error` (enum)
+- `PostgreSQL.Wire.Field` (struct)
+- `PostgreSQL.Wire.Field.Internal` (enum)
+- `PostgreSQL.Wire.Field.Value` (struct)
+- `PostgreSQL.Wire.Format` (enum)
+- `PostgreSQL.Wire.Frontend` (enum)
+- `PostgreSQL.Wire.Handle` (enum)
+- `PostgreSQL.Wire.Kind` (struct)
+- `PostgreSQL.Wire.Kind.Array` (enum)
+- `PostgreSQL.Wire.Parameter` (struct)
+- `PostgreSQL.Wire.Query` (struct)
+- `PostgreSQL.Wire.Query.Event` (enum)
+- `PostgreSQL.Wire.Query.Failure` (enum)
+- `PostgreSQL.Wire.Query.State` (enum)
+- `PostgreSQL.Wire.Reader` (struct)
+- `PostgreSQL.Wire.Reader.Phase` (enum)
+- `PostgreSQL.Wire.Startup` (struct)
+- `PostgreSQL.Wire.Startup.Event` (enum)
+- `PostgreSQL.Wire.Startup.Failure` (enum)
+- `PostgreSQL.Wire.Startup.State` (enum)
+- `PostgreSQL.Wire.Transaction` (enum)
+- `PostgreSQL.Wire.Value` (struct)
+- `PostgreSQL.Wire.Version` (struct)
