@@ -3,6 +3,8 @@
     import ISO_9075
     import PostgreSQL
     import PostgreSQL_SQL
+    import PostgreSQL_Test_Support
+    import Testing
     import IETF_RFC_4122
     import SQL
     import SQL_Macros
@@ -85,6 +87,26 @@
                     note: nil
                 )
             }
+        }
+    }
+#endif
+#if Socket && !os(Windows)
+    extension `Live Tests`.Fixtures {
+        static func value<Value: SQL.Query.Decodable & SQL.Query.Representable>(
+            of expression: some SQL.Query.Expression<Value>
+        ) async throws -> Value.QueryOutput where Value.QueryOutput: Sendable {
+            let statement: ISO.`9075`.Fragment = "SELECT \(expression.fragment)"
+            let values = try await PostgreSQL.Test.Database.database.read { connection throws(ISO.`9075`.Error) in
+                try connection.fetchAll(statement) { row throws(ISO.`9075`.Error) in
+                    var decoder = SQL.Query.Decoding.Row(row: row)
+                    do throws(SQL.Query.Decoding.Error) {
+                        return try Value(decoder: &decoder).output
+                    } catch {
+                        throw .decoding("\(error)")
+                    }
+                }
+            }
+            return try #require(values.first)
         }
     }
 #endif

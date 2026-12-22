@@ -33,8 +33,8 @@
             } catch {
                 throw .database(error)
             }
-            let names = searched.first.map { $0.split(separator: ",").map { String($0.filter { $0 != "\"" && $0 != " " }) } } ?? []
-            guard names == path.map(\.name) else { throw .path(found: searched.first ?? "", wanted: path.map(\.name)) }
+            let names = searched.flatMap { $0.split(separator: ",").map { String($0.filter { $0 != "\"" && $0 != " " }) } }
+            guard names == path.map(\.name) else { throw .path(found: searched.joined(), wanted: path.map(\.name)) }
             var attempt: Cardinal = 1
             while true {
                 do throws(ISO.`9075`.Failure<Failure>) {

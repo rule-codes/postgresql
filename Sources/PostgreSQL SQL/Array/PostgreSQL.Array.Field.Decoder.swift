@@ -93,7 +93,7 @@ extension PostgreSQL.Array.Field.Decoder: SQL.Query.Decoder {
 
             case .text(let text):
                 do throws(ISO.`9075`.Value.Failure) {
-                    return text.contains("T") ? try PostgreSQL.JSON.instant(text) : try ISO.`9075`.Literal.instant(text)
+                    return try PostgreSQL.JSON.instant(text)
                 } catch {
                     throw .dataCorrupted("\(text) as a timestamp")
                 }

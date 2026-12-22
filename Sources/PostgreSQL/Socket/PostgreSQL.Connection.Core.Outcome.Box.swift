@@ -16,7 +16,8 @@
         }
 
         func take() -> Result<PostgreSQL.Link.Outcome, PostgreSQL.Error> {
-            value.withLock { $0 } ?? .failure(PostgreSQL.Error(kind: .closed, message: "the statement gave no answer"))
+            guard let result = value.withLock({ $0 }) else { preconditionFailure("the gate opened before the answer was put") }
+            return result
         }
     }
 #endif

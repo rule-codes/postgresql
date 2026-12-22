@@ -80,7 +80,8 @@
             do throws(ISO.`9075`.Error) {
                 _ = try PostgreSQL.Connection(self).execute(fragment)
             } catch {
-                throw failures.original(of: error) ?? PostgreSQL.Error(error)
+                if let original = failures.original(of: error) { throw original }
+                throw PostgreSQL.Error(error)
             }
         }
 

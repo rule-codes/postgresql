@@ -120,7 +120,7 @@
                 case .notification: notified(event)
 
                 case .copyIn:
-                    try await send([try Self.wire { () throws(PostgreSQL.Wire.Query.Failure) in try query.finish(failing: "COPY FROM STDIN is not supported") }])
+                    try await send([try Self.wire { () throws(PostgreSQL.Wire.Query.Failure) in try query.finish(failing: "COPY FROM STDIN is not supported") }, .sync])
 
                 case .ready:
                     outcome.failure = failure

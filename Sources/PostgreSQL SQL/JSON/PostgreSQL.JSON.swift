@@ -75,11 +75,11 @@ extension PostgreSQL.JSON {
     }
 
     static func instant(_ text: String) throws(ISO.`9075`.Value.Failure) -> Time.Instant {
-        let time = text.firstIndex(of: "T").map { text[$0...] } ?? text[text.endIndex...]
+        let time = text.firstIndex { $0 == "T" || $0 == " " }.map { text[$0...] } ?? text[text.endIndex...]
         let sign = time.lastIndex { $0 == "+" || $0 == "-" }
-        let local = sign.map { text[..<$0] } ?? text[...]
+        let local = sign.map { text[..<$0] } ?? Substring(text)
         let offset = try sign.map { index throws(ISO.`9075`.Value.Failure) in try offsetSeconds(text[index...]) } ?? 0
-        let instant = try ISO.`9075`.Literal.instant(local.contains("T") ? String(local) : local + "T00:00:00")
+        let instant = try ISO.`9075`.Literal.instant(time.isEmpty ? local + "T00:00:00" : String(local))
         return Time.Instant(
             _unchecked: (),
             secondsSinceUnixEpoch: instant.seconds - offset,

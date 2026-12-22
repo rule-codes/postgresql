@@ -1,0 +1,108 @@
+#if Socket && !os(Windows)
+    import ISO_9075_Call_Level_Interface
+    import ISO_9075
+    import IETF_RFC_3986
+    @testable import PostgreSQL
+    @testable import PostgreSQL_SQL
+    import Byte
+    import PostgreSQL_Wire
+    import Testing
+
+    @Suite struct `Failure Tests` {}
+
+    extension `Failure Tests` {
+        @Suite struct `A failure of the server or the client` {
+            @Test func `an ISO error keeps its kind and its state`() {
+                #expect(PostgreSQL.Error(.decoding("d")).kind == .value)
+                #expect(PostgreSQL.Error(.connection("c")).kind == .connect)
+                #expect(PostgreSQL.Error(.execution("e")).kind == .server)
+                #expect(PostgreSQL.Error(.transaction("t")).message == "t")
+            }
+
+            @Test func `fields without a code or without a message still say what happened`() {
+                #expect(PostgreSQL.Error(fields: []).message == "the server refused")
+                let crash = PostgreSQL.Error(fields: [.init(.code, "57P02")])
+                #expect(crash.message == "57P02")
+                #expect(crash.kind == .closed)
+                #expect(crash.code == .shutdown.crash)
+                let role = PostgreSQL.Error(fields: [.init(.code, "28000"), .init(.message, "no such role")])
+                #expect(role.kind == .authentication)
+                #expect(role.code == .invalid.authorization)
+                let shutdown = PostgreSQL.Error(fields: [.init(.code, "57P01"), .init(.message, "terminating")])
+                #expect(shutdown.code == .shutdown.admin)
+                #expect(shutdown.kind == .closed)
+            }
+
+            @Test func `a binary value of the wrong length is refused, saying how long it is`() {
+                let short = [Byte](utf8: "abc")
+                let failure = #expect(throws: ISO.`9075`.Value.Failure.self) {
+                    try PostgreSQL.Wire.Value(kind: .int4, format: .binary, bytes: short).value
+                }
+                #expect("\(String(describing: failure))".contains("3 bytes"))
+            }
+
+            @Test func `a missing password and a refused wire step are named`() {
+                let configuration = PostgreSQL.Configuration(host: .network(.registeredName("db")), user: "u", database: "d")
+                #expect(throws: PostgreSQL.Error.self) { try PostgreSQL.Link.password(configuration) }
+                let refused = #expect(throws: PostgreSQL.Error.self) {
+                    try PostgreSQL.Link.wire { () throws(PostgreSQL.Wire.Query.Failure) in
+                        var query = PostgreSQL.Wire.Query()
+                        return try query.finish()
+                    }
+                }
+                #expect(refused?.kind == .server)
+            }
+        }
+
+        @Suite struct `The server a TLS certificate has to name` {
+            func configuration(_ host: String, mode: PostgreSQL.Configuration.TLS.Mode) throws -> PostgreSQL.Configuration {
+                PostgreSQL.Configuration(
+                    host: try .init(host),
+                    user: "u",
+                    database: "d",
+                    tls: .init(mode: mode)
+                )
+            }
+
+            @Test func `is the host's name, or its address`() throws {
+                let name = try PostgreSQL.Link.reference(configuration("db.example.com", mode: .verified), addresses: [])
+                #expect("\(name)".contains("db.example.com"))
+                let four = try PostgreSQL.Link.reference(configuration("127.0.0.1", mode: .required), addresses: [])
+                let six = try PostgreSQL.Link.reference(configuration("::1", mode: .required), addresses: [])
+                #expect("\(four)" != "\(six)")
+                #expect(throws: PostgreSQL.Error.self) {
+                    try PostgreSQL.Link.reference(configuration("/tmp", mode: .required), addresses: [])
+                }
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `is the address connected to, when the host's name is no domain name`() async throws {
+                let addresses = try await PostgreSQL.Link.addresses(configuration("127.0.0.1", mode: .required))
+                let reference = try PostgreSQL.Link.reference(configuration("my_host", mode: .required), addresses: addresses)
+                #expect("\(reference)".contains("127"), "\(reference)")
+            }
+
+            @Test func `is written as the host was given`() throws {
+                #expect(try configuration("db.example.com", mode: .disabled).host.description == "db.example.com")
+                #expect(try configuration("127.0.0.1", mode: .disabled).host.description == "127.0.0.1")
+                #expect(try configuration("::1", mode: .disabled).host.description == "::1")
+                #expect(try configuration("/tmp", mode: .disabled).host.description.hasPrefix("/tmp"))
+            }
+
+            @Test func `roots that are no certificate, and a file that is not there, are refused`() throws {
+                #expect(throws: PostgreSQL.Error.self) {
+                    try PostgreSQL.Configuration.TLS.verified(rootCertificates: [.pem("no certificate")]).verification()
+                }
+                #expect(throws: PostgreSQL.Error.self) {
+                    try PostgreSQL.Configuration.TLS.verified(rootCertificates: [.file("/no/such/file.pem")]).verification()
+                }
+                #expect(try PostgreSQL.Configuration.TLS.Certificate.file("/etc/hosts").pem().isEmpty == false)
+                _ = try PostgreSQL.Configuration.TLS.required.verification()
+            }
+
+            @Test func `an array element reads as a boolean where its decoder is asked for one`() throws {
+                var decoder = PostgreSQL.Array<Int>.Field.Decoder(field: .init(value: .text("t")))
+                #expect(try decoder.decode(Bool.self) == true)
+            }
+        }
+    }
+#endif

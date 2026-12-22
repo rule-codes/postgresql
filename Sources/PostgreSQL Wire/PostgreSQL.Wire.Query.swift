@@ -49,12 +49,6 @@ extension PostgreSQL.Wire.Query {
         )
     }
 
-    public mutating func messages(_ messages: [PostgreSQL.Wire.Frontend]) throws(Failure) -> [PostgreSQL.Wire.Frontend] {
-        guard state == .ready else { throw .busy(state) }
-        state = .running
-        return messages
-    }
-
     public func copy(_ data: [Byte]) throws(Failure) -> PostgreSQL.Wire.Frontend {
         guard state == .copyIn else { throw .busy(state) }
         return .copyData(data)
