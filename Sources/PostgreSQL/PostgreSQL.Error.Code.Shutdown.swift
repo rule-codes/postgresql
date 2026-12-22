@@ -9,3 +9,6 @@ extension PostgreSQL.Error.Code.Shutdown {
 
     public var crash: PostgreSQL.Error.Code { PostgreSQL.Error.Code(rawValue: "57P02") }
 }
+
+extension PostgreSQL.Error.Code.Shutdown: Swift.Equatable {}
+extension PostgreSQL.Error.Code.Shutdown: Swift.Hashable {}

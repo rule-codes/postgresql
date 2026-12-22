@@ -15,3 +15,6 @@ extension PostgreSQL.Error.Code.Violation {
 
     public var exclusion: PostgreSQL.Error.Code { PostgreSQL.Error.Code(rawValue: "23P01") }
 }
+
+extension PostgreSQL.Error.Code.Violation: Swift.Equatable {}
+extension PostgreSQL.Error.Code.Violation: Swift.Hashable {}

@@ -47,4 +47,7 @@
             return readable.contains(element)
         }
     }
+
+    extension PostgreSQL.Row: Swift.Equatable {}
+    extension PostgreSQL.Row: Swift.Hashable {}
 #endif

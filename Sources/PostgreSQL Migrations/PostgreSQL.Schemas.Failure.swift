@@ -22,4 +22,6 @@
             }
         }
     }
+
+    extension PostgreSQL.Schemas.Failure: Swift.Hashable {}
 #endif
