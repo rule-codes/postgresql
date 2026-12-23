@@ -21,6 +21,7 @@ let package = Package(
         .library(name: "PostgreSQL SQL", targets: ["PostgreSQL SQL"]),
         .library(name: "PostgreSQL", targets: ["PostgreSQL"]),
         .library(name: "PostgreSQL Migrations", targets: ["PostgreSQL Migrations"]),
+        .library(name: "PostgreSQL Fill", targets: ["PostgreSQL Fill"]),
         .library(name: "PostgreSQL Test Support", targets: ["PostgreSQL Test Support"]),
     ],
     traits: [
@@ -164,6 +165,19 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Socket"])),
             ]
         ),
+        // Fills a migrated database to a size, for measurements of what a request reads. Under Socket.
+        .target(
+            name: "PostgreSQL Fill",
+            dependencies: [
+                .target(name: "PostgreSQL"),
+                .target(name: "PostgreSQL SQL"),
+                .product(name: "SQL", package: "sql", condition: .when(traits: ["Socket"])),
+                .product(name: "SQL Migrations", package: "sql", condition: .when(traits: ["Socket"])),
+                .product(name: "ISO 9075", package: "iso-9075", condition: .when(traits: ["Socket"])),
+                .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075", condition: .when(traits: ["Socket"])),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Socket"])),
+            ]
+        ),
         // A proxy between a database and its server that makes the connection go silent each way it can, for the
         // fault checks. No product; only under Socket.
         .target(
@@ -273,6 +287,7 @@ let package = Package(
                 .target(name: "PostgreSQL SQL"),
                 .target(name: "PostgreSQL"),
                 .target(name: "PostgreSQL Migrations"),
+                .target(name: "PostgreSQL Fill"),
                 .target(name: "PostgreSQL Proxy"),
                 .target(name: "PostgreSQL Scratch"),
                 .target(name: "PostgreSQL Test Support"),
