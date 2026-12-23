@@ -69,6 +69,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-7677", branch: "main"),
         .package(url: "https://github.com/rule-codes/ip-address", branch: "main"),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
+        .package(url: "https://github.com/rule-codes/linux-kernel", branch: "main"),
     ],
     targets: [
         // PostgreSQL's frontend/backend protocol: its messages, the framing of a byte stream, the start-up and query
@@ -165,7 +166,8 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Socket"])),
             ]
         ),
-        // Fills a migrated database to a size, for measurements of what a request reads. Under Socket.
+        // Fills a migrated database to a size, and measures how the allocations of a server's requests grow from that
+        // size to twice it (the measurement is Linux only). Under Socket.
         .target(
             name: "PostgreSQL Fill",
             dependencies: [
@@ -176,6 +178,8 @@ let package = Package(
                 .product(name: "ISO 9075", package: "iso-9075", condition: .when(traits: ["Socket"])),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075", condition: .when(traits: ["Socket"])),
                 .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Socket"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Socket"])),
+                .product(name: "Linux Kernel Memory Standard", package: "linux-kernel", condition: .when(platforms: [.linux], traits: ["Socket"])),
             ]
         ),
         // A proxy between a database and its server that makes the connection go silent each way it can, for the
