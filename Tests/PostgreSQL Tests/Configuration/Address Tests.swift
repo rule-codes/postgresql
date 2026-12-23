@@ -52,15 +52,22 @@ extension `Address Tests` {
     }
 
     @Test(arguments: ["", "http://wrong.example/x"])
-    func `throws for a given address that is wrong or empty`(address: String) {
-        #expect(throws: PostgreSQL.Configuration.Error.self) {
-            try PostgreSQL.Configuration(given: address, variables: [], environment: [:])
+    func `throws for a given address that is wrong or empty, and says that it was the given one`(address: String) throws {
+        let error = #expect(throws: PostgreSQL.Configuration.Source.Error.self) {
+            try PostgreSQL.Configuration(given: address, variables: ["ADDRESS"], environment: ["ADDRESS": "postgres://u@h/d"])
         }
+        #expect(try #require(error).source == .given)
     }
 
-    @Test func `throws for a named variable that holds a wrong address`() {
-        #expect(throws: PostgreSQL.Configuration.Error.self) {
-            try PostgreSQL.Configuration(given: nil, variables: ["ADDRESS"], environment: ["ADDRESS": "http://wrong.example/x"])
+    @Test func `throws for a named variable that holds a wrong address, and names it`() throws {
+        let error = #expect(throws: PostgreSQL.Configuration.Source.Error.self) {
+            try PostgreSQL.Configuration(
+                given: nil,
+                variables: ["UNSET", "ADDRESS"],
+                environment: ["ADDRESS": "http://wrong.example/x"]
+            )
         }
+        #expect(try #require(error).source == .variable("ADDRESS"))
+        #expect(try #require(error).reason == .invalidURL(.scheme, "http"))
     }
 }

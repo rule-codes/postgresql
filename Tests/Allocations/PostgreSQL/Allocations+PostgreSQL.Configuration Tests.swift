@@ -36,7 +36,7 @@
             let address: Swift.String? = "postgres://a@localhost/a"
             // CEILING: the URI the address is parsed into keeps a cache object and the array of its path segments.
             Self.record("PostgreSQL.Configuration.init(given:variables:environment:)", expected: 2) {
-                do throws(PostgreSQL.Configuration.Error) {
+                do throws(PostgreSQL.Configuration.Source.Error) {
                     Benchmark.consume(try PostgreSQL.Configuration(given: address, variables: []))
                 } catch {
                     Benchmark.consume(error)

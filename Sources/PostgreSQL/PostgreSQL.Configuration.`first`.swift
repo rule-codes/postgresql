@@ -19,19 +19,27 @@ extension PostgreSQL.Configuration {
         given address: Swift.String?,
         variables: [Swift.String],
         environment: [Swift.String: Swift.String]? = nil
-    ) throws(Error) {
+    ) throws(Source.Error) {
         if let address {
-            guard !address.isEmpty else { throw .noAddress }
-            try self.init(reading: address, defaultMode: .disabled)
+            guard !address.isEmpty else { throw Source.Error(source: .given, reason: .noAddress) }
+            try self.init(reading: address, defaultMode: .disabled, from: .given)
             return
         }
         let values = environment ?? Self.environment
         for name in variables {
             guard let value = values[name], !value.isEmpty else { continue }
-            try self.init(reading: value, defaultMode: .required)
+            try self.init(reading: value, defaultMode: .required, from: .variable(name))
             return
         }
         return nil
+    }
+
+    private init(reading address: Swift.String, defaultMode: TLS.Mode, from source: Source) throws(Source.Error) {
+        do throws(Error) {
+            try self.init(reading: address, defaultMode: defaultMode)
+        } catch {
+            throw Source.Error(source: source, reason: error)
+        }
     }
 
     private init(reading address: Swift.String, defaultMode: TLS.Mode) throws(Error) {

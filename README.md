@@ -43,6 +43,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `PostgreSQL.Configuration` (struct)
 - `PostgreSQL.Configuration.Error` (enum)
 - `PostgreSQL.Configuration.Error.Part` (enum)
+- `PostgreSQL.Configuration.Source` (enum)
+- `PostgreSQL.Configuration.Source.Error` (struct)
 - `PostgreSQL.Configuration.Host` (enum)
 - `PostgreSQL.Configuration.TLS` (struct)
 - `PostgreSQL.Configuration.TLS.Certificate` (enum)
