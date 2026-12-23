@@ -61,9 +61,12 @@
             for reference in table.references {
                 constant.formUnion(reference.columns)
             }
+            var last: [String: Int] = [:]
+            for (position, reference) in table.references.enumerated() {
+                for column in reference.columns { last[column] = position }
+            }
             for key in table.keys where Set(key).isSubset(of: constant) {
-                let position = table.references.indices.last { !Set(table.references[$0].columns).isDisjoint(with: key) }
-                guard let position else { continue }
+                guard let position = key.lazy.compactMap({ last[$0] }).max() else { continue }
                 distinct.insert(position)
                 constant.subtract(table.references[position].columns)
             }
