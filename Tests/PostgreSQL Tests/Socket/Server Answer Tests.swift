@@ -39,8 +39,11 @@
             }
 
             static func open(_ configuration: PostgreSQL.Configuration) async -> PostgreSQL.Error? {
-                guard let io = try? IO<Socket.Capabilities>.platform() else {
-                    return PostgreSQL.Error(kind: .connect, message: "the platform has no IO")
+                let io: IO<Socket.Capabilities>
+                do throws(Socket.Failure) {
+                    io = try IO<Socket.Capabilities>.platform()
+                } catch {
+                    return PostgreSQL.Error(kind: .connect, message: "the platform has no IO: \(error)")
                 }
                 do throws(PostgreSQL.Error) {
                     let link = try await PostgreSQL.Link.open(configuration, io: io)
