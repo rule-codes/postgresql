@@ -63,13 +63,6 @@ extension PostgreSQL.Array.Field.Decoder: SQL.Query.Decoder {
         }
     }
 
-    mutating func decode(_ columnType: UInt64.Type) throws(SQL.Query.Decoding.Error) -> UInt64? {
-        try decode(Int64.self).map { value throws(SQL.Query.Decoding.Error) in
-            guard let unsigned = UInt64(exactly: value) else { throw .overflow("\(value) as UInt64") }
-            return unsigned
-        }
-    }
-
     mutating func decode(_ columnType: String.Type) throws(SQL.Query.Decoding.Error) -> String? {
         try value { value in
             switch value {
@@ -79,10 +72,6 @@ extension PostgreSQL.Array.Field.Decoder: SQL.Query.Decoder {
             default: nil
             }
         }
-    }
-
-    mutating func decode(_ columnType: Bool.Type) throws(SQL.Query.Decoding.Error) -> Bool? {
-        try decode(Int64.self).map { $0 != 0 }
     }
 
     mutating func decode(_ columnType: Time.Instant.Type) throws(SQL.Query.Decoding.Error) -> Time.Instant? {
