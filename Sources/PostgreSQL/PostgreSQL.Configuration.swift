@@ -139,6 +139,7 @@ extension PostgreSQL.Configuration {
         if written.hasPrefix("[") { written = written.dropFirst().dropLast() }
         var host = try Self.decoded(written, .host)
 
+        if let unheld = parts.unheldPort { throw .invalidURL(.port, String(unheld)) }
         let number = parts.port?.value ?? 5432
         guard number > 0 else { throw .invalidURL(.port, "0") }
 

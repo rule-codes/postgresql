@@ -259,13 +259,13 @@ extension `Configuration Tests` {
             ("postgres://u@h/d%ff", .invalidURL(.database, "d%ff")),
             ("postgres://u@h/d?sslmode=prefer", .invalidURL(.sslmode, "prefer")),
             ("postgres://u@h/d?sslrootcert=", .invalidURL(.sslrootcert, "no file")),
-            ("postgres://u@%2/d", .invalidURL(.host, "%2")),
+            ("postgres://u@h:65536/d", .invalidURL(.port, "65536")),
         ])
         func `names the part that is wrong`(url: String, error: PostgreSQL.Configuration.Error) {
             #expect(throws: error) { try PostgreSQL.Configuration(url: url) }
         }
 
-        @Test(arguments: ["postgres://u@h:65536/d", "postgres://u@h:port/d", "postgres://u:%zz@h/d", "postgres://u%2@h/d", "postgres://u@[::1/d"])
+        @Test(arguments: ["postgres://u@%2/d", "postgres://u@h:port/d", "postgres://u:%zz@h/d", "postgres://u%2@h/d", "postgres://u@[::1/d"])
         func `refuses a text that is no URI before it reads it`(text: String) {
             #expect(throws: IETF.RFC.`3986`.Error.self) { try IETF.RFC.`3986`.URI(text) }
         }
