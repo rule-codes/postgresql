@@ -135,7 +135,7 @@ extension PostgreSQL.Configuration {
             }
         }
 
-        var written = parts.writtenHost ?? ""
+        var written = parts.writtenHost?.text ?? ""
         if written.hasPrefix("[") { written = written.dropFirst().dropLast() }
         var host = try Self.decoded(written, .host)
 
