@@ -19,15 +19,11 @@
     extension PostgreSQL.Connection {
         public var dialect: PostgreSQL { PostgreSQL() }
 
-        // swift-linter:disable:next int public parameter
-        // REASON: the witness of ISO.`9075`.`3`.Connection's execute(_:), whose requirement returns an Int.
         public func execute(_ statement: ISO.`9075`.`2`.Rendering) throws(ISO.`9075`.`3`.Error) -> Cardinal {
             guard !statement.sql.isEmpty, let count = try core.result(statement).count else { return .zero }
             return Cardinal(UInt(count))
         }
 
-        // swift-linter:disable:next compound identifier
-        // REASON: the witness of ISO.`9075`.`3`.Connection's fetchAll(_:decode:), a requirement of iso-9075.
         public func fetchAll<Value>(
             _ statement: ISO.`9075`.`2`.Rendering,
             decode: (PostgreSQL.Row) throws(ISO.`9075`.`3`.Error) -> Value

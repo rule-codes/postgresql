@@ -9,8 +9,7 @@
 
     extension PostgreSQL.Proxy {
         final class Link: Sendable {
-            // swift-linter:disable:next lock without reason
-            // REASON: the relay's tasks are added once and cancelled from close(), which is synchronous; no await inside.
+            // SAFETY: the relay's tasks are added once and cancelled from close(), which is synchronous; no await inside.
             private let tasks = Mutex<[Task<Void, Never>]>([])
             private let silenced = Atomic<Bool>(false)
         }

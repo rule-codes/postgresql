@@ -7,22 +7,16 @@ extension SQL.Query.Expression where QueryValue: _OptionalPromotable<String?> {
         SQL.Expression("initcap(\(self))", as: QueryValue.self)
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's quote_nullable.
     public func quoteNullable() -> some SQL.Query.Expression<String> {
         SQL.Expression("quote_nullable(\(self))", as: String.self)
     }
 }
 
 extension SQL.Query.Expression where QueryValue == String {
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's char_length.
     public func charLength() -> some SQL.Query.Expression<Int> {
         SQL.Expression("char_length(\(self))", as: Int.self)
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's bit_length.
     public func bitLength() -> some SQL.Query.Expression<Int> {
         SQL.Expression("bit_length(\(self))", as: Int.self)
     }
@@ -43,8 +37,6 @@ extension SQL.Query.Expression where QueryValue == String {
         SQL.Expression("right(\(self), \(raw: count.description))", as: String.self)
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's split_part.
     public func splitPart(delimiter: String, field: Cardinal) -> some SQL.Query.Expression<String> {
         SQL.Expression("split_part(\(self), \(bind: delimiter), \(raw: field.description))", as: String.self)
     }
@@ -53,8 +45,6 @@ extension SQL.Query.Expression where QueryValue == String {
         SQL.Expression("position(\(substring) IN \(self))", as: Int.self)
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's starts_with.
     public func startsWith(_ prefix: some SQL.Query.Expression<String>) -> some SQL.Query.Expression<Bool> {
         SQL.Expression("starts_with(\(self), \(prefix))", as: Bool.self)
     }
@@ -92,14 +82,10 @@ extension SQL.Query.Expression where QueryValue == String {
         SQL.Expression("ascii(\(self))", as: Int?.self)
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's quote_literal.
     public func quoteLiteral() -> some SQL.Query.Expression<String> {
         SQL.Expression("quote_literal(\(self))", as: String.self)
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's quote_ident.
     public func quoteIdent() -> some SQL.Query.Expression<String> {
         SQL.Expression("quote_ident(\(self))", as: String.self)
     }
@@ -116,14 +102,10 @@ extension SQL.Query.Expression where QueryValue: _OptionalPromotable<String?> {
 }
 
 extension SQL.Query.Expression where QueryValue == String? {
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's char_length.
     public func charLength() -> some SQL.Query.Expression<Int?> {
         SQL.Expression("char_length(\(self))", as: Int?.self)
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's bit_length.
     public func bitLength() -> some SQL.Query.Expression<Int?> {
         SQL.Expression("bit_length(\(self))", as: Int?.self)
     }

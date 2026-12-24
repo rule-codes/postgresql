@@ -5,8 +5,7 @@
     extension PostgreSQL.Database {
         final class Pool: Sendable {
             let size: Int
-            // swift-linter:disable:next lock without reason
-            // REASON: taken and released on lease paths and from cancellation handlers and timers, which are synchronous; no await inside.
+            // SAFETY: taken and released on lease paths and from cancellation handlers and timers, which are synchronous; no await inside.
             private let state = Mutex(State())
 
             init(size: Int) {

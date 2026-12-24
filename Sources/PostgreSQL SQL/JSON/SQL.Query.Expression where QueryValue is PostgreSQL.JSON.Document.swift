@@ -37,8 +37,6 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.JSON.Document {
         SQL.Expression("jsonb_typeof(\(self))", as: String.self)
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's jsonb_array_length; length() is SQL's text length.
     public func arrayLength() -> some SQL.Query.Expression<Int> {
         SQL.Expression("jsonb_array_length(\(self))", as: Int.self)
     }

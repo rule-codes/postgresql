@@ -5,7 +5,7 @@
     public import Testing
 
     extension PostgreSQL.Test.Database {
-        public struct Scope<Failure: Swift.Error>: SuiteTrait, TestTrait, TestScoping {
+        public struct Scope<Failure: Swift.Error>: SuiteTrait, TestTrait {
             public let configuration: PostgreSQL.Configuration
             public let seed: @Sendable (PostgreSQL.Database) async throws(Failure) -> Void
 
@@ -19,25 +19,17 @@
         }
     }
 
-    extension PostgreSQL.Test.Database.Scope {
+    extension PostgreSQL.Test.Database.Scope: TestScoping {
         public var isRecursive: Bool { true }
 
-        // swift-linter:disable:next compound identifier
-        // REASON: the witness of Testing's TestScoping.scopeProvider(for:testCase:), which fixes the name.
         public func scopeProvider(for test: Testing.Test, testCase: Testing.Test.Case?) -> Self? {
             test.isSuite || testCase != nil ? self : nil
         }
 
-        // swift-linter:disable:next compound identifier
-        // REASON: the witness of Testing's TestScoping.provideScope(for:testCase:performing:), which fixes the name.
         public func provideScope(
             for test: Testing.Test,
             testCase: Testing.Test.Case?,
-            // swift-linter:disable:next untyped throws
-            // REASON: TestScoping fixes the type of the test's function, which throws whatever the test throws.
             performing function: @concurrent @Sendable () async throws -> Void
-                // swift-linter:disable:next untyped throws
-                // REASON: what the test's function throws comes out unchanged, as TestScoping requires.
         ) async throws {
             let outer = PostgreSQL.Test.Database.template
             var made: PostgreSQL.Test.Database.Administration?
@@ -73,16 +65,12 @@
                 made = administration
             }
             let server = made == nil ? PostgreSQL.Test.Database.server : configuration
-            // swift-linter:disable:next do throws for typed catch
-            // REASON: the test's function throws whatever the test throws, and it comes out unchanged.
-            do {
+            do throws(any Swift.Error) {
                 try await PostgreSQL.Test.Database.$server.withValue(server) {
                     try await PostgreSQL.Test.Database.$template.withValue(template) {
                         guard !test.isSuite else { return try await function() }
                         let copy = try await PostgreSQL.Test.Database.Copy(of: template, on: configuration)
-                        // swift-linter:disable:next do throws for typed catch
-                        // REASON: the test's function throws whatever the test throws, and it comes out unchanged.
-                        do {
+                        do throws(any Swift.Error) {
                             try await PostgreSQL.Test.Database.$current.withValue(copy.database) {
                                 try await function()
                             }
@@ -110,8 +98,6 @@
     }
 
     extension Trait {
-        // swift-linter:disable:next compound identifier
-        // REASON: the product's name, PostgreSQL, written in lower camel case: one brand word, as `gitHub` would be.
         public static func postgreSQL<Failure: Swift.Error>(
             configuration: PostgreSQL.Configuration = .test,
             seed: @escaping @Sendable (PostgreSQL.Database) async throws(Failure) -> Void
@@ -119,16 +105,12 @@
             Self(configuration: configuration, seed: seed)
         }
 
-        // swift-linter:disable:next compound identifier
-        // REASON: the product's name, PostgreSQL, written in lower camel case: one brand word, as `gitHub` would be.
         public static func postgreSQL(
             configuration: PostgreSQL.Configuration = .test
         ) -> Self where Self == PostgreSQL.Test.Database.Scope<Never> {
             Self(configuration: configuration) { _ in }
         }
 
-        // swift-linter:disable:next compound identifier
-        // REASON: the product's name, PostgreSQL, written in lower camel case: one brand word, as `gitHub` would be.
         public static func postgreSQL(
             configuration: PostgreSQL.Configuration = .test,
             setUp: [ISO.`9075`.`2`.Fragment]

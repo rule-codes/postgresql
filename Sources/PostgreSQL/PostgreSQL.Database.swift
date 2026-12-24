@@ -201,8 +201,6 @@
         }
 
         @_disfavoredOverload
-        // swift-linter:disable:next compound identifier
-        // REASON: the witness of ISO.`9075`.`3`.Database's withRollback(_:), a requirement of iso-9075.
         nonisolated(nonsending) public func withRollback<Value, Thrown: Swift.Error>(
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
         ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {

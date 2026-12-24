@@ -4,8 +4,7 @@
 
     extension PostgreSQL.Connection.Core.Outcome {
         final class Box: Sendable {
-            // swift-linter:disable:next lock without reason
-            // REASON: written once by the task that read the answer and read once by the thread that waited on a gate; no await inside.
+            // SAFETY: written once by the task that read the answer and read once by the thread that waited on a gate; no await inside.
             private let value = Mutex<Result<PostgreSQL.Link.Outcome, PostgreSQL.Error>?>(nil)
         }
     }

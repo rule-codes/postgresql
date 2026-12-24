@@ -4,8 +4,7 @@
 
     extension PostgreSQL.Database {
         final class Stopping: Sendable {
-            // swift-linter:disable:next lock without reason
-            // REASON: started from a cancellation handler, which is synchronous; no await inside.
+            // SAFETY: started from a cancellation handler, which is synchronous; no await inside.
             private let task = Mutex<Task<Void, Never>?>(nil)
         }
     }

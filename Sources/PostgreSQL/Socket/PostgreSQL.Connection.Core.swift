@@ -18,8 +18,7 @@
             private let finishing = Atomic<Bool>(false)
             private let asking = Atomic<Bool>(false)
             private let answered = Atomic<Bool>(false)
-            // swift-linter:disable:next lock without reason
-            // REASON: set and cleared around a synchronous wait on the worker's thread and read by abandon(); no await inside.
+            // SAFETY: set and cleared around a synchronous wait on the worker's thread and read by abandon(); no await inside.
             private let current = Mutex<Task<Void, Never>?>(nil)
 
             init(_ session: PostgreSQL.Session, limit: Duration, observers: SQL.Observation.Observers) {

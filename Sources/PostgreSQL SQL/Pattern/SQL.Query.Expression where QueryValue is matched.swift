@@ -24,8 +24,6 @@ extension SQL.Query.Expression where QueryValue == String {
         matching(sensitivity.operator, pattern)
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's regexp_like.
     public func regexpLike(
         _ pattern: some StringProtocol,
         flags: String? = nil
@@ -36,8 +34,6 @@ extension SQL.Query.Expression where QueryValue == String {
         )
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's regexp_count.
     public func regexpCount(
         _ pattern: some StringProtocol,
         start: Cardinal? = nil,
@@ -54,8 +50,6 @@ extension SQL.Query.Expression where QueryValue == String {
         )
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's regexp_instr.
     public func regexpInstr(
         _ pattern: some StringProtocol,
         start: Cardinal? = nil,
@@ -73,8 +67,6 @@ extension SQL.Query.Expression where QueryValue == String {
         )
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's regexp_replace.
     public func regexpReplace(
         _ pattern: some StringProtocol,
         _ replacement: some StringProtocol,
@@ -95,8 +87,6 @@ extension SQL.Query.Expression where QueryValue == String {
         )
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's regexp_substr.
     public func regexpSubstr(
         _ pattern: some StringProtocol,
         start: Cardinal? = nil,
@@ -114,8 +104,6 @@ extension SQL.Query.Expression where QueryValue == String {
         )
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's regexp_matches.
     public func regexpMatches(
         _ pattern: String,
         flags: String = "g"
@@ -126,8 +114,6 @@ extension SQL.Query.Expression where QueryValue == String {
         )
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: PostgreSQL's regexp_split_to_table.
     public func regexpSplitToTable(
         _ pattern: String,
         flags: String? = nil
