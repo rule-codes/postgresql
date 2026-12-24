@@ -26,7 +26,7 @@
                 return try PostgreSQL.Database(configuration: configuration)
             }
 
-            static func int(_ connection: borrowing PostgreSQL.Connection, _ query: ISO.`9075`.`2`.Fragment) throws -> Int64? {
+            static func int(_ connection: borrowing PostgreSQL.Connection, _ query: ISO.`9075`.`2`.Fragment) throws(ISO.`9075`.`3`.Error) -> Int64? {
                 let values = try connection.fetchAll(query) { row throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value in
                     try row.value(at: 0)
                 }
@@ -100,7 +100,7 @@
                 try await Self.waitUntil { holding.load(ordering: .acquiring) }
                 let start = ContinuousClock.now
                 let error = await #expect(throws: PostgreSQL.Error.self) {
-                    try await pool.read { connection in _ = try connection.execute("SELECT 1") }
+                    try await pool.read { connection throws(PostgreSQL.Error) in _ = try connection.failing { connection throws(ISO.`9075`.`3`.Error) in try connection.execute("SELECT 1") } }
                 }
                 let waited = ContinuousClock.now - start
                 done.store(true, ordering: .releasing)
@@ -127,10 +127,12 @@
                 let pool = try pool(1)
                 let backend = Atomic<Int64>(0)
                 let task = Task {
-                    try await pool.write { connection in
-                        _ = try connection.execute(#"INSERT INTO "writes" ("writer") VALUES (-1)"#)
-                        backend.store(try Self.int(connection, "SELECT pg_backend_pid()") ?? -1, ordering: .releasing)
-                        _ = try connection.execute("SELECT pg_sleep(0.5)")
+                    try await pool.write { connection throws(PostgreSQL.Error) in
+                        try connection.failing { connection throws(ISO.`9075`.`3`.Error) in
+                            _ = try connection.execute(#"INSERT INTO "writes" ("writer") VALUES (-1)"#)
+                            backend.store(try Self.int(connection, "SELECT pg_backend_pid()") ?? -1, ordering: .releasing)
+                            _ = try connection.execute("SELECT pg_sleep(0.5)")
+                        }
                     }
                 }
                 try await Self.waitUntil { backend.load(ordering: .acquiring) != 0 }
@@ -155,9 +157,11 @@
                 let pool = try pool(2)
                 let backend = Atomic<Int64>(0)
                 let victim = Task {
-                    try await pool.write { connection in
-                        backend.store(try Self.int(connection, "SELECT pg_backend_pid()") ?? -1, ordering: .releasing)
-                        _ = try connection.execute("SELECT pg_sleep(10)")
+                    try await pool.write { connection throws(PostgreSQL.Error) in
+                        try connection.failing { connection throws(ISO.`9075`.`3`.Error) in
+                            backend.store(try Self.int(connection, "SELECT pg_backend_pid()") ?? -1, ordering: .releasing)
+                            _ = try connection.execute("SELECT pg_sleep(10)")
+                        }
                     }
                 }
                 try await Self.waitUntil { backend.load(ordering: .acquiring) != 0 }

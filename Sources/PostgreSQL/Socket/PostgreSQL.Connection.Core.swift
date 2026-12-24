@@ -79,9 +79,12 @@
             do throws(ISO.`9075`.`3`.Error) {
                 _ = try PostgreSQL.Connection(self).execute(fragment)
             } catch {
-                if let original = failures.original(of: error) { throw original }
-                throw PostgreSQL.Error(error)
+                throw failure(of: error)
             }
+        }
+
+        func failure(of error: ISO.`9075`.`3`.Error) -> PostgreSQL.Error {
+            failures.original(of: error) ?? PostgreSQL.Error(error)
         }
 
         private func waiting(_ sql: Swift.String, values: [PostgreSQL.Wire.Value]) throws(PostgreSQL.Error) -> PostgreSQL.Link.Outcome {

@@ -17,9 +17,11 @@
             @Test func `a unique violation reaches the caller with SQLSTATE 23505`() async throws {
                 _ = try await database.execute(#"INSERT INTO "keys" VALUES ('taken')"#)
                 let error = await #expect(throws: PostgreSQL.Error.self) {
-                    try await database.write { connection in
-                        _ = try connection.execute(#"INSERT INTO "keys" VALUES ('new')"#)
-                        _ = try connection.execute(#"INSERT INTO "keys" VALUES ('taken')"#)
+                    try await database.write { connection throws(PostgreSQL.Error) in
+                        try connection.failing { connection throws(ISO.`9075`.`3`.Error) in
+                            _ = try connection.execute(#"INSERT INTO "keys" VALUES ('new')"#)
+                            _ = try connection.execute(#"INSERT INTO "keys" VALUES ('taken')"#)
+                        }
                     }
                 }
                 #expect(error?.kind == .server)
@@ -50,9 +52,13 @@
             }
 
             @Test func `an error of the caller's own comes out unchanged`() async throws {
-                await #expect(throws: Refusal()) {
-                    try await database.write { connection in
-                        _ = try connection.execute(#"INSERT INTO "keys" VALUES ('refused')"#)
+                await #expect(throws: ISO.`9075`.`3`.Failure<Refusal>.body(Refusal())) {
+                    try await database.write { connection throws(Refusal) in
+                        do throws(ISO.`9075`.`3`.Error) {
+                            _ = try connection.execute(#"INSERT INTO "keys" VALUES ('refused')"#)
+                        } catch {
+                            Issue.record(error)
+                        }
                         throw Refusal()
                     }
                 }
@@ -64,7 +70,7 @@
 
             @Test func `a syntax error has its own code`() async throws {
                 let error = await #expect(throws: PostgreSQL.Error.self) {
-                    try await database.read { connection in _ = try connection.execute("SELEC 1") }
+                    try await database.read { connection throws(PostgreSQL.Error) in _ = try connection.failing { connection throws(ISO.`9075`.`3`.Error) in try connection.execute("SELEC 1") } }
                 }
                 #expect(error?.code == .syntax)
             }
@@ -74,7 +80,7 @@
                 configuration.database = "swift_postgresql_no_such_database"
                 let missing = try PostgreSQL.Database(configuration: configuration)
                 let error = await #expect(throws: PostgreSQL.Error.self) {
-                    try await missing.read { connection in _ = try connection.execute("SELECT 1") }
+                    try await missing.read { connection throws(PostgreSQL.Error) in _ = try connection.failing { connection throws(ISO.`9075`.`3`.Error) in try connection.execute("SELECT 1") } }
                 }
                 #expect(error?.kind == .connect)
                 #expect(error?.code == .invalid.catalog)
@@ -87,7 +93,7 @@
                 configuration.password = "not the password"
                 let refused = try PostgreSQL.Database(configuration: configuration)
                 let error = await #expect(throws: PostgreSQL.Error.self) {
-                    try await refused.read { connection in _ = try connection.execute("SELECT 1") }
+                    try await refused.read { connection throws(PostgreSQL.Error) in _ = try connection.failing { connection throws(ISO.`9075`.`3`.Error) in try connection.execute("SELECT 1") } }
                 }
                 #expect(error?.kind == .authentication)
                 #expect(error?.code == .invalid.password)
@@ -102,7 +108,7 @@
                 configuration.timeout.acquire = .seconds(20)
                 let unreachable = try PostgreSQL.Database(configuration: configuration)
                 let error = await #expect(throws: PostgreSQL.Error.self) {
-                    try await unreachable.read { connection in _ = try connection.execute("SELECT 1") }
+                    try await unreachable.read { connection throws(PostgreSQL.Error) in _ = try connection.failing { connection throws(ISO.`9075`.`3`.Error) in try connection.execute("SELECT 1") } }
                 }
                 #expect(error?.kind == .connect)
                 await unreachable.close()
@@ -112,7 +118,7 @@
                 let closing = try PostgreSQL.Database(configuration: .test)
                 await closing.close()
                 let error = await #expect(throws: PostgreSQL.Error.self) {
-                    try await closing.read { connection in _ = try connection.execute("SELECT 1") }
+                    try await closing.read { connection throws(PostgreSQL.Error) in _ = try connection.failing { connection throws(ISO.`9075`.`3`.Error) in try connection.execute("SELECT 1") } }
                 }
                 #expect(error?.kind == .closed)
             }

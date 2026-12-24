@@ -10,7 +10,7 @@
     import SQL_Migrations
     import Testing
 
-    private struct Refusal: Swift.Error {}
+    private struct Refusal: Swift.Error, Equatable {}
 
     extension `Live Tests` {
         @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
@@ -48,13 +48,14 @@
 
             @Test func `a body's own error comes out of every way to read and write`() async throws {
                 let database = database
-                await #expect(throws: Refusal.self) { try await database.read { (_: borrowing PostgreSQL.Connection) throws -> Int in throw Refusal() } }
-                await #expect(throws: Refusal.self) { try await database.write { (_: borrowing PostgreSQL.Connection) throws -> Int in throw Refusal() } }
-                await #expect(throws: Refusal.self) {
-                    try await database.write(isolation: .serializable) { (_: borrowing PostgreSQL.Connection) throws -> Int in throw Refusal() }
+                let refused = ISO.`9075`.`3`.Failure<Refusal>.body(Refusal())
+                await #expect(throws: refused) { try await database.read { (_: borrowing PostgreSQL.Connection) throws(Refusal) -> Int in throw Refusal() } }
+                await #expect(throws: refused) { try await database.write { (_: borrowing PostgreSQL.Connection) throws(Refusal) -> Int in throw Refusal() } }
+                await #expect(throws: refused) {
+                    try await database.write(isolation: .serializable) { (_: borrowing PostgreSQL.Connection) throws(Refusal) -> Int in throw Refusal() }
                 }
-                await #expect(throws: Refusal.self) {
-                    try await database.write(transaction: .opened) { (_: borrowing PostgreSQL.Connection) throws -> Int in throw Refusal() }
+                await #expect(throws: refused) {
+                    try await database.write(transaction: .opened) { (_: borrowing PostgreSQL.Connection) throws(Refusal) -> Int in throw Refusal() }
                 }
             }
 

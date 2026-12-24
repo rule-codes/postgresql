@@ -7,7 +7,7 @@
     extension PostgreSQL.Database {
         enum Fault<Thrown: Swift.Error>: Swift.Error {
             case database(PostgreSQL.Error)
-            case body(Thrown, original: PostgreSQL.Error?)
+            case body(Thrown)
         }
     }
 #endif

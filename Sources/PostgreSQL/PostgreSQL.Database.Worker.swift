@@ -34,9 +34,8 @@
             do throws(Thrown) {
                 value = try body(PostgreSQL.Connection(core))
             } catch {
-                let original = (error as? ISO.`9075`.`3`.Error).flatMap { core.failures.original(of: $0) }
                 if begin != nil, let failure = Self.rollback(core, after: "\(error)") { throw .database(failure) }
-                throw .body(error, original: original)
+                throw .body(error)
             }
             guard let end else { return value }
             if Task.isCancelled {

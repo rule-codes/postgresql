@@ -29,7 +29,9 @@
                 let database = try PostgreSQL.Database(configuration: configuration)
                 let start = ContinuousClock.now
                 let error = await #expect(throws: PostgreSQL.Error.self) {
-                    try await database.read { connection in _ = try connection.execute("SELECT pg_sleep(5)") }
+                    try await database.read { connection throws(PostgreSQL.Error) in
+                        _ = try connection.failing { connection throws(ISO.`9075`.`3`.Error) in try connection.execute("SELECT pg_sleep(5)") }
+                    }
                 }
                 #expect(ContinuousClock.now - start < .seconds(3), "the timeout came, and the connection closed, well before the statement ended")
                 #expect(error?.kind == .timeout)
@@ -47,7 +49,9 @@
                 configuration.timeout.statement = .milliseconds(500)
                 let database = try PostgreSQL.Database(configuration: configuration)
                 await #expect(throws: PostgreSQL.Error.self) {
-                    try await database.read { connection in _ = try connection.execute("SELECT pg_sleep(20)") }
+                    try await database.read { connection throws(PostgreSQL.Error) in
+                        _ = try connection.failing { connection throws(ISO.`9075`.`3`.Error) in try connection.execute("SELECT pg_sleep(20)") }
+                    }
                 }
                 try await Task.sleep(for: .seconds(3))
                 let running = try await database.read { connection in

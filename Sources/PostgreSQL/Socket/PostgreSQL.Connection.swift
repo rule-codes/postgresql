@@ -34,6 +34,10 @@
                 try decode(PostgreSQL.Row(fields: outcome.columns, values: values))
             }
         }
+
+        public func failure(of error: ISO.`9075`.`3`.Error) -> PostgreSQL.Error {
+            core.failure(of: error)
+        }
     }
 
     @available(*, unavailable)

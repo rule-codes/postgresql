@@ -110,3 +110,17 @@
         }
     }
 #endif
+
+#if Socket && !os(Windows)
+    extension PostgreSQL.Connection {
+        func failing<Value>(
+            _ body: (borrowing PostgreSQL.Connection) throws(ISO.`9075`.`3`.Error) -> Value
+        ) throws(PostgreSQL.Error) -> Value {
+            do throws(ISO.`9075`.`3`.Error) {
+                return try body(self)
+            } catch {
+                throw failure(of: error)
+            }
+        }
+    }
+#endif
