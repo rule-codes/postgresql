@@ -3,7 +3,6 @@
     internal import Domain_Name_System_ISO_9945
     internal import IETF_RFC_1035
     internal import IETF_RFC_3986
-    internal import IETF_RFC_4007
     internal import IP_Address
     internal import Ownership
     package import PostgreSQL
@@ -153,7 +152,13 @@
                 }
 
             case .network(.ipv4(let address)): addresses = [Socket.Address(.v4(address), port: .init(port))]
-            case .network(.ipv6(let address)): addresses = [Socket.Address(.v6(address.address), port: .init(port))]
+            case .network(.ipv6(let address)): addresses = [Socket.Address(.v6(address), port: .init(port))]
+
+            case .network(.ipvFuture(let literal)):
+                throw PostgreSQL.Error(
+                    kind: .connect,
+                    message: "address mechanism not supported, version \(literal.versionFlag)"
+                )
 
             case .network(.registeredName(let name)):
                 let domain: IETF.RFC.`1035`.Domain

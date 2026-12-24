@@ -6,7 +6,6 @@
     internal import IETF_RFC_1035
     internal import IETF_RFC_1123
     internal import IETF_RFC_3986
-    internal import IETF_RFC_4007
     internal import IETF_RFC_4291
     internal import IETF_RFC_791
     internal import IETF_RFC_7677
@@ -74,7 +73,8 @@
             let name: Swift.String
             switch configuration.host {
             case .network(.ipv4(let address)): return [Socket.Address(.v4(address), port: .init(port))]
-            case .network(.ipv6(let address)): return [Socket.Address(.v6(address.address), port: .init(port))]
+            case .network(.ipv6(let address)): return [Socket.Address(.v6(address), port: .init(port))]
+            case .network(.ipvFuture(let literal)): throw Self.unsupportedAddressMechanism(literal, of: configuration.host)
             case .network(.registeredName(let registered)): name = registered
             case .socket: throw PostgreSQL.Error(kind: .connect, message: "the socket directory \(configuration.host) names no socket")
             }
@@ -94,6 +94,16 @@
                 throw PostgreSQL.Error(kind: .connect, message: "the host \(configuration.host) has no address")
             }
             return found.map { Socket.Address($0, port: .init(port)) }
+        }
+
+        static func unsupportedAddressMechanism(
+            _ literal: IETF.RFC.`3986`.URI.Host.IPvFuture,
+            of host: PostgreSQL.Configuration.Host
+        ) -> PostgreSQL.Error {
+            PostgreSQL.Error(
+                kind: .connect,
+                message: "the host \(host): address mechanism not supported, version \(literal.versionFlag)"
+            )
         }
 
         static func connect(_ addresses: [Socket.Address], io: IO<Socket.Capabilities>) async throws(PostgreSQL.Error) -> Socket.Connection {
@@ -175,7 +185,8 @@
             let literal: IP.Address?
             switch configuration.host {
             case .network(.ipv4(let address)): literal = .v4(address)
-            case .network(.ipv6(let address)): literal = .v6(address.address)
+            case .network(.ipv6(let address)): literal = .v6(address)
+            case .network(.ipvFuture(let future)): throw unsupportedAddressMechanism(future, of: configuration.host)
 
             case .network(.registeredName(let name)):
                 do {

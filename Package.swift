@@ -65,7 +65,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-9525", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-791", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
-        .package(url: "https://github.com/rule-codes/ietf-rfc-4007", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-4013", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-4291", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-7677", branch: "main"),
@@ -138,7 +137,6 @@ let package = Package(
                 .product(name: "Socket Event", package: "socket", condition: socket),
                 .product(name: "Socket IP Address", package: "socket", condition: socket),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
-                .product(name: "IETF RFC 4007", package: "ietf-rfc-4007"),
                 .product(name: "IETF RFC 4013", package: "ietf-rfc-4013", condition: socket),
                 .product(name: "Stream", package: "stream", condition: socket),
                 .product(name: "Ownership", package: "ownership", condition: socket),
@@ -232,11 +230,6 @@ let package = Package(
                 .product(
                     name: "IETF RFC 3986",
                     package: "ietf-rfc-3986",
-                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])
-                ),
-                .product(
-                    name: "IETF RFC 4007",
-                    package: "ietf-rfc-4007",
                     condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])
                 ),
             ]

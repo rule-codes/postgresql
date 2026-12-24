@@ -1,6 +1,6 @@
 public import File_System
 public import IETF_RFC_3986
-internal import IETF_RFC_4007
+internal import IETF_RFC_4291
 public import PostgreSQL_SQL
 
 extension PostgreSQL.Configuration {
@@ -35,7 +35,8 @@ extension PostgreSQL.Configuration.Host: CustomStringConvertible {
     public var description: Swift.String {
         switch self {
         case .network(.ipv4(let address)): "\(address)"
-        case .network(.ipv6(let address)): "\(address.address)"
+        case .network(.ipv6(let address)): "\(address)"
+        case .network(.ipvFuture(let literal)): "[\(literal)]"
         case .network(.registeredName(let name)): name
         case .socket(let directory): "\(directory)"
         }

@@ -81,6 +81,19 @@
                 #expect("\(reference)".contains("127"), "\(reference)")
             }
 
+            @Test(.timeLimit(.minutes(1))) func `of an unknown address version is an unsupported mechanism`() async throws {
+                let configuration = try configuration("[v1.fe80::a+en1]", mode: .required)
+                #expect(configuration.host.description == "[v1.fe80::a+en1]")
+                let dialled = await #expect(throws: PostgreSQL.Error.self) {
+                    try await PostgreSQL.Link.addresses(configuration)
+                }
+                #expect(dialled?.message.contains("address mechanism not supported") == true)
+                let named = #expect(throws: PostgreSQL.Error.self) {
+                    try PostgreSQL.Link.reference(configuration, addresses: [])
+                }
+                #expect(named?.message.contains("address mechanism not supported") == true)
+            }
+
             @Test func `is written as the host was given`() throws {
                 #expect(try configuration("db.example.com", mode: .disabled).host.description == "db.example.com")
                 #expect(try configuration("127.0.0.1", mode: .disabled).host.description == "127.0.0.1")
