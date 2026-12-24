@@ -71,6 +71,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ip-address", branch: "main"),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
         .package(url: "https://github.com/rule-codes/linux-kernel", branch: "main"),
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
     targets: [
         // PostgreSQL's frontend/backend protocol: its messages, the framing of a byte stream, the start-up and query
@@ -84,6 +85,7 @@ let package = Package(
                 .product(name: "ISO 9075-2", package: "iso-9075-2"),
                 .product(name: "IETF RFC 9562", package: "ietf-rfc-9562"),
                 .product(name: "Time", package: "time"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         // PostgreSQL's dialect as statements and expressions: placeholders, data types, arrays, JSONB, text search,
@@ -151,6 +153,7 @@ let package = Package(
                 .product(name: "IETF RFC 7677", package: "ietf-rfc-7677", condition: socket),
                 .product(name: "IP Address", package: "ip-address", condition: socket),
                 .product(name: "File System", package: "file-system"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         // Several sets of migrations in one database, each in a schema of its own.

@@ -1,11 +1,13 @@
 public import ISO_9075_3
 public import PostgreSQL_SQL
+internal import Product_Macro
 
 #if Socket && !os(Windows)
     internal import PostgreSQL_Wire
 #endif
 
 extension PostgreSQL {
+    @Memberwise
     public struct Error: Swift.Error, Hashable, Sendable, CustomStringConvertible {
         public var kind: Kind
 
@@ -16,14 +18,6 @@ extension PostgreSQL {
         public var detail: String?
 
         public var statement: String?
-
-        public init(kind: Kind, code: Code? = nil, message: String, detail: String? = nil, statement: String? = nil) {
-            self.kind = kind
-            self.code = code
-            self.message = message
-            self.detail = detail
-            self.statement = statement
-        }
     }
 }
 
