@@ -1,6 +1,6 @@
 #if Socket && !os(Windows)
     internal import Thread
-    internal import ISO_9075_Call_Level_Interface
+    internal import ISO_9075_3
     internal import PostgreSQL_SQL
     internal import Synchronization
 
@@ -21,8 +21,8 @@
 
         func run<Value, Thrown: Swift.Error>(
             on core: PostgreSQL.Connection.Core,
-            begin: ISO.`9075`.Fragment?,
-            end: ISO.`9075`.Fragment?,
+            begin: ISO.`9075`.`2`.Fragment?,
+            end: ISO.`9075`.`2`.Fragment?,
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
         ) throws(PostgreSQL.Database.Fault<Thrown>) -> sending Value {
             do throws(PostgreSQL.Error) {
@@ -34,7 +34,7 @@
             do throws(Thrown) {
                 value = try body(PostgreSQL.Connection(core))
             } catch {
-                let original = (error as? ISO.`9075`.Error).flatMap { core.failures.original(of: $0) }
+                let original = (error as? ISO.`9075`.`3`.Error).flatMap { core.failures.original(of: $0) }
                 if begin != nil, let failure = Self.rollback(core, after: "\(error)") { throw .database(failure) }
                 throw .body(error, original: original)
             }

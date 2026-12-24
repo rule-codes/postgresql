@@ -1,6 +1,6 @@
 #if Socket && !os(Windows)
-    import ISO_9075_Call_Level_Interface
-    import ISO_9075
+    import ISO_9075_3
+    import ISO_9075_2
     import PostgreSQL
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
@@ -18,7 +18,7 @@
 
             @Test func `age reads as the text of an interval`() async throws {
                 let draft = try Fixtures.sample("age")
-                let ages = try await database.write { connection throws(ISO.`9075`.Error) in
+                let ages = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     try Sample.insert { draft }.execute(connection)
                     return try Sample.where { $0.name.eq("age") }.select { $0.createdAt.age(from: $0.createdAt) }.fetch.all(connection)
                 }
@@ -27,11 +27,11 @@
 
             @Test func `each reads the pairs of a JSONB object`() async throws {
                 let draft = try Fixtures.sample("each")
-                let pairs = try await database.write { connection throws(ISO.`9075`.Error) in
+                let pairs = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     try Sample.insert { draft }.execute(connection)
                     return try connection.fetchAll(
                         "SELECT (\(Sample.columns.settings.each(as: String.self))).* FROM \(Sample.self) WHERE \(Sample.columns.name) = 'each'"
-                    ) { row throws(ISO.`9075`.Error) in
+                    ) { row throws(ISO.`9075`.`3`.Error) in
                         [try row.value(at: 0), try row.value(at: 1)]
                     }
                 }
@@ -39,10 +39,10 @@
             }
 
             @Test func `date and timestamp columns read as instants in UTC`() async throws {
-                let values = try await database.read { connection throws(ISO.`9075`.Error) in
+                let values = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                     try connection.fetchAll(
                         "SELECT DATE '2026-01-02', TIMESTAMP '2026-01-02 03:04:05'"
-                    ) { row throws(ISO.`9075`.Error) in
+                    ) { row throws(ISO.`9075`.`3`.Error) in
                         [try row.value(at: 0), try row.value(at: 1)]
                     }
                 }
@@ -67,17 +67,17 @@
                     when: #"NEW."balance" > 100"#,
                     executing: channel.function(on: Account.self)
                 )
-                let triggers = try await database.write { connection throws(ISO.`9075`.Error) in
+                let triggers = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     for statement in channel.install(on: Account.self) {
                         try statement.execute(connection)
                     }
                     try trigger.create().execute(connection)
                     return try connection.fetchAll(
                         "SELECT tgname FROM pg_trigger WHERE tgrelid = 'accounts'::regclass AND NOT tgisinternal ORDER BY tgname"
-                    ) { row throws(ISO.`9075`.Error) in try row.value(at: 0) }
+                    ) { row throws(ISO.`9075`.`3`.Error) in try row.value(at: 0) }
                 }
                 #expect(triggers == [.text("accounts_large"), .text(channel.trigger(on: Account.self).name)])
-                try await database.write { connection throws(ISO.`9075`.Error) in
+                try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     try trigger.drop().execute(connection)
                     for statement in channel.uninstall(on: Account.self) {
                         try statement.execute(connection)

@@ -27,8 +27,8 @@
                 return
             }
             let sleeping = Task {
-                try await database.read { connection throws(ISO.`9075`.Error) in
-                    let _: Cardinal = try connection.execute(ISO.`9075`.Fragment(stringLiteral: statement))
+                try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                    let _: Cardinal = try connection.execute(ISO.`9075`.`2`.Fragment(stringLiteral: statement))
                 }
             }
             let clock = ContinuousClock()
@@ -44,8 +44,8 @@
             let left = await running(on: observer, within: .seconds(1), until: { $0 == 0 })
             #expect(left == 0, "the server still runs the cancelled statement", sourceLocation: sourceLocation)
             let next = clock.now
-            do throws(ISO.`9075`.Error) {
-                let _: Cardinal = try await database.read { connection throws(ISO.`9075`.Error) in try connection.execute("SELECT 1") }
+            do throws(ISO.`9075`.`3`.Error) {
+                let _: Cardinal = try await database.read { connection throws(ISO.`9075`.`3`.Error) in try connection.execute("SELECT 1") }
             } catch {
                 Issue.record("the next request failed: \(error)", sourceLocation: sourceLocation)
             }
@@ -64,10 +64,10 @@
             var last: Int?
             repeat {
                 do {
-                    let counted = try await observer.read { connection throws(ISO.`9075`.Error) in
+                    let counted = try await observer.read { connection throws(ISO.`9075`.`3`.Error) in
                         try connection.fetchAll(
                             "SELECT COUNT(*) FROM pg_stat_activity WHERE state = 'active' AND query = 'SELECT pg_sleep(15)'"
-                        ) { row throws(ISO.`9075`.Error) -> ISO.`9075`.Value in try row.value(at: 0) }
+                        ) { row throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value in try row.value(at: 0) }
                     }
                     if case .int(let count)? = counted.first { last = Int(count) }
                 } catch {}

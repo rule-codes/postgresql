@@ -1,5 +1,5 @@
 internal import IETF_RFC_8259
-internal import ISO_9075
+internal import ISO_9075_2
 internal import SQL
 
 extension PostgreSQL.Notification {
@@ -40,7 +40,7 @@ extension PostgreSQL.Notification.Change where Row: SQL.Table, Row.QueryOutput =
         self.init(operation: operation, new: try row("new"), old: try row("old"))
     }
 
-    static func json(_ row: Row?) -> ISO.`9075`.Fragment {
+    static func json(_ row: Row?) -> ISO.`9075`.`2`.Fragment {
         row.map { "(SELECT row_to_json(\(quote: "row")) FROM (\($0.query)) AS \(quote: "row"))" } ?? "NULL"
     }
 }

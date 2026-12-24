@@ -1,7 +1,7 @@
 import Byte
-import IETF_RFC_4122
-import ISO_9075
-import ISO_9075_Call_Level_Interface
+import IETF_RFC_9562
+import ISO_9075_2
+import ISO_9075_3
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -17,7 +17,7 @@ extension `Notification Tests` {
             let rendering = try PostgreSQL().render(PostgreSQL.Notification.Channel("events").notify("hello").query)
             #expect(
                 rendering
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: "SELECT pg_notify($1, $2)",
                         values: [.text("events"), .text("hello")]
                     )
@@ -112,7 +112,7 @@ extension `Notification Tests` {
                             id: 1,
                             title: "Launch",
                             happenedAt: try Time.Instant(secondsSinceUnixEpoch: 1_767_225_600, nanosecondFraction: 250_000_000),
-                            reference: try IETF.RFC.`4122`.UUID("0190b8a4-8a4e-7d2e-9f1c-3b2a1d0e4f5a"),
+                            reference: try IETF.RFC.`9562`.UUID("0190b8a4-8a4e-7d2e-9f1c-3b2a1d0e4f5a"),
                             payload: [Byte(bitPattern: 0x01), Byte(bitPattern: 0xFF)],
                             isPublic: true,
                             weight: nil
@@ -135,7 +135,7 @@ extension `Notification Tests` {
         }
 
         @Test func `a payload without an operation is rejected`() throws {
-            #expect(throws: ISO.`9075`.Error.self) {
+            #expect(throws: ISO.`9075`.`3`.Error.self) {
                 try channel.decode(#"{"new":null}"#)
             }
         }
@@ -153,7 +153,7 @@ extension `Notification Tests` {
             let rendering = try PostgreSQL().render(channel.notify(PostgreSQL.Notification.Change(operation: .insert, new: event, old: nil)).query)
             #expect(rendering.sql.hasPrefix(#"SELECT pg_notify($1, json_build_object('operation', $2, 'new', (SELECT row_to_json("row") FROM (SELECT $3 AS "id""#))
             #expect(rendering.sql.hasSuffix(#") AS "row"), 'old', NULL)::text)"#))
-            #expect(Array(rendering.values.prefix(4)) == [ISO.`9075`.Value.text("events"), .text("INSERT"), .int(3), .text("Sent")])
+            #expect(Array(rendering.values.prefix(4)) == [ISO.`9075`.`2`.Value.text("events"), .text("INSERT"), .int(3), .text("Sent")])
         }
     }
 }

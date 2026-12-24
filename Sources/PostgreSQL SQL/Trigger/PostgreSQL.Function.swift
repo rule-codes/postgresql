@@ -1,4 +1,4 @@
-internal import ISO_9075
+internal import ISO_9075_2
 public import SQL
 
 extension PostgreSQL {
@@ -20,8 +20,8 @@ extension PostgreSQL.Function: Sendable {}
 extension PostgreSQL.Function: Hashable {}
 
 extension PostgreSQL.Function {
-    var reference: ISO.`9075`.Fragment {
-        schema.map { schema -> ISO.`9075`.Fragment in "\(quote: schema).\(quote: name)" } ?? "\(quote: name)"
+    var reference: ISO.`9075`.`2`.Fragment {
+        schema.map { schema -> ISO.`9075`.`2`.Fragment in "\(quote: schema).\(quote: name)" } ?? "\(quote: name)"
     }
 
     public func create(_ creation: PostgreSQL.Creation = .replace, body: String) -> SQL.Expression<()> {

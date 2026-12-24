@@ -1,6 +1,6 @@
 public import Cardinal
 public import Difference
-internal import ISO_9075
+internal import ISO_9075_2
 public import SQL
 
 extension SQL.Query.Expression where QueryValue: PostgreSQL.Collection {
@@ -47,7 +47,7 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.Collection {
         of element: some SQL.Query.Expression<QueryValue.Element>,
         from start: Cardinal? = nil
     ) -> some SQL.Query.Expression<Int?> {
-        let start: ISO.`9075`.Fragment = start.map { ", \(raw: $0.description)" } ?? ""
+        let start: ISO.`9075`.`2`.Fragment = start.map { ", \(raw: $0.description)" } ?? ""
         return SQL.Expression("array_position(\(self), \(element)\(start))", as: Int?.self)
     }
 
@@ -90,7 +90,7 @@ extension SQL.Query.Expression where QueryValue: PostgreSQL.Collection {
     }
 
     public func joined(separator: String, null: String? = nil) -> some SQL.Query.Expression<String?> {
-        let null: ISO.`9075`.Fragment = null.map { ", \(bind: $0)" } ?? ""
+        let null: ISO.`9075`.`2`.Fragment = null.map { ", \(bind: $0)" } ?? ""
         return SQL.Expression("array_to_string(\(self), \(bind: separator)\(null))", as: String?.self)
     }
 }

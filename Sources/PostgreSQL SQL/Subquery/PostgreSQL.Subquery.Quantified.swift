@@ -1,12 +1,12 @@
-internal import ISO_9075
+internal import ISO_9075_2
 public import SQL
 
 extension PostgreSQL.Subquery {
     public struct Quantified<Value> {
         public let quantifier: Quantifier
-        let source: ISO.`9075`.Fragment
+        let source: ISO.`9075`.`2`.Fragment
 
-        init(_ quantifier: Quantifier, _ source: ISO.`9075`.Fragment) {
+        init(_ quantifier: Quantifier, _ source: ISO.`9075`.`2`.Fragment) {
             self.quantifier = quantifier
             self.source = source
         }
@@ -16,7 +16,7 @@ extension PostgreSQL.Subquery {
 extension PostgreSQL.Subquery.Quantified: Sendable {}
 
 extension PostgreSQL.Subquery.Quantified {
-    var fragment: ISO.`9075`.Fragment {
+    var fragment: ISO.`9075`.`2`.Fragment {
         "\(raw: quantifier.rawValue) (\(source))"
     }
 }

@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -10,7 +10,7 @@ extension `Binary Tests` {
         @Test func `encode inlines the encoding`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.Attachment.columns.content.encode(.hex).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"encode("attachments"."content", 'hex')"#,
                         values: []
                     )

@@ -1,13 +1,13 @@
 #if Socket && !os(Windows)
     public import PostgreSQL_SQL
-    public import ISO_9075_Call_Level_Interface
+    public import ISO_9075_3
     public import SQL
     internal import Synchronization
 
     extension PostgreSQL {
         public struct Cursor<Element>: ~Copyable, ~Escapable {
             let core: PostgreSQL.Connection.Core
-            let name: ISO.`9075`.Identifier
+            let name: ISO.`9075`.`2`.Identifier
             let batch: Int
             let decode: (inout SQL.Query.Decoding.Row<PostgreSQL.Row>) throws(SQL.Query.Decoding.Error) -> Element
             var buffer: [PostgreSQL.Row] = []
@@ -16,14 +16,14 @@
 
             @_lifetime(borrow connection)
             init(
-                _ statement: ISO.`9075`.Fragment,
+                _ statement: ISO.`9075`.`2`.Fragment,
                 on connection: borrowing PostgreSQL.Connection,
                 batch: Int,
                 decode: @escaping (inout SQL.Query.Decoding.Row<PostgreSQL.Row>) throws(SQL.Query.Decoding.Error) -> Element
-            ) throws(ISO.`9075`.Error) {
+            ) throws(ISO.`9075`.`3`.Error) {
                 precondition(batch > 0, "A cursor fetches at least one row per batch")
                 self.core = connection.core
-                self.name = ISO.`9075`.Identifier("cursor_\(PostgreSQL.Connection.names.add(1, ordering: .relaxed).newValue)")
+                self.name = ISO.`9075`.`2`.Identifier("cursor_\(PostgreSQL.Connection.names.add(1, ordering: .relaxed).newValue)")
                 self.batch = batch
                 self.decode = decode
                 self.isOpen = !statement.isEmpty
@@ -35,7 +35,7 @@
     }
 
     extension PostgreSQL.Cursor {
-        public mutating func next() throws(ISO.`9075`.Error) -> Element? {
+        public mutating func next() throws(ISO.`9075`.`3`.Error) -> Element? {
             if buffer.isEmpty, isOpen, !isExhausted {
                 buffer = try PostgreSQL.Connection(core).fetchAll("FETCH FORWARD \(raw: String(batch)) FROM \(name)") { $0 }
                 isExhausted = buffer.count < batch
@@ -49,14 +49,14 @@
             }
         }
 
-        public mutating func close() throws(ISO.`9075`.Error) {
+        public mutating func close() throws(ISO.`9075`.`3`.Error) {
             guard isOpen else { return }
             _ = try PostgreSQL.Connection(core).execute("CLOSE \(name)")
             buffer = []
             isOpen = false
         }
 
-        public mutating func all() throws(ISO.`9075`.Error) -> [Element] {
+        public mutating func all() throws(ISO.`9075`.`3`.Error) -> [Element] {
             var elements: [Element] = []
             while let element = try next() {
                 elements.append(element)

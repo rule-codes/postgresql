@@ -1,6 +1,6 @@
 public import Byte
-internal import IETF_RFC_4122
-public import ISO_9075
+internal import IETF_RFC_9562
+public import ISO_9075_2
 internal import Time
 
 extension PostgreSQL.Wire {
@@ -22,7 +22,7 @@ extension PostgreSQL.Wire.Value {
 }
 
 extension PostgreSQL.Wire.Value {
-    public init(_ value: ISO.`9075`.Value) throws(ISO.`9075`.Value.Failure) {
+    public init(_ value: ISO.`9075`.`2`.Value) throws(ISO.`9075`.`2`.Value.Failure) {
         switch value {
         case .null: self.init(kind: .unspecified, format: .binary, bytes: nil)
         case .bool(let bool): self.init(kind: .bool, format: .binary, bytes: [Byte(bitPattern: bool ? 1 : 0)])
@@ -35,7 +35,7 @@ extension PostgreSQL.Wire.Value {
         case .json(let bytes): self.init(kind: .jsonb, format: .binary, bytes: [Byte(bitPattern: 1)] + bytes)
 
         case .decimal(let digits):
-            guard Self.isDecimal(digits) else { throw ISO.`9075`.Value.Failure("\(digits) is not a decimal") }
+            guard Self.isDecimal(digits) else { throw ISO.`9075`.`2`.Value.Failure("\(digits) is not a decimal") }
             self.init(kind: .numeric, format: .text, bytes: [Byte](utf8: digits))
 
         case .array(let values, let kind): try self.init(array: values, of: kind)
@@ -43,7 +43,7 @@ extension PostgreSQL.Wire.Value {
         }
     }
 
-    private init(array values: [ISO.`9075`.Value], of kind: ISO.`9075`.Value.Kind) throws(ISO.`9075`.Value.Failure) {
+    private init(array values: [ISO.`9075`.`2`.Value], of kind: ISO.`9075`.`2`.Value.Kind) throws(ISO.`9075`.`2`.Value.Failure) {
         let element: PostgreSQL.Wire.Kind
         switch kind {
         case .bool: element = .bool
@@ -53,7 +53,7 @@ extension PostgreSQL.Wire.Value {
         case .blob: element = .bytea
         case .uuid: element = .uuid
         case .timestamp: element = .timestamptz
-        case .decimal, .json: throw ISO.`9075`.Value.Failure("PostgreSQL has no array binding for \(kind)")
+        case .decimal, .json: throw ISO.`9075`.`2`.Value.Failure("PostgreSQL has no array binding for \(kind)")
         }
         var bytes: [Byte] = []
         bytes.appendWire(Int32(values.isEmpty ? 0 : 1))
@@ -70,18 +70,18 @@ extension PostgreSQL.Wire.Value {
             }
             let bound = try PostgreSQL.Wire.Value(value)
             guard bound.kind == element, let elementBytes = bound.bytes else {
-                throw ISO.`9075`.Value.Failure("PostgreSQL arrays of \(kind) hold only \(kind) elements and NULL when bound")
+                throw ISO.`9075`.`2`.Value.Failure("PostgreSQL arrays of \(kind) hold only \(kind) elements and NULL when bound")
             }
             bytes.appendWire(value: elementBytes)
         }
         guard let array = PostgreSQL.Wire.Kind.Array.of(element) else {
-            throw ISO.`9075`.Value.Failure("PostgreSQL has no array binding for \(kind)")
+            throw ISO.`9075`.`2`.Value.Failure("PostgreSQL has no array binding for \(kind)")
         }
         self.init(kind: array, format: .binary, bytes: bytes)
     }
 
-    public var value: ISO.`9075`.Value {
-        get throws(ISO.`9075`.Value.Failure) {
+    public var value: ISO.`9075`.`2`.Value {
+        get throws(ISO.`9075`.`2`.Value.Failure) {
             guard let bytes else { return .null }
             switch format {
             case .text: return try Self.text(bytes, kind: kind)
@@ -143,38 +143,38 @@ extension PostgreSQL.Wire.Value {
         return characters.isEmpty
     }
 
-    private static func text(_ bytes: [Byte], kind: PostgreSQL.Wire.Kind) throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
+    private static func text(_ bytes: [Byte], kind: PostgreSQL.Wire.Kind) throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
         let text = String(decoding: bytes, as: UTF8.self)
         switch kind {
         case .bool:
             switch text {
             case "t": return .bool(true)
             case "f": return .bool(false)
-            default: throw ISO.`9075`.Value.Failure("\(text) is not a bool")
+            default: throw ISO.`9075`.`2`.Value.Failure("\(text) is not a bool")
             }
 
         case .int2, .int4, .int8, .oid:
-            guard let int = Int64(text) else { throw ISO.`9075`.Value.Failure("\(text) is not an integer") }
+            guard let int = Int64(text) else { throw ISO.`9075`.`2`.Value.Failure("\(text) is not an integer") }
             return .int(int)
 
         case .numeric: return .decimal(text)
         case .json, .jsonb: return .json(bytes)
 
         case .uuid:
-            do throws(IETF.RFC.`4122`.UUID.Error) {
-                return .uuid(try IETF.RFC.`4122`.UUID(text))
+            do throws(IETF.RFC.`9562`.UUID.Error) {
+                return .uuid(try IETF.RFC.`9562`.UUID(text))
             } catch {
-                throw ISO.`9075`.Value.Failure("\(text) is not a UUID")
+                throw ISO.`9075`.`2`.Value.Failure("\(text) is not a UUID")
             }
 
         default: return .text(text)
         }
     }
 
-    private static func binary(_ bytes: [Byte], kind: PostgreSQL.Wire.Kind) throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
+    private static func binary(_ bytes: [Byte], kind: PostgreSQL.Wire.Kind) throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
         var body = PostgreSQL.Wire.Body(bytes)
         do throws(PostgreSQL.Wire.Error) {
-            let value: ISO.`9075`.Value
+            let value: ISO.`9075`.`2`.Value
             switch kind {
             case .bool: value = .bool(try body.byte() != 0)
             case .int2: value = .int(Int64(try body.integer(Int16.self)))
@@ -190,8 +190,8 @@ extension PostgreSQL.Wire.Value {
 
             case .uuid:
                 let raw = [UInt8](bitPatterns: try body.bytes(16))
-                do throws(IETF.RFC.`4122`.UUID.Error) {
-                    value = .uuid(try IETF.RFC.`4122`.UUID(raw))
+                do throws(IETF.RFC.`9562`.UUID.Error) {
+                    value = .uuid(try IETF.RFC.`9562`.UUID(raw))
                 } catch {
                     throw .malformed("a UUID")
                 }
@@ -216,7 +216,7 @@ extension PostgreSQL.Wire.Value {
             try body.end()
             return value
         } catch {
-            throw ISO.`9075`.Value.Failure("the binary \(kind.oid) of \(bytes.count) bytes: \(error.text)")
+            throw ISO.`9075`.`2`.Value.Failure("the binary \(kind.oid) of \(bytes.count) bytes: \(error.text)")
         }
     }
 
@@ -262,7 +262,7 @@ extension PostgreSQL.Wire.Value {
     private static func array(
         _ body: inout PostgreSQL.Wire.Body,
         of element: PostgreSQL.Wire.Kind
-    ) throws(PostgreSQL.Wire.Error) -> ISO.`9075`.Value {
+    ) throws(PostgreSQL.Wire.Error) -> ISO.`9075`.`2`.Value {
         let dimensions = try body.integer(Int32.self)
         _ = try body.integer(Int32.self)
         _ = try body.integer(UInt32.self)
@@ -275,23 +275,23 @@ extension PostgreSQL.Wire.Value {
             _ = try body.integer(Int32.self)
         }
         let kind = Self.kind(of: element)
-        func values(_ dimension: Int) throws(PostgreSQL.Wire.Error) -> ISO.`9075`.Value {
+        func values(_ dimension: Int) throws(PostgreSQL.Wire.Error) -> ISO.`9075`.`2`.Value {
             guard dimension < sizes.count else {
                 guard let bytes = try body.value() else { return .null }
-                do throws(ISO.`9075`.Value.Failure) {
+                do throws(ISO.`9075`.`2`.Value.Failure) {
                     return try binary(bytes, kind: element)
                 } catch {
                     throw .malformed(error.description)
                 }
             }
-            var parts: [ISO.`9075`.Value] = []
+            var parts: [ISO.`9075`.`2`.Value] = []
             for _ in 0..<sizes[dimension] { parts.append(try values(dimension + 1)) }
             return .array(parts, of: kind)
         }
         return sizes.isEmpty ? .array([], of: kind) : try values(0)
     }
 
-    private static func kind(of element: PostgreSQL.Wire.Kind) -> ISO.`9075`.Value.Kind {
+    private static func kind(of element: PostgreSQL.Wire.Kind) -> ISO.`9075`.`2`.Value.Kind {
         switch element {
         case .bool: .bool
         case .int2, .int4, .int8, .oid: .int

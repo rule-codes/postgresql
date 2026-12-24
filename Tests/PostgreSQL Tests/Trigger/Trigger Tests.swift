@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -13,7 +13,7 @@ extension `Trigger Tests` {
             let rendering = try PostgreSQL().render(PostgreSQL.Function("touch").create(body: "BEGIN RETURN NEW; END;").query)
             #expect(
                 rendering
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: "CREATE OR REPLACE FUNCTION \"touch\"() RETURNS trigger LANGUAGE plpgsql AS $function$\nBEGIN RETURN NEW; END;\n$function$",
                         values: []
                     )

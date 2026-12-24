@@ -1,6 +1,6 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
-    import ISO_9075
+    import ISO_9075_2
     import PostgreSQL_SQL
     import SQL
     import Testing

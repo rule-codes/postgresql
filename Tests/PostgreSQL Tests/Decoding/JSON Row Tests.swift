@@ -1,5 +1,5 @@
 import Byte
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL_SQL
 import SQL
 import SQL_Macros
@@ -47,26 +47,26 @@ extension `JSON Row Tests` {
                 #"{"first": [null, true], "second": [1, "a", {"b": 2}], "third": [[null], [{"c": 3}]]}"#,
                 as: Reading.self
             )
-            #expect(try row.decode(ISO.`9075`.Value.self) == .array([.null, .bool(true)], of: .bool))
+            #expect(try row.decode(ISO.`9075`.`2`.Value.self) == .array([.null, .bool(true)], of: .bool))
             #expect(
-                try row.decode(ISO.`9075`.Value.self)
+                try row.decode(ISO.`9075`.`2`.Value.self)
                     == .array([.decimal("1"), .text("a"), .json([Byte](utf8: #"{"b":2}"#))], of: .decimal)
             )
             #expect(
-                try row.decode(ISO.`9075`.Value.self)
+                try row.decode(ISO.`9075`.`2`.Value.self)
                     == .array([.array([.null], of: .text), .array([.json([Byte](utf8: #"{"c":3}"#))], of: .json)], of: .text)
             )
         }
 
         @Test func `reads a value that is no text and no array as its JSON`() throws {
             var row = try PostgreSQL.JSON.Row(#"{"first": 5}"#, as: Reading.self)
-            #expect(try row.decode(ISO.`9075`.Value.self) == .text("5"))
+            #expect(try row.decode(ISO.`9075`.`2`.Value.self) == .text("5"))
         }
 
         @Test func `reads a notification's payload written as JSON`() throws {
             let channel = PostgreSQL.Notification.Channel<[String: Int]>(json: "counts")
             #expect(try channel.decode(#"{"seats": 2}"#) == ["seats": 2])
-            #expect(throws: ISO.`9075`.Error.self) { try channel.decode("none") }
+            #expect(throws: ISO.`9075`.`3`.Error.self) { try channel.decode("none") }
         }
     }
 }

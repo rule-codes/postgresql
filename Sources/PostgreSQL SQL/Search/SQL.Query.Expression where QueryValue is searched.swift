@@ -1,5 +1,5 @@
 public import Cardinal
-internal import ISO_9075
+internal import ISO_9075_2
 public import SQL
 
 extension SQL.Query.Expression where QueryValue: PostgreSQL.Search.Document {
@@ -77,7 +77,7 @@ extension SQL.Query.Expression where QueryValue: _OptionalPromotable<String?> {
         options: PostgreSQL.Search.Headline = PostgreSQL.Search.Headline(),
         configuration: PostgreSQL.Search.Configuration
     ) -> some SQL.Query.Expression<QueryValue> {
-        let options: ISO.`9075`.Fragment = options.text.map { ", \(bind: $0)" } ?? ""
+        let options: ISO.`9075`.`2`.Fragment = options.text.map { ", \(bind: $0)" } ?? ""
         return SQL.Expression(
             "ts_headline(\(configuration.fragment), \(self), \(query)\(options))",
             as: QueryValue.self

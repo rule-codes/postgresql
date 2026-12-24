@@ -1,6 +1,6 @@
 #if Socket && !os(Windows)
     import Byte
-    import ISO_9075
+    import ISO_9075_2
     import PostgreSQL
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
@@ -66,9 +66,9 @@
 
             @Test func `an index over a column's text is named after table, column, configuration and method`() async throws {
                 let index = Fixtures.Article.index(searching: \.title, configuration: .english)
-                let names = try await database.write { connection throws(ISO.`9075`.Error) in
+                let names = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     try index.execute(connection)
-                    return try connection.fetchAll("SELECT indexname FROM pg_indexes WHERE tablename = 'articles' ORDER BY 1") { row throws(ISO.`9075`.Error) in
+                    return try connection.fetchAll("SELECT indexname FROM pg_indexes WHERE tablename = 'articles' ORDER BY 1") { row throws(ISO.`9075`.`3`.Error) in
                         try row.value(at: 0)
                     }
                 }

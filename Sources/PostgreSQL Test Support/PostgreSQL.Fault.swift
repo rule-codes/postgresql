@@ -104,8 +104,8 @@
             await check(
                 configuration: configuration,
                 open: { configuration throws(PostgreSQL.Error) in try PostgreSQL.Database(configuration: configuration) },
-                request: { database throws(ISO.`9075`.Error) in
-                    let _: Cardinal = try await database.read { connection throws(ISO.`9075`.Error) in
+                request: { database throws(ISO.`9075`.`3`.Error) in
+                    let _: Cardinal = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                         try connection.execute("SELECT 1")
                     }
                 },

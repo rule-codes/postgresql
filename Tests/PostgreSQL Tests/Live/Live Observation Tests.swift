@@ -1,7 +1,7 @@
 #if Socket && !os(Windows)
     import Cardinal
-    import ISO_9075_Call_Level_Interface
-    import ISO_9075
+    import ISO_9075_3
+    import ISO_9075_2
     import PostgreSQL
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
@@ -21,7 +21,7 @@
                     configuration: PostgreSQL.Test.Database.database.configuration,
                     observer: { observation in observed.withLock { $0.append(observation) } }
                 )
-                let accounts = try await database.write { connection throws(ISO.`9075`.Error) in
+                let accounts = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     try Account.insert {
                         Account(id: 11, owner: "ada", balance: 1)
                         Account(id: 12, owner: "bob", balance: 2)
@@ -49,7 +49,7 @@
                     observer: { observation in observed.withLock { $0.append(observation) } }
                 )
                 await #expect(throws: (any Swift.Error).self) {
-                    try await database.read { connection throws(ISO.`9075`.Error) in
+                    try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                         _ = try connection.execute(#"SELECT * FROM "no such table""#)
                     }
                 }
@@ -69,7 +69,7 @@
                     observer: { observation in observed.withLock { $0.append(observation) } }
                 )
                 await #expect(throws: (any Swift.Error).self) {
-                    try await database.read { connection throws(ISO.`9075`.Error) in
+                    try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                         _ = try connection.execute("SELECT pg_sleep(5)")
                     }
                 }
@@ -84,7 +84,7 @@
                 let logged = Mutex<[String]>([])
                 let database = try PostgreSQL.Database(configuration: PostgreSQL.Test.Database.database.configuration)
                 let subscription = database.log(over: .init(rows: 1, duration: .seconds(60))) { line in logged.withLock { $0.append(line) } }
-                try await database.write { connection throws(ISO.`9075`.Error) in
+                try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     try Account.insert {
                         Account(id: 21, owner: "ada", balance: 1)
                         Account(id: 22, owner: "bob", balance: 2)
@@ -109,9 +109,9 @@
                 configuration.timeout.statement = .seconds(1)
                 let database = try PostgreSQL.Database(configuration: configuration)
                 let subscription = database.log(over: .init(rows: 1_000, duration: .seconds(60))) { line in logged.withLock { $0.append(line) } }
-                for statement: ISO.`9075`.Fragment in [#"SELECT * FROM "no such table""#, "SELECT pg_sleep(5)"] {
+                for statement: ISO.`9075`.`2`.Fragment in [#"SELECT * FROM "no such table""#, "SELECT pg_sleep(5)"] {
                     await #expect(throws: (any Swift.Error).self) {
-                        try await database.read { connection throws(ISO.`9075`.Error) in
+                        try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                             _ = try connection.execute(statement)
                         }
                     }
@@ -128,7 +128,7 @@
                 let tally = SQL.Tally()
                 let database = try PostgreSQL.Database(configuration: PostgreSQL.Test.Database.database.configuration, observer: { tally.add($0) })
                 for owner in ["ada of the tally", "bob of the tally"] {
-                    _ = try await database.read { connection throws(ISO.`9075`.Error) in
+                    _ = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                         try Account.where { $0.owner.eq(owner) }.fetch.all(connection, maximum: 1)
                             + Account.where { $0.owner.eq("a literal of the tally") }.fetch.all(connection, maximum: 1)
                     }
@@ -153,7 +153,7 @@
                 try await withThrowingTaskGroup(of: Void.self) { group in
                     for _ in 0..<2 {
                         group.addTask {
-                            try await database.read { connection throws(ISO.`9075`.Error) in _ = try connection.execute("SELECT pg_sleep(0.3)") }
+                            try await database.read { connection throws(ISO.`9075`.`3`.Error) in _ = try connection.execute("SELECT pg_sleep(0.3)") }
                         }
                     }
                     try await group.waitForAll()

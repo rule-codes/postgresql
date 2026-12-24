@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -17,7 +17,7 @@ extension `With Tests` {
                 .query
             )
             #expect(rendering.sql.hasPrefix(#"WITH "high_scores" AS MATERIALIZED ("#))
-            #expect(rendering.values == [ISO.`9075`.Value.int(10)])
+            #expect(rendering.values == [ISO.`9075`.`2`.Value.int(10)])
         }
 
         @Test func `a not materialized expression renders its keyword`() throws {

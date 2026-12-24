@@ -1,6 +1,6 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
-    import ISO_9075
+    import ISO_9075_2
     import PostgreSQL_SQL
     import SQL
     import Testing
@@ -34,7 +34,7 @@
         func `PostgreSQL Notification Channel decode parses its JSON payload`() {
             let channel = PostgreSQL.Notification.Channel<Int>(json: "a")
             Self.record("PostgreSQL.Notification.Channel.decode(_:)", expected: 18) {
-                Benchmark.consume(Result { () throws(ISO.`9075`.Error) in try channel.decode("a") })
+                Benchmark.consume(Result { () throws(ISO.`9075`.`3`.Error) in try channel.decode("a") })
             }
         }
 

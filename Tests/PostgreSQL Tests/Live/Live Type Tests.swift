@@ -1,7 +1,7 @@
 #if Socket && !os(Windows)
     import Byte
-    import ISO_9075_Call_Level_Interface
-    import ISO_9075
+    import ISO_9075_3
+    import ISO_9075_2
     import PostgreSQL
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
@@ -16,18 +16,18 @@
 
             var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
 
-            func values(_ statement: ISO.`9075`.Fragment) async throws -> [ISO.`9075`.Value] {
-                try await database.read { connection throws(ISO.`9075`.Error) in
-                    try connection.fetchAll(statement) { row throws(ISO.`9075`.Error) in
-                        try row.columns.indices.map { index throws(ISO.`9075`.Error) in try row.value(at: Ordinal(UInt(index))) }
+            func values(_ statement: ISO.`9075`.`2`.Fragment) async throws -> [ISO.`9075`.`2`.Value] {
+                try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                    try connection.fetchAll(statement) { row throws(ISO.`9075`.`3`.Error) in
+                        try row.columns.indices.map { index throws(ISO.`9075`.`3`.Error) in try row.value(at: Ordinal(UInt(index))) }
                     }
                 }
                 .flatMap(\.self)
             }
 
-            func decoded<Value: SQL.Query.Decodable & Sendable>(_ statement: ISO.`9075`.Fragment, as _: Value.Type) async throws -> Value {
-                let values = try await database.read { connection throws(ISO.`9075`.Error) in
-                    try connection.fetchAll(statement) { row throws(ISO.`9075`.Error) in
+            func decoded<Value: SQL.Query.Decodable & Sendable>(_ statement: ISO.`9075`.`2`.Fragment, as _: Value.Type) async throws -> Value {
+                let values = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                    try connection.fetchAll(statement) { row throws(ISO.`9075`.`3`.Error) in
                         var decoder = SQL.Query.Decoding.Row(row: row)
                         do throws(SQL.Query.Decoding.Error) {
                             return try Value(decoder: &decoder)
@@ -39,11 +39,11 @@
                 return try #require(values.first)
             }
 
-            func plan(_ statements: [ISO.`9075`.Fragment], explaining query: ISO.`9075`.Fragment) async throws -> String {
-                try await database.write { connection throws(ISO.`9075`.Error) in
+            func plan(_ statements: [ISO.`9075`.`2`.Fragment], explaining query: ISO.`9075`.`2`.Fragment) async throws -> String {
+                try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     for statement in statements { _ = try connection.execute(statement) }
                     _ = try connection.execute("SET LOCAL enable_seqscan = off")
-                    return try connection.fetchAll("EXPLAIN \(query)") { row throws(ISO.`9075`.Error) -> String in
+                    return try connection.fetchAll("EXPLAIN \(query)") { row throws(ISO.`9075`.`3`.Error) -> String in
                         guard case .text(let line) = try row.value(at: 0) else { return "" }
                         return line
                     }
@@ -110,7 +110,7 @@
                 let text = try await decoded(#"SELECT '{"b": 2, "a": [1]}'::jsonb"#, as: PostgreSQL.JSON.Text.self)
                 #expect(text.description == #"{"a": [1], "b": 2}"#)
                 let draft = try Fixtures.sample("typed json")
-                let typed = try await database.write { connection throws(ISO.`9075`.Error) in
+                let typed = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     try Sample.insert { draft }.execute(connection)
                     return try Sample.where { $0.name.eq("typed json") }
                         .select { $0.settings.value(at: ["volume"]).decoded(as: Int.self) }
@@ -122,14 +122,14 @@
             @Test func `a change payload decodes array, bytea, JSONB and timestamp columns`() async throws {
                 let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<Sample>>(changes: "sample_changes")
                 let database = database
-                try await database.write { connection throws(ISO.`9075`.Error) in
+                try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     for statement in channel.install(on: Sample.self) {
                         try statement.execute(connection)
                     }
                 }
                 let draft = try Fixtures.sample("payload")
-                let change = try await database.listen(on: channel) { stream throws(ISO.`9075`.Error) in
-                    try await database.write { connection throws(ISO.`9075`.Error) in
+                let change = try await database.listen(on: channel) { stream throws(ISO.`9075`.`3`.Error) in
+                    try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                         try Sample.insert { draft }.execute(connection)
                     }
                     var iterator = stream.makeAsyncIterator()
@@ -140,7 +140,7 @@
                 #expect(new.bytes == draft.bytes)
                 #expect(new.settings == draft.settings)
                 #expect(new.createdAt == draft.createdAt)
-                try await database.write { connection throws(ISO.`9075`.Error) in
+                try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     for statement in channel.uninstall(on: Sample.self) {
                         try statement.execute(connection)
                     }

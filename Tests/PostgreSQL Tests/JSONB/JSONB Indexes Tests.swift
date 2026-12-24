@@ -1,5 +1,5 @@
 import Byte
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -11,7 +11,7 @@ extension `JSONB Tests` {
         @Test func `gin index with the default operator class`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.User.index(on: \.settings).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"CREATE INDEX "idx_users_settings_gin" ON "users" USING GIN ("settings")"#,
                         values: []
                     )
@@ -37,7 +37,7 @@ extension `JSONB Tests` {
         @Test func `gin index on a path`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.User.index(on: \.settings, path: ["stats", "visits"]).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"CREATE INDEX "idx_users_settings_stats_visits_gin" ON "users" USING GIN (("settings" #> '{"stats","visits"}'::text[]))"#,
                         values: []
                     )

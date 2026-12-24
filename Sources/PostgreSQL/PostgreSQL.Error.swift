@@ -1,4 +1,4 @@
-public import ISO_9075_Call_Level_Interface
+public import ISO_9075_3
 public import PostgreSQL_SQL
 
 #if Socket && !os(Windows)
@@ -55,18 +55,18 @@ extension PostgreSQL.Error {
     }
 }
 
-extension ISO.`9075`.Error {
+extension ISO.`9075`.`3`.Error {
     public init(_ error: PostgreSQL.Error) {
-        guard let code = error.code, let state = ISO.`9075`.Diagnostic.State(rawValue: code.rawValue) else {
+        guard let code = error.code, let state = ISO.`9075`.`3`.Diagnostic.State(rawValue: code.rawValue) else {
             self = .execution(error.description)
             return
         }
-        self = .diagnostic(ISO.`9075`.Diagnostic(state: state, message: error.message))
+        self = .diagnostic(ISO.`9075`.`3`.Diagnostic(state: state, message: error.message))
     }
 }
 
 extension PostgreSQL.Error {
-    public init(_ error: ISO.`9075`.Error) {
+    public init(_ error: ISO.`9075`.`3`.Error) {
         switch error {
         case .binding(let failure): self.init(kind: .value, message: "\(failure)")
         case .decoding(let reason): self.init(kind: .value, message: reason)

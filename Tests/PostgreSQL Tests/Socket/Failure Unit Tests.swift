@@ -1,6 +1,6 @@
 #if Socket && !os(Windows)
-    import ISO_9075_Call_Level_Interface
-    import ISO_9075
+    import ISO_9075_3
+    import ISO_9075_2
     import IETF_RFC_3986
     @testable import PostgreSQL
     @testable import PostgreSQL_SQL
@@ -35,7 +35,7 @@
 
             @Test func `a binary value of the wrong length is refused, saying how long it is`() {
                 let short = [Byte](utf8: "abc")
-                let failure = #expect(throws: ISO.`9075`.Value.Failure.self) {
+                let failure = #expect(throws: ISO.`9075`.`2`.Value.Failure.self) {
                     try PostgreSQL.Wire.Value(kind: .int4, format: .binary, bytes: short).value
                 }
                 #expect("\(String(describing: failure))".contains("3 bytes"))

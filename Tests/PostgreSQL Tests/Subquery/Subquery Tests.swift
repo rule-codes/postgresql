@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -16,7 +16,7 @@ extension `Subquery Tests` {
             let rendering = try PostgreSQL().render(product.id.eq(.any(subquery)).fragment)
             #expect(
                 rendering
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"("shop_products"."id") = ANY (SELECT id FROM featured)"#,
                         values: []
                     )
@@ -60,7 +60,7 @@ extension `Subquery Tests` {
             )
             #expect(
                 rendering
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"("shop_products"."id") = ANY ($1)"#,
                         values: [.array([.int(1), .int(2)], of: .int)]
                     )

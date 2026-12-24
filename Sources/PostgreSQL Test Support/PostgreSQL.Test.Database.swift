@@ -19,7 +19,7 @@
 
         public static let limit = PostgreSQL.Scratch.limit
 
-        @TaskLocal static var template: ISO.`9075`.Identifier?
+        @TaskLocal static var template: ISO.`9075`.`2`.Identifier?
 
         @TaskLocal static var server: PostgreSQL.Configuration?
 
@@ -29,7 +29,7 @@
             }
             let administration = try await Administration(configuration: server)
             do throws(PostgreSQL.Error) {
-                try await administration.drop(ISO.`9075`.Identifier(database.configuration.database))
+                try await administration.drop(ISO.`9075`.`2`.Identifier(database.configuration.database))
             } catch {
                 await administration.close()
                 throw error

@@ -1,4 +1,4 @@
-internal import ISO_9075
+internal import ISO_9075_2
 public import SQL
 
 extension PostgreSQL {
@@ -74,8 +74,8 @@ extension PostgreSQL.Comparison {
 
     private static func arguments<each Argument: SQL.Query.Expression>(
         _ arguments: repeat each Argument
-    ) -> [ISO.`9075`.Fragment] {
-        var fragments: [ISO.`9075`.Fragment] = []
+    ) -> [ISO.`9075`.`2`.Fragment] {
+        var fragments: [ISO.`9075`.`2`.Fragment] = []
         for argument in repeat each arguments {
             fragments.append(argument.fragment)
         }

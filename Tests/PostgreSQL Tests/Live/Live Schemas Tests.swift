@@ -1,5 +1,5 @@
 #if Socket && !os(Windows)
-    import ISO_9075_Call_Level_Interface
+    import ISO_9075_3
     import PostgreSQL
     import PostgreSQL_SQL
     import PostgreSQL_Migrations
@@ -26,7 +26,7 @@
                         SELECT table_schema || '.' || table_name FROM information_schema.tables
                         WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
                         """
-                    ) { row throws(ISO.`9075`.Error) in try row.value(at: 0) }
+                    ) { row throws(ISO.`9075`.`3`.Error) in try row.value(at: 0) }
                 }
                 return Set(values.compactMap { value in if case .text(let name) = value { name } else { nil } })
             }
@@ -36,7 +36,7 @@
     extension PostgreSQL.Schemas.Test {
         static func migrator(making table: String) -> SQL.Migrator<PostgreSQL.Database> {
             var migrator = SQL.Migrator<PostgreSQL.Database>()
-            migrator.register("make \(table)") { connection throws(ISO.`9075`.Error) in
+            migrator.register("make \(table)") { connection throws(ISO.`9075`.`3`.Error) in
                 _ = try connection.execute("CREATE TABLE \(quote: table) (\"id\" INTEGER PRIMARY KEY)")
             }
             return migrator
@@ -71,7 +71,7 @@
             try await schemas.install(on: database)
             #expect(try await Self.tables(of: database).contains("desk.loans"))
             let rows = try await database.read { connection in
-                try connection.fetchAll(#"SELECT CAST(count(*) AS TEXT) FROM "books""#) { row throws(ISO.`9075`.Error) in try row.value(at: 0) }
+                try connection.fetchAll(#"SELECT CAST(count(*) AS TEXT) FROM "books""#) { row throws(ISO.`9075`.`3`.Error) in try row.value(at: 0) }
             }
             #expect(rows == [.text("1")])
             await database.close()
@@ -88,7 +88,7 @@
 
         @Test func `an install that fails in a later member leaves nothing of an earlier one`() async throws {
             var failing = SQL.Migrator<PostgreSQL.Database>()
-            failing.register("fails") { connection throws(ISO.`9075`.Error) in
+            failing.register("fails") { connection throws(ISO.`9075`.`3`.Error) in
                 _ = try connection.execute(#"CREATE TABLE "made" ("id" INTEGER PRIMARY KEY)"#)
                 _ = try connection.execute(#"SELECT * FROM "no such table""#)
             }
@@ -104,7 +104,7 @@
         @Test func `an install the server rolls back for a deadlock is run again`() async throws {
             let raised = Atomic<Int>(0)
             var deadlocking = SQL.Migrator<PostgreSQL.Database>()
-            deadlocking.register("deadlocks once") { connection throws(ISO.`9075`.Error) in
+            deadlocking.register("deadlocks once") { connection throws(ISO.`9075`.`3`.Error) in
                 guard raised.add(1, ordering: .relaxed).oldValue == 0 else { return }
                 _ = try connection.execute(#"DO $$ BEGIN RAISE EXCEPTION 'deadlock' USING ERRCODE = 'deadlock_detected'; END $$"#)
             }
@@ -118,7 +118,7 @@
         @Test func `two first installs at once both succeed, and each migration runs once`() async throws {
             let ran = Atomic<Int>(0)
             var slow = SQL.Migrator<PostgreSQL.Database>()
-            slow.register("make books slowly") { connection throws(ISO.`9075`.Error) in
+            slow.register("make books slowly") { connection throws(ISO.`9075`.`3`.Error) in
                 ran.add(1, ordering: .relaxed)
                 _ = try connection.execute("SELECT pg_sleep(0.5)")
                 _ = try connection.execute(#"CREATE TABLE "books" ("id" INTEGER PRIMARY KEY)"#)

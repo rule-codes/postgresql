@@ -1,6 +1,6 @@
 #if Socket && !os(Windows)
     public import PostgreSQL_SQL
-    public import ISO_9075_Call_Level_Interface
+    public import ISO_9075_3
     internal import Byte
     internal import Ownership
     internal import PostgreSQL_Wire
@@ -34,8 +34,8 @@
         @concurrent
         public func listen<Payload, Value: Sendable>(
             on channel: PostgreSQL.Notification.Channel<Payload>,
-            consume: (PostgreSQL.Notification.Stream<Payload>) async throws(ISO.`9075`.Error) -> Value
-        ) async throws(ISO.`9075`.Error) -> Value {
+            consume: (PostgreSQL.Notification.Stream<Payload>) async throws(ISO.`9075`.`3`.Error) -> Value
+        ) async throws(ISO.`9075`.`3`.Error) -> Value {
             let lease: Engine.Lease
             do throws(PostgreSQL.Error) {
                 lease = try await engine.lease()
@@ -114,8 +114,8 @@
                 }
                 await writer.close()
             }
-            let result: Result<Value, ISO.`9075`.Error>
-            do throws(ISO.`9075`.Error) {
+            let result: Result<Value, ISO.`9075`.`3`.Error>
+            do throws(ISO.`9075`.`3`.Error) {
                 result = .success(try await consume(PostgreSQL.Notification.Stream(payloads, channel: channel, heartbeat: heartbeat)))
             } catch {
                 result = .failure(error)

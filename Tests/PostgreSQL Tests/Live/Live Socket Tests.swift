@@ -1,7 +1,7 @@
 #if Socket && !os(Windows)
     import Foundation
     import IETF_RFC_3986
-    import ISO_9075_Call_Level_Interface
+    import ISO_9075_3
     import PostgreSQL
     import PostgreSQL_SQL
     import Testing
@@ -21,11 +21,11 @@
                 let configuration = try PostgreSQL.Configuration(IETF.RFC.`3986`.URI("postgres:///postgres"))
                 #expect(configuration.password == nil)
                 let database = try PostgreSQL.Database(configuration: configuration)
-                let rows: [[ISO.`9075`.Value]]
-                do throws(ISO.`9075`.Error) {
-                    rows = try await database.read { connection throws(ISO.`9075`.Error) in
+                let rows: [[ISO.`9075`.`2`.Value]]
+                do throws(ISO.`9075`.`3`.Error) {
+                    rows = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                         try connection.fetchAll("SELECT inet_server_addr() IS NULL, current_user") {
-                            row throws(ISO.`9075`.Error) -> [ISO.`9075`.Value] in [try row.value(at: 0), try row.value(at: 1)]
+                            row throws(ISO.`9075`.`3`.Error) -> [ISO.`9075`.`2`.Value] in [try row.value(at: 0), try row.value(at: 1)]
                         }
                     }
                 } catch {

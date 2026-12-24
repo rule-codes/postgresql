@@ -1,5 +1,5 @@
 internal import Byte
-public import ISO_9075
+public import ISO_9075_2
 internal import JSON
 internal import JSON_Standard_Library_Integration
 public import SQL
@@ -29,11 +29,11 @@ extension PostgreSQL.JSONB: SQL.Query.Representable {
 }
 
 extension PostgreSQL.JSONB: SQL.Query.Bindable {
-    public var parameter: ISO.`9075`.Value {
+    public var parameter: ISO.`9075`.`2`.Value {
         do throws(EncodingError) {
             return .json(try JSON(encoding: document).serialize(keys: .sorted, as: [UInt8].self).map(Byte.init(bitPattern:)))
         } catch {
-            return .invalid(ISO.`9075`.Value.Failure(error))
+            return .invalid(ISO.`9075`.`2`.Value.Failure(error))
         }
     }
 }
@@ -59,11 +59,11 @@ extension PostgreSQL.JSONB {
         }
     }
 
-    var textBinding: ISO.`9075`.Value {
+    var textBinding: ISO.`9075`.`2`.Value {
         do throws(EncodingError) {
             return .text(try JSON(encoding: document).serialize(keys: .sorted))
         } catch {
-            return .invalid(ISO.`9075`.Value.Failure(error))
+            return .invalid(ISO.`9075`.`2`.Value.Failure(error))
         }
     }
 }

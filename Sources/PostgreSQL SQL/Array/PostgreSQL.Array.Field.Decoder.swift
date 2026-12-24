@@ -1,6 +1,6 @@
 internal import Byte
-internal import IETF_RFC_4122
-internal import ISO_9075
+internal import IETF_RFC_9562
+internal import ISO_9075_2
 public import SQL
 internal import Time
 
@@ -12,7 +12,7 @@ extension PostgreSQL.Array.Field {
 
 extension PostgreSQL.Array.Field.Decoder {
     private func value<Value>(
-        _ convert: (ISO.`9075`.Value) throws(SQL.Query.Decoding.Error) -> Value?
+        _ convert: (ISO.`9075`.`2`.Value) throws(SQL.Query.Decoding.Error) -> Value?
     ) throws(SQL.Query.Decoding.Error) -> Value? {
         guard field.value != .null else { return nil }
         guard let value = try convert(field.value) else {
@@ -92,7 +92,7 @@ extension PostgreSQL.Array.Field.Decoder: SQL.Query.Decoder {
                 return instant
 
             case .text(let text):
-                do throws(ISO.`9075`.Value.Failure) {
+                do throws(ISO.`9075`.`2`.Value.Failure) {
                     return try PostgreSQL.JSON.instant(text)
                 } catch {
                     throw .dataCorrupted("\(text) as a timestamp")
@@ -104,7 +104,7 @@ extension PostgreSQL.Array.Field.Decoder: SQL.Query.Decoder {
         }
     }
 
-    mutating func decode(_ columnType: IETF.RFC.`4122`.UUID.Type) throws(SQL.Query.Decoding.Error) -> IETF.RFC.`4122`.UUID? {
+    mutating func decode(_ columnType: IETF.RFC.`9562`.UUID.Type) throws(SQL.Query.Decoding.Error) -> IETF.RFC.`9562`.UUID? {
         try value { value throws(SQL.Query.Decoding.Error) in
             switch value {
             case .uuid(let uuid):
@@ -112,7 +112,7 @@ extension PostgreSQL.Array.Field.Decoder: SQL.Query.Decoder {
 
             case .text(let text):
                 do {
-                    return try IETF.RFC.`4122`.UUID(text)
+                    return try IETF.RFC.`9562`.UUID(text)
                 } catch {
                     throw .dataCorrupted("\(text) as a UUID")
                 }
@@ -123,7 +123,7 @@ extension PostgreSQL.Array.Field.Decoder: SQL.Query.Decoder {
         }
     }
 
-    mutating func decode(_ columnType: ISO.`9075`.Value.Type) throws(SQL.Query.Decoding.Error) -> ISO.`9075`.Value? {
+    mutating func decode(_ columnType: ISO.`9075`.`2`.Value.Type) throws(SQL.Query.Decoding.Error) -> ISO.`9075`.`2`.Value? {
         field.value == .null ? nil : field.value
     }
 }

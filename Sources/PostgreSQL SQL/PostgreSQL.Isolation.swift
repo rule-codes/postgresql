@@ -1,4 +1,4 @@
-public import ISO_9075
+public import ISO_9075_2
 
 extension PostgreSQL {
     public enum Isolation: String, Hashable, Sendable, CaseIterable {
@@ -10,7 +10,7 @@ extension PostgreSQL {
 }
 
 extension PostgreSQL.Isolation {
-    public var begin: ISO.`9075`.Fragment {
+    public var begin: ISO.`9075`.`2`.Fragment {
         switch self {
         case .readUncommitted: Self.statements.readUncommitted
         case .readCommitted: Self.statements.readCommitted
@@ -21,10 +21,10 @@ extension PostgreSQL.Isolation {
 
     private static let statements:
         (
-            readUncommitted: ISO.`9075`.Fragment,
-            readCommitted: ISO.`9075`.Fragment,
-            repeatableRead: ISO.`9075`.Fragment,
-            serializable: ISO.`9075`.Fragment
+            readUncommitted: ISO.`9075`.`2`.Fragment,
+            readCommitted: ISO.`9075`.`2`.Fragment,
+            repeatableRead: ISO.`9075`.`2`.Fragment,
+            serializable: ISO.`9075`.`2`.Fragment
         ) = (
             "BEGIN ISOLATION LEVEL READ UNCOMMITTED",
             "BEGIN ISOLATION LEVEL READ COMMITTED",

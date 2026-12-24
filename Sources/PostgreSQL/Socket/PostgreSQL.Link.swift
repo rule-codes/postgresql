@@ -1,8 +1,8 @@
 #if Socket && !os(Windows)
     internal import Async_Lifecycle
     internal import Byte
-    internal import ISO_9075
-    internal import ISO_9075_Call_Level_Interface
+    internal import ISO_9075_2
+    internal import ISO_9075_3
     internal import PostgreSQL_SQL
     internal import PostgreSQL_Wire
     internal import Socket

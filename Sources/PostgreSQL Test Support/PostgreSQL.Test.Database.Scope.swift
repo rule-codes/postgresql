@@ -131,9 +131,9 @@
         // REASON: the product's name, PostgreSQL, written in lower camel case: one brand word, as `gitHub` would be.
         public static func postgreSQL(
             configuration: PostgreSQL.Configuration = .test,
-            setUp: [ISO.`9075`.Fragment]
-        ) -> Self where Self == PostgreSQL.Test.Database.Scope<ISO.`9075`.Error> {
-            Self(configuration: configuration) { database throws(ISO.`9075`.Error) in
+            setUp: [ISO.`9075`.`2`.Fragment]
+        ) -> Self where Self == PostgreSQL.Test.Database.Scope<ISO.`9075`.`3`.Error> {
+            Self(configuration: configuration) { database throws(ISO.`9075`.`3`.Error) in
                 for statement in setUp {
                     let _: Cardinal = try await database.execute(statement)
                 }

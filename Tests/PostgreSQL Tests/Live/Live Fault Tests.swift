@@ -1,7 +1,7 @@
 #if Socket && !os(Windows)
     import Cardinal
-    import ISO_9075_Call_Level_Interface
-    import ISO_9075
+    import ISO_9075_3
+    import ISO_9075_2
     import PostgreSQL
     import PostgreSQL_SQL
     import PostgreSQL_Proxy
@@ -35,7 +35,7 @@
                 #expect(error?.kind == .timeout)
                 #expect(error?.statement == "SELECT pg_sleep(5)")
                 let answer = try await database.read { connection in
-                    try connection.fetchAll("SELECT 1") { row throws(ISO.`9075`.Error) -> ISO.`9075`.Value in try row.value(at: 0) }
+                    try connection.fetchAll("SELECT 1") { row throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value in try row.value(at: 0) }
                 }
                 #expect(answer == [.int(1)])
                 await database.close()
@@ -52,7 +52,7 @@
                 try await Task.sleep(for: .seconds(3))
                 let running = try await database.read { connection in
                     try connection.fetchAll("SELECT COUNT(*) FROM pg_stat_activity WHERE state = 'active' AND query = 'SELECT pg_sleep(20)'") {
-                        row throws(ISO.`9075`.Error) -> ISO.`9075`.Value in try row.value(at: 0)
+                        row throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value in try row.value(at: 0)
                     }
                 }
                 #expect(running == [.int(0)])
@@ -65,9 +65,9 @@
                 var configuration = proxy.configuration
                 configuration.poolSize = 4
                 let database = try PostgreSQL.Database(configuration: configuration)
-                let one = { @Sendable () async throws(ISO.`9075`.Error) -> [ISO.`9075`.Value] in
-                    try await database.read { connection throws(ISO.`9075`.Error) in
-                        try connection.fetchAll("SELECT 1") { row throws(ISO.`9075`.Error) -> ISO.`9075`.Value in try row.value(at: 0) }
+                let one = { @Sendable () async throws(ISO.`9075`.`3`.Error) -> [ISO.`9075`.`2`.Value] in
+                    try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                        try connection.fetchAll("SELECT 1") { row throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value in try row.value(at: 0) }
                     }
                 }
                 try await withThrowingTaskGroup { group in
@@ -93,9 +93,9 @@
                 let direct = PostgreSQL.Test.Database.database
                 let channel = PostgreSQL.Notification.Channel("faults")
                 let start = ContinuousClock.now
-                let error = await #expect(throws: ISO.`9075`.Error.self) {
-                    try await listening.listen(on: channel) { stream throws(ISO.`9075`.Error) in
-                        try await direct.write { connection throws(ISO.`9075`.Error) in
+                let error = await #expect(throws: ISO.`9075`.`3`.Error.self) {
+                    try await listening.listen(on: channel) { stream throws(ISO.`9075`.`3`.Error) in
+                        try await direct.write { connection throws(ISO.`9075`.`3`.Error) in
                             try channel.notify("before").execute(connection)
                         }
                         var iterator = stream.makeAsyncIterator()

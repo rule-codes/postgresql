@@ -1,7 +1,7 @@
 import Byte
 import Cardinal
 import Difference
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -50,21 +50,21 @@ extension `JSONB Tests` {
             )
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.arrayLength().gt(5).fragment)
-                    == ISO.`9075`.Rendering(sql: #"(jsonb_array_length("users"."settings")) > ($1)"#, values: [.int(5)])
+                    == ISO.`9075`.`2`.Rendering(sql: #"(jsonb_array_length("users"."settings")) > ($1)"#, values: [.int(5)])
             )
         }
 
         @Test func `path extraction binds a text array and uses the operators a path index is built on`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.extract(["a", "b"]).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"("users"."settings" #> $1::text[])"#,
                         values: [.array([.text("a"), .text("b")], of: .text)]
                     )
             )
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.extract(["a"], as: String.self).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"("users"."settings" #>> $1::text[])"#,
                         values: [.array([.text("a")], of: .text)]
                     )
@@ -74,11 +74,11 @@ extension `JSONB Tests` {
         @Test func `jsonpath functions cast the bound path`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.contains(path: "$.theme").fragment)
-                    == ISO.`9075`.Rendering(sql: #"jsonb_path_exists("users"."settings", $1::jsonpath)"#, values: [.text("$.theme")])
+                    == ISO.`9075`.`2`.Rendering(sql: #"jsonb_path_exists("users"."settings", $1::jsonpath)"#, values: [.text("$.theme")])
             )
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.query(path: "$.items[*]").fragment)
-                    == ISO.`9075`.Rendering(sql: #"jsonb_path_query("users"."settings", $1::jsonpath)"#, values: [.text("$.items[*]")])
+                    == ISO.`9075`.`2`.Rendering(sql: #"jsonb_path_query("users"."settings", $1::jsonpath)"#, values: [.text("$.items[*]")])
             )
         }
 
@@ -159,7 +159,7 @@ extension `JSONB Tests` {
                     PostgreSQL.JSON.object(("name", Fixtures.User.columns.name), ("id", Fixtures.User.columns.id))
                         .fragment
                 )
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"jsonb_build_object($1, "users"."name", $2, "users"."id")"#,
                         values: [.text("name"), .text("id")]
                     )
@@ -177,7 +177,7 @@ extension `JSONB Tests` {
                     PostgreSQL.JSON.object(keys: ["name", "email"], values: ["Alice", "alice@example.com"], format: .json)
                         .fragment
                 )
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: "json_object($1::text[], $2::text[])",
                         values: [
                             .array([.text("name"), .text("email")], of: .text),

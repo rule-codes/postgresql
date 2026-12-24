@@ -1,4 +1,4 @@
-internal import ISO_9075
+internal import ISO_9075_2
 
 extension PostgreSQL.Search {
     public struct Normalization: OptionSet, Sendable, Hashable {
@@ -21,5 +21,5 @@ extension PostgreSQL.Search.Normalization {
 
     public static var logarithmic: Logarithmic { Logarithmic() }
 
-    var fragment: ISO.`9075`.Fragment { "\(raw: rawValue)" }
+    var fragment: ISO.`9075`.`2`.Fragment { "\(raw: rawValue)" }
 }

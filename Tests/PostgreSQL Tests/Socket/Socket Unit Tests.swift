@@ -1,7 +1,7 @@
 #if Socket && !os(Windows)
     import Byte
     import IETF_RFC_4013
-    import ISO_9075_Call_Level_Interface
+    import ISO_9075_3
     @testable import PostgreSQL
     import PostgreSQL_SQL
     import PostgreSQL_Wire
@@ -12,7 +12,7 @@
         @Suite struct `Bound values from renderings` {
             @Test func `carry the SQL and one value per binding`() throws {
                 let rendering = try PostgreSQL().render(
-                    "SELECT * FROM users WHERE id = \(ISO.`9075`.Value.int(42)) AND name = \(ISO.`9075`.Value.text("Alice"))"
+                    "SELECT * FROM users WHERE id = \(ISO.`9075`.`2`.Value.int(42)) AND name = \(ISO.`9075`.`2`.Value.text("Alice"))"
                 )
                 #expect(rendering.sql == "SELECT * FROM users WHERE id = $1 AND name = $2")
                 #expect(try PostgreSQL.Wire.Value.bound(rendering).count == 2)
@@ -20,33 +20,33 @@
 
             @Test func `bind nulls and blobs`() throws {
                 let rendering = try PostgreSQL().render(
-                    "UPDATE files SET content = \(ISO.`9075`.Value.blob([1, 2, 3].map(Byte.init(bitPattern:)))), owner = \(ISO.`9075`.Value.null)"
+                    "UPDATE files SET content = \(ISO.`9075`.`2`.Value.blob([1, 2, 3].map(Byte.init(bitPattern:)))), owner = \(ISO.`9075`.`2`.Value.null)"
                 )
                 #expect(try PostgreSQL.Wire.Value.bound(rendering).count == 2)
             }
 
             @Test func `bind a homogeneous array`() throws {
-                let rendering = try PostgreSQL().render("SELECT \(ISO.`9075`.Value.array([.int(1), .int(2)], of: .int))")
+                let rendering = try PostgreSQL().render("SELECT \(ISO.`9075`.`2`.Value.array([.int(1), .int(2)], of: .int))")
                 #expect(try PostgreSQL.Wire.Value.bound(rendering).count == 1)
             }
 
             @Test func `reject a heterogeneous array with a typed error`() throws {
-                let rendering = try PostgreSQL().render("SELECT \(ISO.`9075`.Value.array([.int(1), .text("a")], of: .int))")
-                #expect(throws: ISO.`9075`.Error.self) {
+                let rendering = try PostgreSQL().render("SELECT \(ISO.`9075`.`2`.Value.array([.int(1), .text("a")], of: .int))")
+                #expect(throws: ISO.`9075`.`3`.Error.self) {
                     try PostgreSQL.Wire.Value.bound(rendering)
                 }
             }
 
             @Test func `reject an invalid value with its failure`() {
-                let failure = ISO.`9075`.Value.Failure("not encodable")
-                #expect(throws: ISO.`9075`.Error.binding(failure)) {
-                    try PostgreSQL.Wire.Value.bound(ISO.`9075`.Rendering(sql: "SELECT $1", values: [.invalid(failure)]))
+                let failure = ISO.`9075`.`2`.Value.Failure("not encodable")
+                #expect(throws: ISO.`9075`.`3`.Error.binding(failure)) {
+                    try PostgreSQL.Wire.Value.bound(ISO.`9075`.`2`.Rendering(sql: "SELECT $1", values: [.invalid(failure)]))
                 }
             }
 
             @Test func `reject a decimal that is not a number`() throws {
-                let rendering = try PostgreSQL().render("SELECT \(ISO.`9075`.Value.decimal("1,5"))")
-                #expect(throws: ISO.`9075`.Error.self) {
+                let rendering = try PostgreSQL().render("SELECT \(ISO.`9075`.`2`.Value.decimal("1,5"))")
+                #expect(throws: ISO.`9075`.`3`.Error.self) {
                     try PostgreSQL.Wire.Value.bound(rendering)
                 }
             }

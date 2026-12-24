@@ -1,5 +1,5 @@
 #if Socket && !os(Windows)
-    import ISO_9075
+    import ISO_9075_2
     import PostgreSQL
     import PostgreSQL_SQL
 
@@ -76,16 +76,16 @@
         func value(
             of column: String,
             in id: String,
-            row: ISO.`9075`.Fragment,
+            row: ISO.`9075`.`2`.Fragment,
             visited: Set<String> = []
-        ) -> ISO.`9075`.Fragment? {
+        ) -> ISO.`9075`.`2`.Fragment? {
             guard let table = tables[id], let found = table.column(named: column) else { return nil }
-            var plain: ISO.`9075`.Fragment?
+            var plain: ISO.`9075`.`2`.Fragment?
             let position = table.references.firstIndex { $0.columns.contains(column) }
             if let position, !visited.contains("\(id).\(column)") {
                 let reference = table.references[position]
                 guard let index = reference.columns.firstIndex(of: column) else { return nil }
-                let parent: ISO.`9075`.Fragment =
+                let parent: ISO.`9075`.`2`.Fragment =
                     switch (distinct(in: table).contains(position), reference.parent == id) {
                     case (true, true): "GREATEST((\(row)) - 1, 0)"
                     case (true, false): row
@@ -96,7 +96,7 @@
                 plain = found.value(of: row)
             }
             guard let pin = pin(of: column, in: table) else { return plain }
-            let pinned: ISO.`9075`.Fragment = "CAST(\(text: pin.value) AS \(raw: found.declared))"
+            let pinned: ISO.`9075`.`2`.Fragment = "CAST(\(text: pin.value) AS \(raw: found.declared))"
             guard table.keys.contains([column]), let plain else { return pinned }
             return "CASE WHEN (\(row)) = 0 THEN \(pinned) ELSE \(plain) END"
         }

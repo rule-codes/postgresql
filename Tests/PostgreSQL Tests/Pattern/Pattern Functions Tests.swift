@@ -1,6 +1,6 @@
 import Cardinal
 import Difference
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -14,7 +14,7 @@ extension `Pattern Tests` {
         @Test func `ilike binds the pattern`() throws {
             #expect(
                 try PostgreSQL().render(title.ilike("a%").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"("documents"."title" ILIKE $1)"#,
                         values: [.text("a%")]
                     )
@@ -24,7 +24,7 @@ extension `Pattern Tests` {
         @Test func `ilike binds an escape character`() throws {
             #expect(
                 try PostgreSQL().render(title.ilike("50\\%", escape: "\\").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"("documents"."title" ILIKE $1 ESCAPE $2)"#,
                         values: [.text("50\\%"), .text("\\")]
                     )
@@ -34,7 +34,7 @@ extension `Pattern Tests` {
         @Test func `similar to and not similar to`() throws {
             #expect(
                 try PostgreSQL().render(title.similar(to: "%(b|d)%").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"("documents"."title" SIMILAR TO $1)"#,
                         values: [.text("%(b|d)%")]
                     )
@@ -45,7 +45,7 @@ extension `Pattern Tests` {
         @Test func `regex operators`() throws {
             #expect(
                 try PostgreSQL().render(title.matches("^A").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"("documents"."title" ~ $1)"#,
                         values: [.text("^A")]
                     )
@@ -58,7 +58,7 @@ extension `Pattern Tests` {
         @Test func `regexp_like with flags`() throws {
             #expect(
                 try PostgreSQL().render(title.regexpLike("^a", flags: "i").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"regexp_like("documents"."title", $1, $2)"#,
                         values: [.text("^a"), .text("i")]
                     )
@@ -70,7 +70,7 @@ extension `Pattern Tests` {
             #expect(try PostgreSQL().render(title.regexpCount("a", start: 3).fragment).sql == #"regexp_count("documents"."title", $1, 3)"#)
             #expect(
                 try PostgreSQL().render(title.regexpCount("a", flags: "i").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"regexp_count("documents"."title", $1, 1, $2)"#,
                         values: [.text("a"), .text("i")]
                     )
@@ -86,7 +86,7 @@ extension `Pattern Tests` {
             #expect(try PostgreSQL().render(title.regexpReplace("a", "b").fragment).sql == #"regexp_replace("documents"."title", $1, $2)"#)
             #expect(
                 try PostgreSQL().render(title.regexpReplace("a", "b", flags: "g").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"regexp_replace("documents"."title", $1, $2, $3)"#,
                         values: [.text("a"), .text("b"), .text("g")]
                     )

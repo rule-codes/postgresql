@@ -1,7 +1,7 @@
 #if Socket && !os(Windows)
     import Cardinal
-    import ISO_9075_Call_Level_Interface
-    import ISO_9075
+    import ISO_9075_3
+    import ISO_9075_2
     import PostgreSQL
     import PostgreSQL_Migrations
     import PostgreSQL_SQL
@@ -19,11 +19,11 @@
 
             var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
 
-            func code(_ statements: ISO.`9075`.Fragment...) async -> PostgreSQL.Error.Code? {
+            func code(_ statements: ISO.`9075`.`2`.Fragment...) async -> PostgreSQL.Error.Code? {
                 do throws(PostgreSQL.Error) {
                     try await database.write { connection throws(PostgreSQL.Error) in
                         for statement in statements {
-                            do throws(ISO.`9075`.Error) {
+                            do throws(ISO.`9075`.`3`.Error) {
                                 _ = try connection.execute(statement)
                             } catch {
                                 throw PostgreSQL.Error(error)
@@ -70,8 +70,8 @@
                         throw PostgreSQL.Error(kind: .value, message: "refused")
                     }
                 }
-                await #expect(throws: ISO.`9075`.Error.self) {
-                    try await database.write(transaction: .opened) { (connection: borrowing PostgreSQL.Connection) throws(ISO.`9075`.Error) -> Int in
+                await #expect(throws: ISO.`9075`.`3`.Error.self) {
+                    try await database.write(transaction: .opened) { (connection: borrowing PostgreSQL.Connection) throws(ISO.`9075`.`3`.Error) -> Int in
                         _ = try connection.execute("SELECT * FROM nowhere")
                         return 0
                     }
@@ -90,7 +90,7 @@
                 _ = try await database.execute("CREATE TABLE later (v INT UNIQUE DEFERRABLE INITIALLY DEFERRED)")
                 let refused = await #expect(throws: PostgreSQL.Error.self) {
                     try await database.write { (connection: borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) in
-                        do throws(ISO.`9075`.Error) {
+                        do throws(ISO.`9075`.`3`.Error) {
                             _ = try connection.execute("INSERT INTO later VALUES (1), (1)")
                         } catch {
                             throw PostgreSQL.Error(error)
@@ -101,19 +101,19 @@
             }
 
             @Test func `a notification of one's own and a copy from the client are both handled`() async throws {
-                _ = try await database.write { connection throws(ISO.`9075`.Error) in
+                _ = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     _ = try connection.execute("LISTEN own")
                     _ = try connection.execute("NOTIFY own")
                     return 0
                 }
-                let refused = await #expect(throws: ISO.`9075`.Error.self) { try await database.execute(#"COPY "scores" FROM STDIN"#) }
+                let refused = await #expect(throws: ISO.`9075`.`3`.Error.self) { try await database.execute(#"COPY "scores" FROM STDIN"#) }
                 #expect("\(String(describing: refused))".contains("COPY FROM STDIN is not supported"), "\(String(describing: refused))")
                 _ = try await database.execute("UNLISTEN own")
             }
 
             @Test func `rows of a table and of a pair of columns are read in batches`() async throws {
                 _ = try await database.execute(#"INSERT INTO "scores" ("player", "points") VALUES ('a', 1), ('b', 2)"#)
-                let read = try await database.read { connection throws(ISO.`9075`.Error) in
+                let read = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                     var table = try Score.cursor(connection, batch: 1)
                     var players: [String] = []
                     while let score = try table.next() { players.append(score.player) }

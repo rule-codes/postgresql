@@ -1,6 +1,6 @@
 public import Cardinal
 public import Difference
-internal import ISO_9075
+internal import ISO_9075_2
 public import SQL
 
 extension SQL.Query.Expression where QueryValue: FloatingPoint & SQL.Query.Bindable {
@@ -92,7 +92,7 @@ extension SQL.Query.Expression where QueryValue: Numeric & SQL.Query.Bindable {
         return SQL.Expression("width_bucket(\(self), \(low), \(high), \(raw: buckets.description))", as: Int.self)
     }
 
-    fileprivate var numeric: ISO.`9075`.Fragment {
+    fileprivate var numeric: ISO.`9075`.`2`.Fragment {
         "CAST(\(self) AS NUMERIC)"
     }
 }

@@ -1,7 +1,7 @@
 public import Byte
-public import IETF_RFC_4122
 internal import IETF_RFC_8259
-public import ISO_9075
+public import IETF_RFC_9562
+public import ISO_9075_2
 internal import JSON
 public import SQL
 public import Time
@@ -77,20 +77,20 @@ extension PostgreSQL.JSON.Row: SQL.Query.Decoder {
 
     public mutating func decode(_ columnType: Time.Instant.Type) throws(SQL.Query.Decoding.Error) -> Time.Instant? {
         guard let text = try next({ $0.string }) else { return nil }
-        do throws(ISO.`9075`.Value.Failure) {
+        do throws(ISO.`9075`.`2`.Value.Failure) {
             return try PostgreSQL.JSON.instant(text)
         } catch {
             throw .dataCorrupted("\(text) as a timestamp: \(error)")
         }
     }
 
-    public mutating func decode(_ columnType: ISO.`9075`.Value.Type) throws(SQL.Query.Decoding.Error) -> ISO.`9075`.Value? {
+    public mutating func decode(_ columnType: ISO.`9075`.`2`.Value.Type) throws(SQL.Query.Decoding.Error) -> ISO.`9075`.`2`.Value? {
         guard let value = try next() else { return nil }
         guard value.array != nil else { return .text(value.string ?? JSON(value).serialize(keys: .sorted)) }
         return Self.value(value)
     }
 
-    private static func value(_ value: IETF.RFC.`8259`.Value) -> ISO.`9075`.Value {
+    private static func value(_ value: IETF.RFC.`8259`.Value) -> ISO.`9075`.`2`.Value {
         switch value {
         case .null: return .null
         case .bool(let bool): return .bool(bool)
@@ -104,7 +104,7 @@ extension PostgreSQL.JSON.Row: SQL.Query.Decoder {
         }
     }
 
-    private static func kind(_ value: ISO.`9075`.Value) -> ISO.`9075`.Value.Kind? {
+    private static func kind(_ value: ISO.`9075`.`2`.Value) -> ISO.`9075`.`2`.Value.Kind? {
         switch value {
         case .bool: .bool
         case .decimal: .decimal
@@ -115,10 +115,10 @@ extension PostgreSQL.JSON.Row: SQL.Query.Decoder {
         }
     }
 
-    public mutating func decode(_ columnType: IETF.RFC.`4122`.UUID.Type) throws(SQL.Query.Decoding.Error) -> IETF.RFC.`4122`.UUID? {
+    public mutating func decode(_ columnType: IETF.RFC.`9562`.UUID.Type) throws(SQL.Query.Decoding.Error) -> IETF.RFC.`9562`.UUID? {
         guard let text = try next({ $0.string }) else { return nil }
         do {
-            return try IETF.RFC.`4122`.UUID(text)
+            return try IETF.RFC.`9562`.UUID(text)
         } catch {
             throw .dataCorrupted("\(text) as a UUID")
         }

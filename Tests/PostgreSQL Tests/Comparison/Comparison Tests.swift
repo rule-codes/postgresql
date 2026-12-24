@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -17,7 +17,7 @@ extension `Comparison Tests` {
             )
             #expect(
                 rendering
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"greatest("price_items"."price", "price_items"."comparePrice")"#,
                         values: []
                     )
@@ -30,7 +30,7 @@ extension `Comparison Tests` {
             )
             #expect(
                 rendering
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"least("price_items"."price", $1, "price_items"."comparePrice")"#,
                         values: [.double(100.0)]
                     )

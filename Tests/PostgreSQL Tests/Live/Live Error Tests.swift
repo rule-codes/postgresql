@@ -1,7 +1,7 @@
 #if Socket && !os(Windows)
     import IETF_RFC_3986
-    import ISO_9075_Call_Level_Interface
-    import ISO_9075
+    import ISO_9075_3
+    import ISO_9075_2
     import PostgreSQL
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
@@ -29,15 +29,15 @@
                 #expect(error?.detail?.contains("taken") == true)
                 #expect(error?.statement == #"INSERT INTO "keys" VALUES ('taken')"#)
                 let keys = try await database.read { connection in
-                    try connection.fetchAll(#"SELECT "key" FROM "keys" ORDER BY "key""#) { row throws(ISO.`9075`.Error) -> ISO.`9075`.Value in try row.value(at: 0) }
+                    try connection.fetchAll(#"SELECT "key" FROM "keys" ORDER BY "key""#) { row throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value in try row.value(at: 0) }
                 }
                 #expect(keys == [.text("taken")], "the failed write rolled back")
             }
 
             @Test func `the call-level interface carries the server's SQLSTATE as its diagnostic's state`() async throws {
                 _ = try await database.execute(#"INSERT INTO "keys" VALUES ('twice') ON CONFLICT DO NOTHING"#)
-                let error = await #expect(throws: ISO.`9075`.Error.self) {
-                    try await database.write { connection throws(ISO.`9075`.Error) in
+                let error = await #expect(throws: ISO.`9075`.`3`.Error.self) {
+                    try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                         _ = try connection.execute(#"INSERT INTO "keys" VALUES ('twice')"#)
                     }
                 }
@@ -46,7 +46,7 @@
                     return
                 }
                 #expect(diagnostic.state.rawValue == "23505")
-                #expect(diagnostic.state.class == ISO.`9075`.Diagnostic.State.integrityConstraintViolation.class)
+                #expect(diagnostic.state.class == ISO.`9075`.`3`.Diagnostic.State.integrityConstraintViolation.class)
             }
 
             @Test func `an error of the caller's own comes out unchanged`() async throws {
@@ -57,7 +57,7 @@
                     }
                 }
                 let count = try await database.read { connection in
-                    try connection.fetchAll(#"SELECT count(*) FROM "keys" WHERE "key" = 'refused'"#) { row throws(ISO.`9075`.Error) -> ISO.`9075`.Value in try row.value(at: 0) }
+                    try connection.fetchAll(#"SELECT count(*) FROM "keys" WHERE "key" = 'refused'"#) { row throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value in try row.value(at: 0) }
                 }
                 #expect(count == [.int(0)])
             }

@@ -1,6 +1,6 @@
 import Byte
-import IETF_RFC_4122
-import ISO_9075
+import IETF_RFC_9562
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -33,7 +33,7 @@ extension `Dialect Tests` {
             mutating func decode(_ columnType: String.Type) throws(SQL.Query.Decoding.Error) -> String? { text }
             mutating func decode(_ columnType: Bool.Type) throws(SQL.Query.Decoding.Error) -> Bool? { text.map { $0 == "t" } }
             mutating func decode(_ columnType: Time.Instant.Type) throws(SQL.Query.Decoding.Error) -> Time.Instant? { nil }
-            mutating func decode(_ columnType: IETF.RFC.`4122`.UUID.Type) throws(SQL.Query.Decoding.Error) -> IETF.RFC.`4122`.UUID? { nil }
+            mutating func decode(_ columnType: IETF.RFC.`9562`.UUID.Type) throws(SQL.Query.Decoding.Error) -> IETF.RFC.`9562`.UUID? { nil }
         }
     }
 }
@@ -41,21 +41,21 @@ extension `Dialect Tests` {
 extension `Dialect Tests` {
     @Suite struct `The PostgreSQL dialect` {
         @Test func `numbers its placeholders`() throws {
-            let rendering = try PostgreSQL().render("SELECT \(ISO.`9075`.Value.int(1)), \(ISO.`9075`.Value.text("a"))")
-            #expect(rendering == ISO.`9075`.Rendering(sql: "SELECT $1, $2", values: [.int(1), .text("a")]))
+            let rendering = try PostgreSQL().render("SELECT \(ISO.`9075`.`2`.Value.int(1)), \(ISO.`9075`.`2`.Value.text("a"))")
+            #expect(rendering == ISO.`9075`.`2`.Rendering(sql: "SELECT $1, $2", values: [.int(1), .text("a")]))
         }
 
         @Test func `inlines an instant as a UTC TIMESTAMPTZ`() throws {
             let instant = try Time.Instant(secondsSinceUnixEpoch: 1_767_225_600, nanosecondFraction: 250_000_000)
-            #expect(try PostgreSQL().inline("\(ISO.`9075`.Value.timestamp(instant))") == "TIMESTAMPTZ '2026-01-01 00:00:00.250+00'")
+            #expect(try PostgreSQL().inline("\(ISO.`9075`.`2`.Value.timestamp(instant))") == "TIMESTAMPTZ '2026-01-01 00:00:00.250+00'")
         }
 
         @Test func `inlines bytes as BYTEA`() throws {
-            #expect(try PostgreSQL().inline("\(ISO.`9075`.Value.blob([0x01, 0xAB].map(Byte.init(bitPattern:))))") == #"'\x01ab'::BYTEA"#)
+            #expect(try PostgreSQL().inline("\(ISO.`9075`.`2`.Value.blob([0x01, 0xAB].map(Byte.init(bitPattern:))))") == #"'\x01ab'::BYTEA"#)
         }
 
         @Test func `inlines array elements in the dialect`() throws {
-            #expect(try PostgreSQL().inline("\(ISO.`9075`.Value.array([.blob([Byte(bitPattern: 0xFF)])], of: .blob))") == #"ARRAY['\xff'::BYTEA]::BYTEA[]"#)
+            #expect(try PostgreSQL().inline("\(ISO.`9075`.`2`.Value.array([.blob([Byte(bitPattern: 0xFF)])], of: .blob))") == #"ARRAY['\xff'::BYTEA]::BYTEA[]"#)
         }
 
         @Test func `spells an absent primary key as DEFAULT`() {
@@ -93,7 +93,7 @@ extension `Dialect Tests` {
             #expect(String.declaration.name == "TEXT")
             #expect([Byte].declaration.name == "BYTEA")
             #expect(Time.Instant.declaration.name == "TIMESTAMPTZ")
-            #expect(IETF.RFC.`4122`.UUID.declaration.name == "UUID")
+            #expect(IETF.RFC.`9562`.UUID.declaration.name == "UUID")
             #expect(Int?.declaration.name == "BIGINT")
         }
 
@@ -113,16 +113,16 @@ extension `Dialect Tests` {
         @Test func `bind their elements as one array value`() throws {
             let array = PostgreSQL.Array<String>(["a", "b"])
             #expect(array.parameter == .array([.text("a"), .text("b")], of: .text))
-            #expect(try PostgreSQL().render(array.fragment) == ISO.`9075`.Rendering(sql: "$1", values: [.array([.text("a"), .text("b")], of: .text)]))
+            #expect(try PostgreSQL().render(array.fragment) == ISO.`9075`.`2`.Rendering(sql: "$1", values: [.array([.text("a"), .text("b")], of: .text)]))
         }
 
         @Test func `bind empty with their element kind`() throws {
-            #expect(try PostgreSQL().render(PostgreSQL.Array<Int>([]).fragment) == ISO.`9075`.Rendering(sql: "$1", values: [.array([], of: .int)]))
-            #expect(PostgreSQL.Array<IETF.RFC.`4122`.UUID>([]).parameter == .array([], of: .uuid))
+            #expect(try PostgreSQL().render(PostgreSQL.Array<Int>([]).fragment) == ISO.`9075`.`2`.Rendering(sql: "$1", values: [.array([], of: .int)]))
+            #expect(PostgreSQL.Array<IETF.RFC.`9562`.UUID>([]).parameter == .array([], of: .uuid))
         }
 
         @Test func `inline empty with their element type`() throws {
-            #expect(try PostgreSQL().inline("\(ISO.`9075`.Value.array([], of: .timestamp))") == "ARRAY[]::TIMESTAMPTZ[]")
+            #expect(try PostgreSQL().inline("\(ISO.`9075`.`2`.Value.array([], of: .timestamp))") == "ARRAY[]::TIMESTAMPTZ[]")
         }
 
         @Test func `render a typed empty array`() throws {
@@ -131,7 +131,7 @@ extension `Dialect Tests` {
 
         @Test func `construct an array from expressions`() throws {
             let rendering = try PostgreSQL().render(PostgreSQL.Array<Int>.of([1, 2]).fragment)
-            #expect(rendering == ISO.`9075`.Rendering(sql: "ARRAY[$1, $2]", values: [.int(1), .int(2)]))
+            #expect(rendering == ISO.`9075`.`2`.Rendering(sql: "ARRAY[$1, $2]", values: [.int(1), .int(2)]))
         }
 
         @Test func `decode the text format`() throws {

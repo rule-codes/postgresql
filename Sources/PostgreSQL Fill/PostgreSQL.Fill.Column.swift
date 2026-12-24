@@ -1,5 +1,5 @@
 #if Socket && !os(Windows)
-    import ISO_9075
+    import ISO_9075_2
     import PostgreSQL
     import PostgreSQL_SQL
 
@@ -19,12 +19,12 @@
     }
 
     extension PostgreSQL.Fill.Column {
-        func value(of row: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment? {
-            let number: ISO.`9075`.Fragment = "((\(row)) + 1)"
-            let cast = { (expression: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment in "CAST(\(expression) AS \(raw: declared))" }
+        func value(of row: ISO.`9075`.`2`.Fragment) -> ISO.`9075`.`2`.Fragment? {
+            let number: ISO.`9075`.`2`.Fragment = "((\(row)) + 1)"
+            let cast = { (expression: ISO.`9075`.`2`.Fragment) -> ISO.`9075`.`2`.Fragment in "CAST(\(expression) AS \(raw: declared))" }
             guard category != "A" else { return cast("'{}'") }
             guard labels.isEmpty else {
-                let values = labels.map { label -> ISO.`9075`.Fragment in "\(text: label)" }.joined(separator: ", ")
+                let values = labels.map { label -> ISO.`9075`.`2`.Fragment in "\(text: label)" }.joined(separator: ", ")
                 return cast("(ARRAY[\(values)])[1 + (\(row)) % \(raw: labels.count)]")
             }
             switch base {

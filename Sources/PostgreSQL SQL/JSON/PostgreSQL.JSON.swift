@@ -1,5 +1,5 @@
 internal import IETF_RFC_8259
-internal import ISO_9075
+internal import ISO_9075_2
 internal import JSON
 public import SQL
 internal import Time
@@ -47,11 +47,11 @@ extension PostgreSQL.JSON {
 }
 
 extension PostgreSQL.JSON {
-    static func textArray(_ elements: [String]) -> ISO.`9075`.Fragment {
+    static func textArray(_ elements: [String]) -> ISO.`9075`.`2`.Fragment {
         "\(PostgreSQL.Array<String>(elements))::text[]"
     }
 
-    static func textArrayLiteral(_ elements: [String]) -> ISO.`9075`.Fragment {
+    static func textArrayLiteral(_ elements: [String]) -> ISO.`9075`.`2`.Fragment {
         "\(text: "{" + elements.map(quotedArrayElement).joined(separator: ",") + "}")::text[]"
     }
 
@@ -59,7 +59,7 @@ extension PostgreSQL.JSON {
         "\"" + element.replacing("\\", with: "\\\\").replacing("\"", with: "\\\"") + "\""
     }
 
-    static func document(_ value: some Codable) -> ISO.`9075`.Fragment {
+    static func document(_ value: some Codable) -> ISO.`9075`.`2`.Fragment {
         "\(PostgreSQL.JSONB(value))::jsonb"
     }
 
@@ -74,12 +74,12 @@ extension PostgreSQL.JSON {
         return object
     }
 
-    static func instant(_ text: String) throws(ISO.`9075`.Value.Failure) -> Time.Instant {
+    static func instant(_ text: String) throws(ISO.`9075`.`2`.Value.Failure) -> Time.Instant {
         let time = text.firstIndex { $0 == "T" || $0 == " " }.map { text[$0...] } ?? text[text.endIndex...]
         let sign = time.lastIndex { $0 == "+" || $0 == "-" }
         let local = sign.map { text[..<$0] } ?? Substring(text)
-        let offset = try sign.map { index throws(ISO.`9075`.Value.Failure) in try offsetSeconds(text[index...]) } ?? 0
-        let instant = try ISO.`9075`.Literal.instant(time.isEmpty ? local + "T00:00:00" : String(local))
+        let offset = try sign.map { index throws(ISO.`9075`.`2`.Value.Failure) in try offsetSeconds(text[index...]) } ?? 0
+        let instant = try ISO.`9075`.`2`.Literal.instant(time.isEmpty ? local + "T00:00:00" : String(local))
         return Time.Instant(
             _unchecked: (),
             secondsSinceUnixEpoch: instant.seconds - offset,
@@ -87,10 +87,10 @@ extension PostgreSQL.JSON {
         )
     }
 
-    private static func offsetSeconds(_ offset: Substring) throws(ISO.`9075`.Value.Failure) -> Int64 {
+    private static func offsetSeconds(_ offset: Substring) throws(ISO.`9075`.`2`.Value.Failure) -> Int64 {
         let fields: [Int?] = offset.dropFirst().split(separator: ":").map { Int($0) }
         guard (1...2).contains(fields.count), let hours = fields[0], let minutes = fields.count == 2 ? fields[1] : 0 else {
-            throw ISO.`9075`.Value.Failure("\(offset) is not a time zone offset")
+            throw ISO.`9075`.`2`.Value.Failure("\(offset) is not a time zone offset")
         }
         let seconds = Int64(hours) * 3_600 + Int64(minutes) * 60
         return offset.first == "-" ? -seconds : seconds
@@ -98,8 +98,8 @@ extension PostgreSQL.JSON {
 
     static func fragments<each Value: SQL.Query.Expression>(
         _ values: repeat each Value
-    ) -> [ISO.`9075`.Fragment] {
-        var fragments: [ISO.`9075`.Fragment] = []
+    ) -> [ISO.`9075`.`2`.Fragment] {
+        var fragments: [ISO.`9075`.`2`.Fragment] = []
         for value in repeat each values {
             fragments.append(value.fragment)
         }
@@ -108,8 +108,8 @@ extension PostgreSQL.JSON {
 
     static func members<each Value: SQL.Query.Expression>(
         _ pairs: repeat (String, each Value)
-    ) -> [ISO.`9075`.Fragment] {
-        var members: [ISO.`9075`.Fragment] = []
+    ) -> [ISO.`9075`.`2`.Fragment] {
+        var members: [ISO.`9075`.`2`.Fragment] = []
         for pair in repeat each pairs {
             members.append("\(bind: pair.0), \(pair.1)")
         }

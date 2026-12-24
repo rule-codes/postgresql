@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -13,7 +13,7 @@ extension `Formatting Tests` {
         @Test func `to_char binds the format for timestamps and numbers`() throws {
             #expect(
                 try PostgreSQL().render(columns.issuedAt.formatted("YYYY-MM-DD").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"to_char("invoices"."issuedAt", $1)"#,
                         values: [.text("YYYY-MM-DD")]
                     )
@@ -26,7 +26,7 @@ extension `Formatting Tests` {
             let date: some SQL.Query.Expression<Time.Instant> = columns.reference.date(format: "YYYY-MM-DD")
             #expect(
                 try PostgreSQL().render(date.fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"to_date("invoices"."reference", $1)"#,
                         values: [.text("YYYY-MM-DD")]
                     )

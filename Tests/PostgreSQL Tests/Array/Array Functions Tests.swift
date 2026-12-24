@@ -1,6 +1,6 @@
 import Cardinal
 import Difference
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -15,7 +15,7 @@ extension `Array Tests` {
             let rendering = try PostgreSQL().render(article.tags.contains(PostgreSQL.Array<String>(["swift"])).fragment)
             #expect(
                 rendering
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"("articles"."tags" @> $1)"#,
                         values: [.array([.text("swift")], of: .text)]
                     )
@@ -49,7 +49,7 @@ extension `Array Tests` {
         @Test func `element edits bind the element`() throws {
             #expect(
                 try PostgreSQL().render(article.tags.appending("new").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"array_append("articles"."tags", $1)"#,
                         values: [.text("new")]
                     )
@@ -98,14 +98,14 @@ extension `Array Tests` {
         @Test func `text conversion binds its separator and null text`() throws {
             #expect(
                 try PostgreSQL().render(article.tags.joined(separator: ", ").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"array_to_string("articles"."tags", $1)"#,
                         values: [.text(", ")]
                     )
             )
             #expect(
                 try PostgreSQL().render(article.title.split(separator: " ", null: "-").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"string_to_array("articles"."title", $1, $2)"#,
                         values: [.text(" "), .text("-")]
                     )
@@ -115,7 +115,7 @@ extension `Array Tests` {
         @Test func `a filled array inlines its length`() throws {
             #expect(
                 try PostgreSQL().render(PostgreSQL.Array<Int>.fill(0, count: 3).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: "array_fill($1, ARRAY[3])",
                         values: [.int(0)]
                     )

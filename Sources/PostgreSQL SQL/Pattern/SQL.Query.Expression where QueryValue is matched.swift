@@ -1,5 +1,5 @@
 public import Cardinal
-internal import ISO_9075
+internal import ISO_9075_2
 public import SQL
 
 extension SQL.Query.Expression where QueryValue == String {
@@ -138,7 +138,7 @@ extension SQL.Query.Expression where QueryValue == String {
         )
     }
 
-    private static func literal(_ value: Cardinal) -> ISO.`9075`.Fragment {
+    private static func literal(_ value: Cardinal) -> ISO.`9075`.`2`.Fragment {
         "\(raw: value.description)"
     }
 
@@ -147,7 +147,7 @@ extension SQL.Query.Expression where QueryValue == String {
         _ pattern: some StringProtocol,
         escape: Character? = nil
     ) -> SQL.Expression<Bool> {
-        let clause: ISO.`9075`.Fragment = escape.map { " ESCAPE \(bind: String($0))" } ?? ""
+        let clause: ISO.`9075`.`2`.Fragment = escape.map { " ESCAPE \(bind: String($0))" } ?? ""
         return SQL.Expression(
             "(\(self) \(raw: `operator`) \(bind: String(pattern))\(clause))",
             as: Bool.self
@@ -156,17 +156,17 @@ extension SQL.Query.Expression where QueryValue == String {
 
     private func regexp(
         _ name: String,
-        _ arguments: [ISO.`9075`.Fragment],
-        _ options: [ISO.`9075`.Fragment?],
-        defaults: [ISO.`9075`.Fragment]
-    ) -> ISO.`9075`.Fragment {
+        _ arguments: [ISO.`9075`.`2`.Fragment],
+        _ options: [ISO.`9075`.`2`.Fragment?],
+        defaults: [ISO.`9075`.`2`.Fragment]
+    ) -> ISO.`9075`.`2`.Fragment {
         "\(raw: name)(\(([fragment] + arguments + Self.positional(options, defaults: defaults)).joined(separator: ", ")))"
     }
 
     private static func positional(
-        _ options: [ISO.`9075`.Fragment?],
-        defaults: [ISO.`9075`.Fragment]
-    ) -> [ISO.`9075`.Fragment] {
+        _ options: [ISO.`9075`.`2`.Fragment?],
+        defaults: [ISO.`9075`.`2`.Fragment]
+    ) -> [ISO.`9075`.`2`.Fragment] {
         zip(options, defaults).prefix((options.lastIndex { $0 != nil } ?? -1) + 1).map { $0 ?? $1 }
     }
 }

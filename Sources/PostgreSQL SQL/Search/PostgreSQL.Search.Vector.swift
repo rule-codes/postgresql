@@ -1,4 +1,4 @@
-public import ISO_9075
+public import ISO_9075_2
 public import SQL
 
 extension PostgreSQL.Search {
@@ -14,9 +14,9 @@ extension PostgreSQL.Search {
 extension PostgreSQL.Search.Vector: SQL.Query.Representable {}
 
 extension PostgreSQL.Search.Vector: SQL.Query.Bindable {
-    public var parameter: ISO.`9075`.Value { .text(text) }
+    public var parameter: ISO.`9075`.`2`.Value { .text(text) }
 
-    public var fragment: ISO.`9075`.Fragment { "CAST(\(parameter) AS TSVECTOR)" }
+    public var fragment: ISO.`9075`.`2`.Fragment { "CAST(\(parameter) AS TSVECTOR)" }
 }
 
 extension PostgreSQL.Search.Vector: SQL.Query.Decodable {

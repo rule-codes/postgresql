@@ -1,7 +1,7 @@
 #if Socket && !os(Windows)
-    internal import ISO_9075
+    internal import ISO_9075_2
 
-    extension ISO.`9075`.Value.Kind {
+    extension ISO.`9075`.`2`.Value.Kind {
         init?(information type: String) {
             switch type {
             case "smallint", "integer", "bigint": self = .int

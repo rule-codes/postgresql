@@ -1,4 +1,4 @@
-internal import ISO_9075
+internal import ISO_9075_2
 public import SQL
 
 extension PostgreSQL {
@@ -14,7 +14,7 @@ extension PostgreSQL.Text {
         separator: some SQL.Query.Expression<String>,
         _ values: repeat each Value
     ) -> some SQL.Query.Expression<String> {
-        var arguments: [ISO.`9075`.Fragment] = [separator.fragment]
+        var arguments: [ISO.`9075`.`2`.Fragment] = [separator.fragment]
         for value in repeat each values {
             arguments.append(value.fragment)
         }
@@ -26,7 +26,7 @@ extension PostgreSQL.Text {
         _ template: some SQL.Query.Expression<String>,
         _ arguments: repeat each Argument
     ) -> some SQL.Query.Expression<String> {
-        var fragments: [ISO.`9075`.Fragment] = [template.fragment]
+        var fragments: [ISO.`9075`.`2`.Fragment] = [template.fragment]
         for argument in repeat each arguments {
             fragments.append(argument.fragment)
         }

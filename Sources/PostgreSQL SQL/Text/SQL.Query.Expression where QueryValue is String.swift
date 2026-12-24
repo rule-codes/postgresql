@@ -1,5 +1,5 @@
 public import Cardinal
-internal import ISO_9075
+internal import ISO_9075_2
 public import SQL
 
 extension SQL.Query.Expression where QueryValue: _OptionalPromotable<String?> {
@@ -68,7 +68,7 @@ extension SQL.Query.Expression where QueryValue == String {
         from position: Cardinal,
         for length: Cardinal? = nil
     ) -> some SQL.Query.Expression<String> {
-        let count: ISO.`9075`.Fragment = length.map { " FOR \(raw: $0.description)" } ?? ""
+        let count: ISO.`9075`.`2`.Fragment = length.map { " FOR \(raw: $0.description)" } ?? ""
         return SQL.Expression(
             "overlay(\(self) PLACING \(replacement) FROM \(raw: position.description)\(count))",
             as: String.self
@@ -107,7 +107,7 @@ extension SQL.Query.Expression where QueryValue == String {
 
 extension SQL.Query.Expression where QueryValue: _OptionalPromotable<String?> {
     public func split(separator: String, null: String? = nil) -> some SQL.Query.Expression<PostgreSQL.Array<String?>?> {
-        let null: ISO.`9075`.Fragment = null.map { ", \(bind: $0)" } ?? ""
+        let null: ISO.`9075`.`2`.Fragment = null.map { ", \(bind: $0)" } ?? ""
         return SQL.Expression(
             "string_to_array(\(self), \(bind: separator)\(null))",
             as: PostgreSQL.Array<String?>?.self

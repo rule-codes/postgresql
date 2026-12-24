@@ -1,4 +1,4 @@
-internal import ISO_9075
+internal import ISO_9075_2
 public import SQL
 
 extension PostgreSQL.Trigger {
@@ -18,10 +18,10 @@ extension PostgreSQL.Trigger.Event: Sendable {}
 extension PostgreSQL.Trigger.Event: Hashable {}
 
 extension PostgreSQL.Trigger.Event {
-    var fragment: ISO.`9075`.Fragment {
+    var fragment: ISO.`9075`.`2`.Fragment {
         columns.isEmpty
             ? "\(raw: keyword)"
-            : "\(raw: keyword) OF \(columns.map { column -> ISO.`9075`.Fragment in "\(quote: column)" }.joined(separator: ", "))"
+            : "\(raw: keyword) OF \(columns.map { column -> ISO.`9075`.`2`.Fragment in "\(quote: column)" }.joined(separator: ", "))"
     }
 }
 

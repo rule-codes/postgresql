@@ -6,10 +6,10 @@
     extension PostgreSQL.Test.Database {
         struct Copy {
             let administration: Administration
-            let name: ISO.`9075`.Identifier
+            let name: ISO.`9075`.`2`.Identifier
             let database: PostgreSQL.Database
 
-            init(of template: ISO.`9075`.Identifier, on configuration: PostgreSQL.Configuration) async throws(PostgreSQL.Error) {
+            init(of template: ISO.`9075`.`2`.Identifier, on configuration: PostgreSQL.Configuration) async throws(PostgreSQL.Error) {
                 do throws(Async.Semaphore.Error) {
                     try await PostgreSQL.Scratch.slots.wait()
                 } catch {

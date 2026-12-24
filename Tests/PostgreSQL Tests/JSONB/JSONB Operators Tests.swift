@@ -1,7 +1,7 @@
 import Byte
 import Cardinal
 import Difference
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -13,21 +13,21 @@ extension `JSONB Tests` {
         @Test func `field binds the key`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.field("theme").fragment)
-                    == ISO.`9075`.Rendering(sql: #"("users"."settings" -> $1)"#, values: [.text("theme")])
+                    == ISO.`9075`.`2`.Rendering(sql: #"("users"."settings" -> $1)"#, values: [.text("theme")])
             )
         }
 
         @Test func `field as text binds the key`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.field("theme", as: String.self).fragment)
-                    == ISO.`9075`.Rendering(sql: #"("users"."settings" ->> $1)"#, values: [.text("theme")])
+                    == ISO.`9075`.`2`.Rendering(sql: #"("users"."settings" ->> $1)"#, values: [.text("theme")])
             )
         }
 
         @Test func `fields chain`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.field("preferences").field("ui").field("theme", as: String.self).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"((("users"."settings" -> $1) -> $2) ->> $3)"#,
                         values: [.text("preferences"), .text("ui"), .text("theme")]
                     )
@@ -37,25 +37,25 @@ extension `JSONB Tests` {
         @Test func `element inlines an integer index`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.element(at: 0).fragment)
-                    == ISO.`9075`.Rendering(sql: #"("users"."settings" -> 0)"#, values: [])
+                    == ISO.`9075`.`2`.Rendering(sql: #"("users"."settings" -> 0)"#, values: [])
             )
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.element(at: 1, as: String.self).fragment)
-                    == ISO.`9075`.Rendering(sql: #"("users"."settings" ->> 1)"#, values: [])
+                    == ISO.`9075`.`2`.Rendering(sql: #"("users"."settings" ->> 1)"#, values: [])
             )
         }
 
         @Test func `path extraction binds a text array`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.value(at: ["address", "city"]).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"("users"."settings" #> $1::text[])"#,
                         values: [.array([.text("address"), .text("city")], of: .text)]
                     )
             )
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.value(at: ["contact", "email"], as: String.self).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"("users"."settings" #>> $1::text[])"#,
                         values: [.array([.text("contact"), .text("email")], of: .text)]
                     )
@@ -76,7 +76,7 @@ extension `JSONB Tests` {
         @Test func `an empty path stays a typed empty array`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.value(at: []).fragment)
-                    == ISO.`9075`.Rendering(sql: #"("users"."settings" #> $1::text[])"#, values: [.array([], of: .text)])
+                    == ISO.`9075`.`2`.Rendering(sql: #"("users"."settings" #> $1::text[])"#, values: [.array([], of: .text)])
             )
         }
 
@@ -99,21 +99,21 @@ extension `JSONB Tests` {
         @Test func `key existence binds the key`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.hasKey("notifications").fragment)
-                    == ISO.`9075`.Rendering(sql: #"("users"."settings" ? $1)"#, values: [.text("notifications")])
+                    == ISO.`9075`.`2`.Rendering(sql: #"("users"."settings" ? $1)"#, values: [.text("notifications")])
             )
         }
 
         @Test func `any and all key existence bind a text array`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.hasAny(of: ["theme", "appearance"]).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"("users"."settings" ?| $1::text[])"#,
                         values: [.array([.text("theme"), .text("appearance")], of: .text)]
                     )
             )
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.hasAll(of: ["theme", "language"]).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"("users"."settings" ?& $1::text[])"#,
                         values: [.array([.text("theme"), .text("language")], of: .text)]
                     )
@@ -129,18 +129,18 @@ extension `JSONB Tests` {
         @Test func `deletion by key, keys, index and path`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.removing("theme").fragment)
-                    == ISO.`9075`.Rendering(sql: #"("users"."settings" - $1)"#, values: [.text("theme")])
+                    == ISO.`9075`.`2`.Rendering(sql: #"("users"."settings" - $1)"#, values: [.text("theme")])
             )
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.removing(keys: ["a", "b"]).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"("users"."settings" - $1::text[])"#,
                         values: [.array([.text("a"), .text("b")], of: .text)]
                     )
             )
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.removing(at: 2).fragment)
-                    == ISO.`9075`.Rendering(sql: #"("users"."settings" - 2)"#, values: [])
+                    == ISO.`9075`.`2`.Rendering(sql: #"("users"."settings" - 2)"#, values: [])
             )
             #expect(
                 Fixtures.User.columns.settings.removing(path: Fixtures.reservedPath).fragment.debugDescription
@@ -155,18 +155,18 @@ extension `JSONB Tests` {
             let _: PostgreSQL.JSON.Text?.Type = Fixtures.queryValue(of: Fixtures.User.columns.preferences.removing("k"))
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.metadata.removing("k").fragment)
-                    == ISO.`9075`.Rendering(sql: #"("users"."metadata" - $1)"#, values: [.text("k")])
+                    == ISO.`9075`.`2`.Rendering(sql: #"("users"."metadata" - $1)"#, values: [.text("k")])
             )
         }
 
         @Test func `jsonpath operators cast the bound path`() throws {
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.exists(path: "$.theme").fragment)
-                    == ISO.`9075`.Rendering(sql: #"("users"."settings" @? $1::jsonpath)"#, values: [.text("$.theme")])
+                    == ISO.`9075`.`2`.Rendering(sql: #"("users"."settings" @? $1::jsonpath)"#, values: [.text("$.theme")])
             )
             #expect(
                 try PostgreSQL().render(Fixtures.User.columns.settings.matches(path: #"$.age > 18"#).fragment)
-                    == ISO.`9075`.Rendering(sql: #"("users"."settings" @@ $1::jsonpath)"#, values: [.text("$.age > 18")])
+                    == ISO.`9075`.`2`.Rendering(sql: #"("users"."settings" @@ $1::jsonpath)"#, values: [.text("$.age > 18")])
             )
         }
 
@@ -174,7 +174,7 @@ extension `JSONB Tests` {
             let predicate = Fixtures.User.columns.settings.hasKey("theme") && Fixtures.User.columns.metadata.field("status", as: String.self).eq("active")
             #expect(
                 try PostgreSQL().render(predicate.fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"(("users"."settings" ? $1)) AND ((("users"."metadata" ->> $2)) = ($3))"#,
                         values: [.text("theme"), .text("status"), .text("active")]
                     )

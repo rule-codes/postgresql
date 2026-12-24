@@ -1,5 +1,5 @@
 public import Byte
-public import ISO_9075
+public import ISO_9075_2
 public import SQL
 
 extension PostgreSQL.JSON {
@@ -23,7 +23,7 @@ extension PostgreSQL.JSON.Text: CustomStringConvertible {
 extension PostgreSQL.JSON.Text: SQL.Query.Representable {}
 
 extension PostgreSQL.JSON.Text: SQL.Query.Bindable {
-    public var parameter: ISO.`9075`.Value { .json(bytes) }
+    public var parameter: ISO.`9075`.`2`.Value { .json(bytes) }
 }
 
 extension PostgreSQL.JSON.Text: SQL.Query.Decodable {

@@ -1,5 +1,5 @@
 #if Socket && !os(Windows)
-    package import ISO_9075
+    package import ISO_9075_2
     package import ISO_9945_Kernel_Process
     internal import ISO_9945_Kernel_System
     package import Async_Semaphore
@@ -27,10 +27,10 @@
             return Swift.String(repeating: "0", count: 8 - digits.count) + digits
         }()
 
-        package static func fresh() -> ISO.`9075`.Identifier {
+        package static func fresh() -> ISO.`9075`.`2`.Identifier {
             let process = ISO.`9945`.Kernel.Process.ID.current
             let random = Swift.String(UInt64.random(in: .min ... .max), radix: 16)
-            return ISO.`9075`.Identifier("\(prefix)\(machine)_p\(process)_\(random)")
+            return ISO.`9075`.`2`.Identifier("\(prefix)\(machine)_p\(process)_\(random)")
         }
 
         package static func isOrphaned(_ name: Swift.String) -> Bool {

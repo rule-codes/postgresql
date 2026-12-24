@@ -1,4 +1,4 @@
-internal import ISO_9075
+internal import ISO_9075_2
 
 extension PostgreSQL.Search {
     public struct Configuration: Sendable, Hashable {
@@ -12,11 +12,11 @@ extension PostgreSQL.Search {
 }
 
 extension PostgreSQL.Search.Configuration {
-    var fragment: ISO.`9075`.Fragment {
+    var fragment: ISO.`9075`.`2`.Fragment {
         "\(text: name)::regconfig"
     }
 
-    func vector(_ column: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+    func vector(_ column: ISO.`9075`.`2`.Fragment) -> ISO.`9075`.`2`.Fragment {
         "to_tsvector(\(fragment), \(column))"
     }
 }

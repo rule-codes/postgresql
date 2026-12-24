@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -24,7 +24,7 @@ extension `Time Tests` {
         func `extract renders integer fields`(field: PostgreSQL.Timestamp.Field<Int>, name: String) throws {
             #expect(
                 try PostgreSQL().render(timestamp.extract(field).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"EXTRACT(\#(name) FROM "events"."timestamp")"#,
                         values: []
                     )
@@ -41,7 +41,7 @@ extension `Time Tests` {
         @Test func `extract compares against a bound value`() throws {
             #expect(
                 try PostgreSQL().render(timestamp.extract(.year).eq(2024).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"(EXTRACT(YEAR FROM "events"."timestamp")) = ($1)"#,
                         values: [.int(2024)]
                     )
@@ -52,7 +52,7 @@ extension `Time Tests` {
         func `date_trunc inlines the precision`(precision: PostgreSQL.Timestamp.Precision) throws {
             #expect(
                 try PostgreSQL().render(timestamp.truncated(to: precision).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"DATE_TRUNC('\#(precision.rawValue)', "events"."timestamp")"#,
                         values: []
                     )

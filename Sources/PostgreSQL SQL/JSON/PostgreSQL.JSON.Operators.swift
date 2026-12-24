@@ -1,4 +1,4 @@
-internal import ISO_9075
+internal import ISO_9075_2
 
 extension PostgreSQL.JSON {
     public enum Operators: String, Sendable, Hashable, CaseIterable {
@@ -8,7 +8,7 @@ extension PostgreSQL.JSON {
 }
 
 extension PostgreSQL.JSON.Operators {
-    var suffix: ISO.`9075`.Fragment {
+    var suffix: ISO.`9075`.`2`.Fragment {
         switch self {
         case .jsonb: ""
         case .path: " \(raw: rawValue)"

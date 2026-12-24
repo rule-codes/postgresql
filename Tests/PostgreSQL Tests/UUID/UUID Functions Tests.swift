@@ -1,5 +1,5 @@
-import IETF_RFC_4122
-import ISO_9075
+import IETF_RFC_9562
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -18,7 +18,7 @@ extension `UUID Tests` {
         @Test func `v7 inlines the shift as an escaped interval literal`() throws {
             #expect(
                 try PostgreSQL().render(PostgreSQL.UUID.v7(shift: "-1 hour").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: "uuidv7('-1 hour'::interval)",
                         values: []
                     )

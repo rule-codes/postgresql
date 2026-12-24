@@ -2,7 +2,7 @@ public import Cardinal
 internal import Environment
 public import File_System
 public import IETF_RFC_3986
-public import ISO_9075
+public import ISO_9075_2
 public import PostgreSQL_SQL
 
 #if canImport(ISO_9945_Kernel_Identity)
@@ -33,7 +33,7 @@ extension PostgreSQL {
 
         public var timeout: Timeout
 
-        public var schemas: [ISO.`9075`.Identifier] = []
+        public var schemas: [ISO.`9075`.`2`.Identifier] = []
 
         public init(
             host: Host,

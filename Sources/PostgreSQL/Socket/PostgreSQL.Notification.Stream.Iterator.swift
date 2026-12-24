@@ -1,6 +1,6 @@
 #if Socket && !os(Windows)
     public import PostgreSQL_SQL
-    public import ISO_9075_Call_Level_Interface
+    public import ISO_9075_3
 
     extension PostgreSQL.Notification.Stream {
         public struct Iterator: AsyncIteratorProtocol {
@@ -21,11 +21,11 @@
     }
 
     extension PostgreSQL.Notification.Stream.Iterator {
-        public mutating func next() async throws(ISO.`9075`.Error) -> Payload? {
+        public mutating func next() async throws(ISO.`9075`.`3`.Error) -> Payload? {
             try await next(isolation: #isolation)
         }
 
-        public mutating func next(isolation actor: isolated (any Actor)?) async throws(ISO.`9075`.Error) -> Payload? {
+        public mutating func next(isolation actor: isolated (any Actor)?) async throws(ISO.`9075`.`3`.Error) -> Payload? {
             switch await payloads.next(isolation: actor) {
             case nil: return nil
             case .success(let payload): return try channel.decode(payload)

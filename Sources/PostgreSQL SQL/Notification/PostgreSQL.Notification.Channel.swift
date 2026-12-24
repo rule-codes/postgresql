@@ -1,17 +1,17 @@
-public import ISO_9075
-public import ISO_9075_Call_Level_Interface
+public import ISO_9075_2
+public import ISO_9075_3
 public import SQL
 
 extension PostgreSQL.Notification {
     public struct Channel<Payload> {
         public let name: String
-        let encoding: @Sendable (Payload) -> ISO.`9075`.Fragment
-        let decoding: @Sendable (String) throws(ISO.`9075`.Error) -> Payload
+        let encoding: @Sendable (Payload) -> ISO.`9075`.`2`.Fragment
+        let decoding: @Sendable (String) throws(ISO.`9075`.`3`.Error) -> Payload
 
         init(
             name: String,
-            encode: @escaping @Sendable (Payload) -> ISO.`9075`.Fragment,
-            decode: @escaping @Sendable (String) throws(ISO.`9075`.Error) -> Payload
+            encode: @escaping @Sendable (Payload) -> ISO.`9075`.`2`.Fragment,
+            decode: @escaping @Sendable (String) throws(ISO.`9075`.`3`.Error) -> Payload
         ) {
             precondition(!name.isEmpty, "a notification channel needs a name")
             precondition(name.utf8.count <= 63, "PostgreSQL truncates channel names beyond 63 bytes: \(name)")
@@ -27,7 +27,7 @@ extension PostgreSQL.Notification.Channel: Sendable {}
 
 extension PostgreSQL.Notification.Channel where Payload == String {
     public init(_ name: String) {
-        self.init(name: name, encode: { "\(ISO.`9075`.Value.text($0))" }, decode: { $0 })
+        self.init(name: name, encode: { "\(ISO.`9075`.`2`.Value.text($0))" }, decode: { $0 })
     }
 }
 
@@ -36,7 +36,7 @@ extension PostgreSQL.Notification.Channel where Payload: Codable & SendableMetat
         self.init(
             name: name,
             encode: { "\(PostgreSQL.JSONB($0).textBinding)" },
-            decode: { payload throws(ISO.`9075`.Error) in
+            decode: { payload throws(ISO.`9075`.`3`.Error) in
                 do throws(SQL.Query.Decoding.Error) {
                     return try PostgreSQL.JSONB<Payload>(text: payload).document
                 } catch {
@@ -52,7 +52,7 @@ extension PostgreSQL.Notification.Channel {
         SQL.Expression("SELECT pg_notify(\(bind: name), \(encoding(payload)))")
     }
 
-    public func decode(_ payload: String) throws(ISO.`9075`.Error) -> Payload {
+    public func decode(_ payload: String) throws(ISO.`9075`.`3`.Error) -> Payload {
         try decoding(payload)
     }
 }
@@ -64,7 +64,7 @@ extension PostgreSQL.Notification.Channel {
             encode: { change in
                 "json_build_object('operation', \(bind: change.operation.rawValue), 'new', \(PostgreSQL.Notification.Change<On>.json(change.new)), 'old', \(PostgreSQL.Notification.Change<On>.json(change.old)))::text"
             },
-            decode: { payload throws(ISO.`9075`.Error) in
+            decode: { payload throws(ISO.`9075`.`3`.Error) in
                 do throws(SQL.Query.Decoding.Error) {
                     return try PostgreSQL.Notification.Change<On>(json: payload)
                 } catch {

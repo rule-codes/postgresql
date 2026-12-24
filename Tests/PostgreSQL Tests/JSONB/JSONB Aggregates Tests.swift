@@ -1,5 +1,5 @@
 import Byte
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -39,7 +39,7 @@ extension `JSONB Tests` {
         @Test func `jsonb aggregate of a calculated expression`() throws {
             #expect(
                 try PostgreSQL().render((Fixtures.Order.columns.amount * 2.0).jsonb().fragment)
-                    == ISO.`9075`.Rendering(sql: #"jsonb_agg(("orders"."amount") * ($1))"#, values: [.double(2.0)])
+                    == ISO.`9075`.`2`.Rendering(sql: #"jsonb_agg(("orders"."amount") * ($1))"#, values: [.double(2.0)])
             )
         }
 

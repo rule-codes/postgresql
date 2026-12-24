@@ -1,7 +1,7 @@
 internal import Byte
 public import Cardinal
-internal import IETF_RFC_4122
-public import ISO_9075
+internal import IETF_RFC_9562
+public import ISO_9075_2
 public import SQL
 internal import Time
 
@@ -36,14 +36,14 @@ extension PostgreSQL.Array: SQL.Query.Representable {
 }
 
 extension PostgreSQL.Array: SQL.Query.Expression, SQL.Query.Bindable where Element: PostgreSQL.Declarable {
-    public var parameter: ISO.`9075`.Value {
+    public var parameter: ISO.`9075`.`2`.Value {
         .array(elements.map { Element(output: $0).parameter }, of: Element.declaration.kind)
     }
 }
 
 extension PostgreSQL.Array: SQL.Query.Decodable {
     public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
-        guard let value = try decoder.decode(ISO.`9075`.Value.self) else { throw .missingRequiredColumn }
+        guard let value = try decoder.decode(ISO.`9075`.`2`.Value.self) else { throw .missingRequiredColumn }
         let fields: [Field]
         switch value {
         case .array(let values, _):
@@ -80,7 +80,7 @@ extension PostgreSQL.Array {
     }
 }
 
-extension ISO.`9075`.Value {
+extension ISO.`9075`.`2`.Value {
     fileprivate var isArray: Bool {
         if case .array = self { true } else { false }
     }

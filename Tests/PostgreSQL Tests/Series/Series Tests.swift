@@ -1,6 +1,6 @@
 import Cardinal
 import Difference
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -14,14 +14,14 @@ extension `Series Tests` {
     @Suite struct `Set-returning series` {
         @Test func `an integer series binds its bounds`() throws {
             let rendering = try PostgreSQL().render(PostgreSQL.Series.generate(from: 1, through: 10).fragment)
-            #expect(rendering == ISO.`9075`.Rendering(sql: "generate_series($1, $2)", values: [.int(1), .int(10)]))
+            #expect(rendering == ISO.`9075`.`2`.Rendering(sql: "generate_series($1, $2)", values: [.int(1), .int(10)]))
         }
 
         @Test func `an integer series binds its step`() throws {
             let rendering = try PostgreSQL().render(PostgreSQL.Series.generate(from: 0, through: 100, by: 10).fragment)
             #expect(
                 rendering
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: "generate_series($1, $2, $3)",
                         values: [.int(0), .int(100), .int(10)]
                     )
@@ -58,7 +58,7 @@ extension `Series Tests` {
             let rendering = try PostgreSQL().render(title.regexpMatches("a+").fragment)
             #expect(
                 rendering
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"regexp_matches("posts"."title", $1, $2)"#,
                         values: [.text("a+"), .text("g")]
                     )
@@ -68,14 +68,14 @@ extension `Series Tests` {
         @Test func `regexp_split_to_table binds flags only when given`() throws {
             #expect(
                 try PostgreSQL().render(title.regexpSplitToTable(",").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"regexp_split_to_table("posts"."title", $1)"#,
                         values: [.text(",")]
                     )
             )
             #expect(
                 try PostgreSQL().render(title.regexpSplitToTable(",", flags: "i").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"regexp_split_to_table("posts"."title", $1, $2)"#,
                         values: [.text(","), .text("i")]
                     )

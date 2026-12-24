@@ -1,7 +1,7 @@
 #if Socket && !os(Windows)
     import Cardinal
-    import ISO_9075_Call_Level_Interface
-    import ISO_9075
+    import ISO_9075_3
+    import ISO_9075_2
     import PostgreSQL
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
@@ -44,13 +44,13 @@
             @Test func `a listener that the server keeps answering stays open past its heartbeat`() async throws {
                 let database = try Self.database(connections: 2, statement: .seconds(1))
                 let channel = PostgreSQL.Notification.Channel("beats")
-                let received = try await database.listen(on: channel) { stream throws(ISO.`9075`.Error) in
+                let received = try await database.listen(on: channel) { stream throws(ISO.`9075`.`3`.Error) in
                     do {
                         try await Task.sleep(for: .milliseconds(2_500))
                     } catch {
                         throw .execution("\(error)")
                     }
-                    try await database.write { connection throws(ISO.`9075`.Error) in
+                    try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                         try channel.notify("late").execute(connection)
                     }
                     var iterator = stream.makeAsyncIterator()

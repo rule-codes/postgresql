@@ -1,8 +1,8 @@
-internal import ISO_9075
+internal import ISO_9075_2
 
 extension PostgreSQL.Array {
     struct Field: Equatable {
-        let value: ISO.`9075`.Value
+        let value: ISO.`9075`.`2`.Value
     }
 }
 

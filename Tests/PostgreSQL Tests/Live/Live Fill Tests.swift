@@ -1,6 +1,6 @@
 #if Socket && !os(Windows)
     import Cardinal
-    import ISO_9075_Call_Level_Interface
+    import ISO_9075_3
     import PostgreSQL
     import PostgreSQL_Fill
     import PostgreSQL_SQL
@@ -38,9 +38,9 @@
                 return try await fill.run(on: PostgreSQL.Test.Database.database)
             }
 
-            static func count(_ condition: ISO.`9075`.Fragment) async throws -> String {
+            static func count(_ condition: ISO.`9075`.`2`.Fragment) async throws -> String {
                 let rows = try await PostgreSQL.Test.Database.database.read { connection in
-                    try connection.fetchAll("SELECT CAST(count(*) AS TEXT) FROM \(condition)") { row throws(ISO.`9075`.Error) in
+                    try connection.fetchAll("SELECT CAST(count(*) AS TEXT) FROM \(condition)") { row throws(ISO.`9075`.`3`.Error) in
                         try row.value(at: 0)
                     }
                 }

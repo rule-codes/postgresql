@@ -1,6 +1,6 @@
 import Cardinal
 import Difference
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -13,7 +13,7 @@ extension `Aggregate Tests` {
     @Suite struct `Aggregate array_agg` {
         @Test func `array_agg aggregates the expression`() throws {
             let rendering = try PostgreSQL().render(Fixtures.Customer.columns.name.array().fragment)
-            #expect(rendering == ISO.`9075`.Rendering(sql: #"array_agg("customers"."name")"#, values: []))
+            #expect(rendering == ISO.`9075`.`2`.Rendering(sql: #"array_agg("customers"."name")"#, values: []))
         }
 
         @Test func `distinct and order render inside the call`() throws {
@@ -56,7 +56,7 @@ extension `Aggregate Tests` {
     @Suite struct `Aggregate string_agg` {
         @Test func `string_agg binds the separator`() throws {
             let rendering = try PostgreSQL().render(Fixtures.Customer.columns.name.joined(", ").fragment)
-            #expect(rendering == ISO.`9075`.Rendering(sql: #"string_agg("customers"."name", $1)"#, values: [.text(", ")]))
+            #expect(rendering == ISO.`9075`.`2`.Rendering(sql: #"string_agg("customers"."name", $1)"#, values: [.text(", ")]))
         }
 
         @Test func `the separator defaults to a comma`() throws {
@@ -74,7 +74,7 @@ extension `Aggregate Tests` {
             let rendering = try PostgreSQL().render(Fixtures.Customer.columns.id.joined().fragment)
             #expect(
                 rendering
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"string_agg(CAST("customers"."id" AS TEXT), $1)"#,
                         values: [.text(",")]
                     )
@@ -136,7 +136,7 @@ extension `Aggregate Tests` {
             let rendering = try PostgreSQL().render(purchase.amount.percentile(continuous: 0.5).fragment)
             #expect(
                 rendering
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"percentile_cont($1) WITHIN GROUP (ORDER BY "purchases"."amount")"#,
                         values: [.double(0.5)]
                     )

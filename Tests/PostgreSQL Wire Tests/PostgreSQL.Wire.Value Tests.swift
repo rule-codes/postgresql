@@ -1,13 +1,13 @@
 import Byte
-import IETF_RFC_4122
-import ISO_9075
+import IETF_RFC_9562
+import ISO_9075_2
 import PostgreSQL_Wire
 import Testing
 import Time
 
 @Suite
 struct `PostgreSQL.Wire.Value Tests` {
-    func row() throws -> [ISO.`9075`.Value] {
+    func row() throws -> [ISO.`9075`.`2`.Value] {
         let backend = try Capture.binary.messages().backend
         var columns: [PostgreSQL.Wire.Column] = []
         for message in backend {
@@ -38,7 +38,7 @@ struct `PostgreSQL.Wire.Value Tests` {
         #expect(row[10] == .timestamp(Time.Instant(secondsSinceUnixEpoch: 1_709_164_800)))
         #expect(row[11] == .timestamp(try Time.Instant(secondsSinceUnixEpoch: 1_709_210_096, nanosecondFraction: 789_012_000)))
         #expect(row[12] == .timestamp(try Time.Instant(secondsSinceUnixEpoch: 946_684_799, nanosecondFraction: 500_000_000)))
-        #expect(row[13] == .uuid(try IETF.RFC.`4122`.UUID("0b6f5a52-6e0c-4c5f-9a61-1d2f0e7a3b44")))
+        #expect(row[13] == .uuid(try IETF.RFC.`9562`.UUID("0b6f5a52-6e0c-4c5f-9a61-1d2f0e7a3b44")))
         #expect(row[14] == .json([Byte](utf8: "{\"a\":1}")))
         #expect(row[15] == .json([Byte](utf8: "{\"a\": 1}")))
         #expect(row[16] == .array([.int(1), .int(2), .null], of: .int))
@@ -49,7 +49,7 @@ struct `PostgreSQL.Wire.Value Tests` {
     }
 
     @Test(arguments: [
-        ISO.`9075`.Value.null,
+        ISO.`9075`.`2`.Value.null,
         .bool(false),
         .int(-42),
         .double(-0.5),
@@ -58,7 +58,7 @@ struct `PostgreSQL.Wire.Value Tests` {
         .json([Byte](utf8: "[1]")),
         .decimal("-1.50"),
     ])
-    func `a bound value reads back as itself`(value: ISO.`9075`.Value) throws {
+    func `a bound value reads back as itself`(value: ISO.`9075`.`2`.Value) throws {
         #expect(try PostgreSQL.Wire.Value(value).value == value)
     }
 
@@ -73,7 +73,7 @@ struct `PostgreSQL.Wire.Value Tests` {
 
     @Test
     func `a UUID binds as its 16 bytes`() throws {
-        let uuid = try IETF.RFC.`4122`.UUID("0b6f5a52-6e0c-4c5f-9a61-1d2f0e7a3b44")
+        let uuid = try IETF.RFC.`9562`.UUID("0b6f5a52-6e0c-4c5f-9a61-1d2f0e7a3b44")
         let value = try PostgreSQL.Wire.Value(.uuid(uuid))
         #expect(value.bytes?.count == 16)
         #expect(try value.value == .uuid(uuid))
@@ -89,14 +89,14 @@ struct `PostgreSQL.Wire.Value Tests` {
 
     @Test
     func `an array keeps its NULL elements both ways`() throws {
-        let array = ISO.`9075`.Value.array([.int(1), .null, .int(3)], of: .int)
+        let array = ISO.`9075`.`2`.Value.array([.int(1), .null, .int(3)], of: .int)
         #expect(try PostgreSQL.Wire.Value(array).value == array)
     }
 
     @Test
     func `an array of another kind or of numeric is refused`() {
-        #expect(throws: ISO.`9075`.Value.Failure.self) { try PostgreSQL.Wire.Value(.array([.int(1), .text("2")], of: .int)) }
-        #expect(throws: ISO.`9075`.Value.Failure.self) { try PostgreSQL.Wire.Value(.array([], of: .decimal)) }
+        #expect(throws: ISO.`9075`.`2`.Value.Failure.self) { try PostgreSQL.Wire.Value(.array([.int(1), .text("2")], of: .int)) }
+        #expect(throws: ISO.`9075`.`2`.Value.Failure.self) { try PostgreSQL.Wire.Value(.array([], of: .decimal)) }
     }
 
     @Test(arguments: ["1", "-1.5", ".5", "1e10", "+2.5E-3", "NaN", "Infinity", "-Infinity"])
@@ -106,7 +106,7 @@ struct `PostgreSQL.Wire.Value Tests` {
 
     @Test(arguments: ["", "1.2.3", "e5", "1e", "one", "--1"])
     func `a text that is not a decimal is refused`(digits: String) {
-        #expect(throws: ISO.`9075`.Value.Failure.self) { try PostgreSQL.Wire.Value(.decimal(digits)) }
+        #expect(throws: ISO.`9075`.`2`.Value.Failure.self) { try PostgreSQL.Wire.Value(.decimal(digits)) }
     }
 
     @Test

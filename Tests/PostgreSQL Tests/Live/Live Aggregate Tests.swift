@@ -1,5 +1,5 @@
 #if Socket && !os(Windows)
-    import ISO_9075
+    import ISO_9075_2
     import PostgreSQL
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support

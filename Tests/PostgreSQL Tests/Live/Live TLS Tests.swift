@@ -1,7 +1,7 @@
 #if Socket && !os(Windows)
     import Foundation
     import Cardinal
-    import ISO_9075_Call_Level_Interface
+    import ISO_9075_3
     import PostgreSQL
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
@@ -32,7 +32,7 @@
                 defer { Task { await database.close() } }
                 let rows = try await database.read { connection in
                     try connection.fetchAll("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()") {
-                        row throws(ISO.`9075`.Error) -> ISO.`9075`.Value in try row.value(at: 0)
+                        row throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value in try row.value(at: 0)
                     }
                 }
                 return rows == [.bool(true)]

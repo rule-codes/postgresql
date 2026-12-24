@@ -1,6 +1,6 @@
 public import Byte
-public import IETF_RFC_4122
-internal import ISO_9075
+public import IETF_RFC_9562
+internal import ISO_9075_2
 public import SQL
 public import Time
 
@@ -68,7 +68,7 @@ extension Time.Instant: PostgreSQL.Declarable {
     public static var declaration: PostgreSQL.Declaration { .init("TIMESTAMPTZ", .timestamp) }
 }
 
-extension IETF.RFC.`4122`.UUID: PostgreSQL.Declarable {
+extension IETF.RFC.`9562`.UUID: PostgreSQL.Declarable {
     public static var declaration: PostgreSQL.Declaration { .init("UUID", .uuid) }
 }
 

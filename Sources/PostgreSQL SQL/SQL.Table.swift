@@ -1,4 +1,4 @@
-internal import ISO_9075
+internal import ISO_9075_2
 public import SQL
 
 extension SQL.Table {
@@ -65,7 +65,7 @@ extension SQL.Table {
         operators: PostgreSQL.JSON.Operators = .jsonb
     ) -> SQL.Expression<()> {
         let columnName = columns[keyPath: column].name
-        let suffix: ISO.`9075`.Fragment = method == .gin ? operators.suffix : ""
+        let suffix: ISO.`9075`.`2`.Fragment = method == .gin ? operators.suffix : ""
         return SQL.Expression(
             "CREATE INDEX \(quote: name ?? "idx_\(primary.name)_\(columnName)_\(method.rawValue.lowercased())") ON \(Self.self) USING \(raw: method.rawValue) (\(quote: columnName)\(suffix))"
         )
@@ -79,7 +79,7 @@ extension SQL.Table {
         operators: PostgreSQL.JSON.Operators = .jsonb
     ) -> SQL.Expression<()> {
         let columnName = columns[keyPath: column].name
-        let suffix: ISO.`9075`.Fragment = method == .gin ? operators.suffix : ""
+        let suffix: ISO.`9075`.`2`.Fragment = method == .gin ? operators.suffix : ""
         return SQL.Expression(
             "CREATE INDEX \(quote: name ?? "idx_\(primary.name)_\(columnName)_\(path.joined(separator: "_"))_\(method.rawValue.lowercased())") ON \(Self.self) USING \(raw: method.rawValue) ((\(quote: columnName) #> \(PostgreSQL.JSON.textArrayLiteral(path)))\(suffix))"
         )
@@ -94,7 +94,7 @@ extension SQL.Table {
         configuration: PostgreSQL.Search.Configuration
     ) -> SQL.Expression<()> {
         precondition(!sources.isEmpty, "a search vector needs at least one source column")
-        let vector = sources.map { source -> ISO.`9075`.Fragment in
+        let vector = sources.map { source -> ISO.`9075`.`2`.Fragment in
             "setweight(to_tsvector(\(configuration.fragment), coalesce(\(quote: source.column), '')), \(text: source.weight.rawValue))"
         }
         return SQL.Expression(

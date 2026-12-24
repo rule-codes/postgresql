@@ -1,6 +1,6 @@
 import Cardinal
 import Difference
-import ISO_9075
+import ISO_9075_2
 import PostgreSQL
 import PostgreSQL_SQL
 import SQL
@@ -13,7 +13,7 @@ extension `Text Tests` {
         let nickname = Fixtures.Person.columns.nickname
 
         @Test func `initcap wraps the column`() throws {
-            #expect(try PostgreSQL().render(name.initcap().fragment) == ISO.`9075`.Rendering(sql: #"initcap("people"."name")"#, values: []))
+            #expect(try PostgreSQL().render(name.initcap().fragment) == ISO.`9075`.`2`.Rendering(sql: #"initcap("people"."name")"#, values: []))
         }
 
         @Test func `initcap keeps an optional column optional`() throws {
@@ -31,7 +31,7 @@ extension `Text Tests` {
         @Test func `lpad inlines the length and binds the fill`() throws {
             #expect(
                 try PostgreSQL().render(name.lpad(to: 10, with: "*").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"lpad("people"."name", 10, $1)"#,
                         values: [.text("*")]
                     )
@@ -41,7 +41,7 @@ extension `Text Tests` {
         @Test func `rpad fills with a space by default`() throws {
             #expect(
                 try PostgreSQL().render(name.rpad(to: 5).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"rpad("people"."name", 5, $1)"#,
                         values: [.text(" ")]
                     )
@@ -56,7 +56,7 @@ extension `Text Tests` {
         @Test func `split_part binds the delimiter`() throws {
             #expect(
                 try PostgreSQL().render(name.splitPart(delimiter: "-", field: 2).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"split_part("people"."name", $1, 2)"#,
                         values: [.text("-")]
                     )
@@ -66,7 +66,7 @@ extension `Text Tests` {
         @Test func `position renders the IN form`() throws {
             #expect(
                 try PostgreSQL().render(name.position(of: "an").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"position($1 IN "people"."name")"#,
                         values: [.text("an")]
                     )
@@ -76,7 +76,7 @@ extension `Text Tests` {
         @Test func `starts_with binds the prefix`() throws {
             #expect(
                 try PostgreSQL().render(name.startsWith("Al").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"starts_with("people"."name", $1)"#,
                         values: [.text("Al")]
                     )
@@ -86,7 +86,7 @@ extension `Text Tests` {
         @Test func `translate binds both character sets`() throws {
             #expect(
                 try PostgreSQL().render(name.translate(from: "ab", to: "xy").fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"translate("people"."name", $1, $2)"#,
                         values: [.text("ab"), .text("xy")]
                     )
@@ -96,7 +96,7 @@ extension `Text Tests` {
         @Test func `overlay with and without a length`() throws {
             #expect(
                 try PostgreSQL().render(name.overlay(placing: "xx", from: 2, for: 3).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"overlay("people"."name" PLACING $1 FROM 2 FOR 3)"#,
                         values: [.text("xx")]
                     )
@@ -121,13 +121,13 @@ extension `Text Tests` {
         }
 
         @Test func `chr inlines the code`() throws {
-            #expect(try PostgreSQL().render(PostgreSQL.Text.chr("A").fragment) == ISO.`9075`.Rendering(sql: "chr(65)", values: []))
+            #expect(try PostgreSQL().render(PostgreSQL.Text.chr("A").fragment) == ISO.`9075`.`2`.Rendering(sql: "chr(65)", values: []))
         }
 
         @Test func `concat_ws binds the separator and lists the values`() throws {
             #expect(
                 try PostgreSQL().render(PostgreSQL.Text.concatenate(separator: ", ", name, nickname).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"concat_ws($1, "people"."name", "people"."nickname")"#,
                         values: [.text(", ")]
                     )
@@ -137,7 +137,7 @@ extension `Text Tests` {
         @Test func `format binds the template and lists the arguments`() throws {
             #expect(
                 try PostgreSQL().render(PostgreSQL.Text.format("Hello %s, %s", name, 42).fragment)
-                    == ISO.`9075`.Rendering(
+                    == ISO.`9075`.`2`.Rendering(
                         sql: #"format($1, "people"."name", $2)"#,
                         values: [.text("Hello %s, %s"), .int(42)]
                     )

@@ -1,18 +1,18 @@
 internal import Byte
-internal import IETF_RFC_4122
-public import ISO_9075
+internal import IETF_RFC_9562
+public import ISO_9075_2
 internal import Time
 
-extension PostgreSQL: ISO.`9075`.Dialect {
+extension PostgreSQL: ISO.`9075`.`2`.Dialect {
     public func placeholder(_ position: Ordinal) -> String { "$\(position)" }
 
-    public func literal(_ value: ISO.`9075`.Value) throws(ISO.`9075`.Value.Failure) -> String {
+    public func literal(_ value: ISO.`9075`.`2`.Value) throws(ISO.`9075`.`2`.Value.Failure) -> String {
         switch value {
         case .timestamp(let instant):
-            "TIMESTAMPTZ " + ISO.`9075`.Literal.character(try ISO.`9075`.Literal.timestamp(instant) + "+00")
+            "TIMESTAMPTZ " + ISO.`9075`.`2`.Literal.character(try ISO.`9075`.`2`.Literal.timestamp(instant) + "+00")
 
         case .blob(let bytes):
-            ISO.`9075`.Literal.character(
+            ISO.`9075`.`2`.Literal.character(
                 "\\x"
                     + bytes.map { byte in
                         let hex = String(byte.bitPattern, radix: 16)
@@ -21,7 +21,7 @@ extension PostgreSQL: ISO.`9075`.Dialect {
             ) + "::BYTEA"
 
         case .array(let values, let kind):
-            "ARRAY[" + (try values.map { value throws(ISO.`9075`.Value.Failure) in try literal(value) }).joined(separator: ", ") + "]::"
+            "ARRAY[" + (try values.map { value throws(ISO.`9075`.`2`.Value.Failure) in try literal(value) }).joined(separator: ", ") + "]::"
                 + typeName(kind) + "[]"
 
         default:
@@ -58,7 +58,7 @@ extension PostgreSQL: ISO.`9075`.Dialect {
 }
 
 extension PostgreSQL {
-    private func typeName(_ kind: ISO.`9075`.Value.Kind) -> String {
+    private func typeName(_ kind: ISO.`9075`.`2`.Value.Kind) -> String {
         switch kind {
         case .bool: Bool.declaration.name
         case .int: Int64.declaration.name
@@ -66,7 +66,7 @@ extension PostgreSQL {
         case .text: String.declaration.name
         case .blob: [Byte].declaration.name
         case .timestamp: Time.Instant.declaration.name
-        case .uuid: IETF.RFC.`4122`.UUID.declaration.name
+        case .uuid: IETF.RFC.`9562`.UUID.declaration.name
         case .decimal: "NUMERIC"
         case .json: "JSONB"
         }

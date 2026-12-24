@@ -1,7 +1,7 @@
 #if Socket && !os(Windows)
     import Byte
-    import IETF_RFC_4122
-    import ISO_9075
+    import IETF_RFC_9562
+    import ISO_9075_2
     import PostgreSQL
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
@@ -13,7 +13,7 @@
         @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: []))
         struct `Live array decoding` {
             func read<Element: SQL.Query.Bindable & SQL.Query.Decodable>(
-                _ sql: ISO.`9075`.Fragment,
+                _ sql: ISO.`9075`.`2`.Fragment,
                 as _: Element.Type
             ) async throws -> [Element.QueryOutput] where Element.QueryOutput: Sendable {
                 try await Fixtures.value(of: SQL.Expression(sql, as: PostgreSQL.Array<Element>.self))
@@ -40,10 +40,10 @@
                 #expect(try await read(#"CAST('{"2026-01-02 03:04:05+00","2026-01-02T03:04:05+00"}' AS text)"#, as: Time.Instant.self) == [instant, instant])
                 await #expect(throws: (any Swift.Error).self) { try await read("CAST('{soon}' AS text)", as: Time.Instant.self) }
                 let uuid = "0190b8a4-8a4e-7d2e-9f1c-3b2a1d0e4f5a"
-                let expected = try IETF.RFC.`4122`.UUID(uuid)
-                #expect(try await read("ARRAY['\(raw: uuid)']::uuid[]", as: IETF.RFC.`4122`.UUID.self) == [expected])
-                #expect(try await read("CAST('{\(raw: uuid)}' AS text)", as: IETF.RFC.`4122`.UUID.self) == [expected])
-                await #expect(throws: (any Swift.Error).self) { try await read("CAST('{none}' AS text)", as: IETF.RFC.`4122`.UUID.self) }
+                let expected = try IETF.RFC.`9562`.UUID(uuid)
+                #expect(try await read("ARRAY['\(raw: uuid)']::uuid[]", as: IETF.RFC.`9562`.UUID.self) == [expected])
+                #expect(try await read("CAST('{\(raw: uuid)}' AS text)", as: IETF.RFC.`9562`.UUID.self) == [expected])
+                await #expect(throws: (any Swift.Error).self) { try await read("CAST('{none}' AS text)", as: IETF.RFC.`9562`.UUID.self) }
             }
 
             @Test func `an element that is itself an array is read from its text`() async throws {
