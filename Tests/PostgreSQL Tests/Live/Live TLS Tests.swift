@@ -27,12 +27,14 @@
 
             static var mismatched: String { ProcessInfo.processInfo.environment["POSTGRES_TLS_MISMATCHED_HOST"]! }
 
-            func encrypted(_ configuration: PostgreSQL.Configuration) async throws -> Bool {
+            func encrypted(_ configuration: PostgreSQL.Configuration) async throws(PostgreSQL.Error) -> Bool {
                 let database = try PostgreSQL.Database(configuration: configuration)
                 defer { Task { await database.close() } }
-                let rows = try await database.read { connection in
-                    try connection.fetchAll("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()") {
-                        row throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value in try row.value(at: 0)
+                let rows = try await database.read { connection throws(PostgreSQL.Error) in
+                    try connection.failing { connection throws(ISO.`9075`.`3`.Error) in
+                        try connection.fetchAll("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()") {
+                            row throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value in try row.value(at: 0)
+                        }
                     }
                 }
                 return rows == [.bool(true)]
