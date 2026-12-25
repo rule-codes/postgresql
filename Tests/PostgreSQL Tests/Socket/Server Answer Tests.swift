@@ -78,6 +78,81 @@
                 #expect(try await connecting([password, ready]) == nil)
             }
 
+            @Test func `a cancel request that the server answers instead of closing its connection is not certain to be processed`() async throws {
+                let io = try IO<Socket.Capabilities>.platform()
+                let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+                let address = try listener.address
+                guard case .ipv4(let bound)? = address else {
+                    await listener.close()
+                    Issue.record("the listener has no IPv4 address")
+                    return
+                }
+                let configuration = PostgreSQL.Configuration(
+                    host: try .init("127.0.0.1"),
+                    port: .init(bound.port.rawValue),
+                    user: "u",
+                    database: "d",
+                    tls: .disabled
+                )
+                let asked = Task {
+                    try await PostgreSQL.Link.cancel(configuration, process: 1, key: [1, 2, 3, 4].map(Byte.init(bitPattern:)), io: io)
+                }
+                let accepted = try await listener.accept()
+                await Self.answer(with: [Self.failure], on: accepted.connection)
+                let error = await #expect(throws: PostgreSQL.Error.self) { try await asked.value }
+                #expect(error?.kind == .server)
+                await listener.close()
+            }
+
+            static let failure: [UInt8] = message("E", Array("SERROR\0C57014\0Mcanceling statement due to user request\0\0".utf8))
+
+            static func message(_ type: Unicode.Scalar, _ body: [UInt8]) -> [UInt8] {
+                [UInt8(ascii: type), 0, 0, 0, UInt8(body.count + 4)] + body
+            }
+
+            static func complete(_ tag: String, status: Unicode.Scalar) -> [UInt8] {
+                message("1", []) + message("2", []) + message("n", []) + message("C", Array("\(tag)\0".utf8)) + message("Z", [UInt8(ascii: status)])
+            }
+
+            @Test func `a rollback that a cancel request stops is sent again, and the body's error comes out`() async throws {
+                let io = try IO<Socket.Capabilities>.platform()
+                let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+                let address = try listener.address
+                guard case .ipv4(let bound)? = address else {
+                    await listener.close()
+                    Issue.record("the listener has no IPv4 address")
+                    return
+                }
+                var configuration = PostgreSQL.Configuration(
+                    host: try .init("127.0.0.1"),
+                    port: .init(bound.port.rawValue),
+                    user: "u",
+                    database: "d",
+                    tls: .disabled
+                )
+                configuration.poolSize = 1
+                let database = try PostgreSQL.Database(configuration: configuration)
+                let writing = Task {
+                    try await database.write { (_: borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) in
+                        throw PostgreSQL.Error(kind: .value, message: "refused")
+                    }
+                }
+                let accepted = try await listener.accept()
+                await Self.answer(
+                    with: [
+                        Self.message("R", [0, 0, 0, 0]) + Self.message("Z", [UInt8(ascii: "I")]),
+                        Self.complete("BEGIN", status: "T"),
+                        Self.failure + Self.message("Z", [UInt8(ascii: "E")]),
+                        Self.complete("ROLLBACK", status: "I"),
+                    ],
+                    on: accepted.connection
+                )
+                let error = await #expect(throws: PostgreSQL.Error.self) { try await writing.value }
+                #expect(error?.kind == .value)
+                await database.close()
+                await listener.close()
+            }
+
             @Test func `a server that accepts TLS and then speaks something else fails the handshake`() async throws {
                 let failure = try await connecting([[UInt8(ascii: "S")], [UInt8](repeating: 0x20, count: 64)], tls: .required)
                 #expect(failure?.kind == .tls)

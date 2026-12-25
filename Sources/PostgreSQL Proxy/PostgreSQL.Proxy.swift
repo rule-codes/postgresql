@@ -78,6 +78,12 @@
             for link in links { await link.ended() }
         }
 
+        package func hold() -> Hold {
+            let hold = Hold()
+            state.lock.withLock { $0.hold = hold }
+            return hold
+        }
+
         package func heal() {
             state.lock.withLock { $0.reception = .forwarded }
         }
@@ -117,7 +123,7 @@
                         let link = Link()
                         link.silence()
                         state.lock.withLock { $0.links.append(link) }
-                        link.relay(accepted.connection, to: nil)
+                        link.relay(accepted.connection, to: nil, on: state)
 
                     case .forwarded:
                         let server: Socket.Connection
@@ -132,7 +138,7 @@
                             state.links.append(link)
                             state.forwarded += 1
                         }
-                        link.relay(accepted.connection, to: server)
+                        link.relay(accepted.connection, to: server, on: state)
                     }
                 }
                 await listener.close()

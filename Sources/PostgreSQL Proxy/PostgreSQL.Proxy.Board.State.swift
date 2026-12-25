@@ -7,6 +7,7 @@
             var reception: PostgreSQL.Proxy.Reception = .forwarded
             var links: [PostgreSQL.Proxy.Link] = []
             var forwarded = 0
+            var hold: PostgreSQL.Proxy.Hold?
         }
     }
 #endif

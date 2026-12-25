@@ -47,18 +47,28 @@
             io: IO<Socket.Capabilities>
         ) async throws(PostgreSQL.Error) {
             let connection = try await Self.connect(try await Self.addresses(configuration), io: io)
-            let writer = connection.writer
+            var writer = connection.writer
+            var answers = Stream.Messages(connection.reader, Decoder(phase: .messages), limit: Cardinal(UInt(1 << 16)), piece: 1)
             var bytes: [Byte] = []
             PostgreSQL.Wire.Frontend.serialize(.cancel(process: process, key: key), into: &bytes)
+            var failure: PostgreSQL.Error?
             do throws(Socket.Failure) {
-                try await writer.finish(bytes.span, ())
+                try await writer.write(bytes.span)
             } catch {
-                await connection.reader.close()
-                throw PostgreSQL.Error(kind: .connect, message: "sending the cancel request failed: \(error)")
+                failure = PostgreSQL.Error(kind: .connect, message: "sending the cancel request failed: \(error)")
             }
-            var answer = Stream.Messages(connection.reader, Decoder(phase: .messages), limit: Cardinal(UInt(1 << 16)), piece: 1)
-            do { _ = try await answer.next() } catch {}
-            await answer.surrender().close()
+            if failure == nil {
+                do throws(Stream.Messages<Socket.Reader, Decoder>.Failure) {
+                    if let answer = try await answers.next() {
+                        failure = PostgreSQL.Error(kind: .server, message: "the server answered the cancel request with \(answer)")
+                    }
+                } catch {
+                    failure = PostgreSQL.Error(kind: .closed, message: "the server did not close the cancel request's connection: \(error)")
+                }
+            }
+            await writer.close()
+            await answers.surrender().close()
+            if let failure { throw failure }
         }
     }
 

@@ -52,7 +52,7 @@
             } onCancel: {
                 stopping.start { await self.stop(core) }
             }
-            await stopping.ended()
+            if await !stopping.ended() { lease.session.breaks() }
             return (outcome, !core.hasAnswered)
         }
 
@@ -72,26 +72,30 @@
     }
 
     extension PostgreSQL.Database.Engine {
-        private func stop(_ core: PostgreSQL.Connection.Core) async {
-            guard core.isAsking else { return }
+        private func stop(_ core: PostgreSQL.Connection.Core) async -> Bool {
+            guard core.isAsking else { return true }
             let session = core.session
             let clock = ContinuousClock()
             let asking = Task {
                 do throws(PostgreSQL.Error) {
                     try await PostgreSQL.Link.cancel(configuration, process: session.process, key: session.key, io: io)
-                } catch {}
+                    return true
+                } catch {
+                    return false
+                }
             }
             let limit = Task {
                 do { try await clock.sleep(for: .seconds(1)) } catch { return }
                 asking.cancel()
             }
-            await asking.value
+            let isProcessed = await asking.value
             limit.cancel()
             let deadline = clock.now + .seconds(1)
             while core.isAsking, clock.now < deadline {
                 do { try await clock.sleep(for: .milliseconds(10)) } catch { break }
             }
             if core.isAsking { core.abandon() }
+            return isProcessed
         }
     }
 #endif

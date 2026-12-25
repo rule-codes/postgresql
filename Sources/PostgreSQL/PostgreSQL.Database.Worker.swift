@@ -50,10 +50,19 @@
             return value
         }
 
+        private static func undo(_ core: PostgreSQL.Connection.Core) throws(PostgreSQL.Error) {
+            do throws(PostgreSQL.Error) {
+                try core.run("ROLLBACK")
+            } catch {
+                guard error.code == .queryCanceled else { throw error }
+                try core.run("ROLLBACK")
+            }
+        }
+
         private static func rollback(_ core: PostgreSQL.Connection.Core, after reason: Swift.String) -> PostgreSQL.Error? {
             guard !core.isAbandoned else { return nil }
             do throws(PostgreSQL.Error) {
-                try core.run("ROLLBACK")
+                try Self.undo(core)
                 return nil
             } catch {
                 return PostgreSQL.Error(

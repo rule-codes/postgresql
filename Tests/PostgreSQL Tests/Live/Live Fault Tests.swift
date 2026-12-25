@@ -22,6 +22,55 @@
                 await PostgreSQL.Test.Cancellation.check(configuration: PostgreSQL.Test.Database.database.configuration)
             }
 
+            private static func waits(for lock: PostgreSQL.Database) async throws {
+                while true {
+                    let waiting = try await lock.read { connection in
+                        try connection.fetchAll(
+                            """
+                            SELECT COUNT(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted
+                            AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+                            """
+                        ) { row throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value in try row.value(at: 0) }
+                    }
+                    if waiting == [.int(1)] { return }
+                    try await Task.sleep(for: .milliseconds(10))
+                }
+            }
+
+            @Test(.timeLimit(.minutes(1)))
+            func `a cancel request that arrives after its statement ended does not stop the next statement`() async throws {
+                let proxy = try await PostgreSQL.Proxy(to: PostgreSQL.Test.Database.database.configuration)
+                var configuration = proxy.configuration
+                configuration.poolSize = 1
+                let database = try PostgreSQL.Database(configuration: configuration)
+                var direct = PostgreSQL.Test.Database.database.configuration
+                direct.poolSize = 1
+                let lock = try PostgreSQL.Database(configuration: direct)
+                let waiting = { @Sendable () async throws(ISO.`9075`.`3`.Error) in
+                    try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                        let _: Cardinal = try connection.execute("SELECT pg_advisory_xact_lock(1)")
+                    }
+                }
+                _ = try await lock.execute("SELECT pg_advisory_lock(1)")
+                let first = Task { try await waiting() }
+                try await Self.waits(for: lock)
+                let hold = proxy.hold()
+                first.cancel()
+                await hold.arrived()
+                _ = try await lock.execute("SELECT pg_advisory_unlock(1)")
+                _ = await first.result
+
+                _ = try await lock.execute("SELECT pg_advisory_lock(1)")
+                let next = Task { try await waiting() }
+                try await Self.waits(for: lock)
+                await hold.release()
+                _ = try await lock.execute("SELECT pg_advisory_unlock(1)")
+                await #expect(throws: Never.self) { try await next.value }
+                await database.close()
+                await proxy.close()
+                await lock.close()
+            }
+
             @Test func `a statement that outwaits its limit fails with a timeout, and the next read gets a new connection`() async throws {
                 var configuration = PostgreSQL.Test.Database.database.configuration
                 configuration.poolSize = 1

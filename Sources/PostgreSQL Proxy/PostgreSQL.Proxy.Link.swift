@@ -30,19 +30,26 @@
             for task in tasks.withLock({ $0 }) { await task.value }
         }
 
-        func relay(_ client: consuming Socket.Connection, to server: consuming Socket.Connection?) {
+        func relay(_ client: consuming Socket.Connection, to server: consuming Socket.Connection?, on board: PostgreSQL.Proxy.Board) {
             let fromClient = Ownership.Slot(client.reader)
             let toClient = Ownership.Slot(client.writer)
             var started: [Task<Void, Never>] = []
             if let server {
                 let fromServer = Ownership.Slot(server.reader)
                 let toServer = Ownership.Slot(server.writer)
-                started.append(Task { await self.pump(fromClient, into: toServer, isClient: true) })
-                started.append(Task { await self.pump(fromServer, into: toClient, isClient: false) })
+                let answering = Task { _ = await self.pump(fromServer, into: toClient, on: nil) }
+                started.append(answering)
+                started.append(
+                    Task {
+                        guard let hold = await self.pump(fromClient, into: toServer, on: board) else { return }
+                        await answering.value
+                        hold.processed()
+                    }
+                )
             } else {
                 started.append(
                     Task {
-                        await self.pump(fromClient, into: nil, isClient: true)
+                        _ = await self.pump(fromClient, into: nil, on: board)
                         if let writer = toClient.take() { await writer.close() }
                     }
                 )
@@ -53,11 +60,12 @@
         private func pump(
             _ source: Ownership.Slot<Socket.Reader>,
             into target: Ownership.Slot<Socket.Writer>?,
-            isClient: Bool
-        ) async {
-            guard let reader = source.take() else { return }
+            on board: PostgreSQL.Proxy.Board?
+        ) async -> PostgreSQL.Proxy.Hold? {
+            guard let reader = source.take() else { return nil }
             var messages = Stream.Messages(reader, PostgreSQL.Proxy.Chunk(), limit: Cardinal(UInt(1 << 20)))
             var writer = target?.take()
+            var hold: PostgreSQL.Proxy.Hold?
             while true {
                 let chunk: [Byte]?
                 do {
@@ -67,6 +75,10 @@
                 }
                 guard let chunk else { break }
                 if isSilenced { continue }
+                if let held = board?.taking(chunk) {
+                    hold = held
+                    await held.pass()
+                }
                 guard var open = writer.take() else { continue }
                 do {
                     try await open.write(chunk.span)
@@ -78,7 +90,8 @@
             }
             if let open = writer.take() { await open.close() }
             await messages.surrender().close()
-            if isClient || !isSilenced { close() }
+            if hold == nil, board != nil || !isSilenced { close() }
+            return hold
         }
     }
 #endif
