@@ -6,6 +6,7 @@
     @testable import PostgreSQL_SQL
     import Byte
     import PostgreSQL_Wire
+    import SQL
     import Testing
 
     @Suite struct `Failure Tests` {}

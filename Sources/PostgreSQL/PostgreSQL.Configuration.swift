@@ -179,7 +179,7 @@ extension PostgreSQL.Configuration {
             user = account
         }
         guard !user.isEmpty else { throw .invalidURL(.user, "no user") }
-        let path = parts.path?.segments.joined(separator: "/") ?? ""
+        let path = parts.path.segments.joined(separator: "/")
         let database = path.isEmpty ? user : try Self.decoded(path, .database)
 
         self.init(host: server, port: IETF.RFC.`3986`.URI.Port(number), user: user, password: password, database: database, tls: tls)
