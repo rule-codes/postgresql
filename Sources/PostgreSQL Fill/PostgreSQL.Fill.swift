@@ -3,7 +3,7 @@
     public import PostgreSQL_SQL
 
     extension PostgreSQL {
-        public struct Fill: Sendable {
+        public struct Fill: Hashable, Sendable {
             public var size: Cardinal
             public var pins: [Pin]
 

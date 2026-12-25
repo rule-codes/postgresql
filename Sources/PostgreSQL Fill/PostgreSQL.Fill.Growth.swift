@@ -3,7 +3,7 @@
     public import PostgreSQL_SQL
 
     extension PostgreSQL.Fill {
-        public struct Growth: Sendable {
+        public struct Growth: Hashable, Sendable {
             public var target: String
             public var size: Cardinal
             public var columns: [Column]
