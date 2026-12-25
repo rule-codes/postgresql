@@ -56,7 +56,9 @@
                 await connection.reader.close()
                 throw PostgreSQL.Error(kind: .connect, message: "sending the cancel request failed: \(error)")
             }
-            await connection.reader.close()
+            var answer = Stream.Messages(connection.reader, Decoder(phase: .messages), limit: Cardinal(UInt(1 << 16)), piece: 1)
+            do { _ = try await answer.next() } catch {}
+            await answer.surrender().close()
         }
     }
 

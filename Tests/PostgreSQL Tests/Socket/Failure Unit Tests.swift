@@ -6,6 +6,8 @@
     @testable import PostgreSQL_SQL
     import Byte
     import PostgreSQL_Wire
+    import Socket
+    import Socket_Event
     import SQL
     import Testing
 
@@ -52,6 +54,35 @@
                     }
                 }
                 #expect(refused?.kind == .server)
+            }
+        }
+
+        @Suite struct `A cancel request` {
+            @Test(.timeLimit(.minutes(1))) func `is sent once the server has closed its connection`() async throws {
+                let io: IO<Socket.Capabilities> = try IO.platform()
+                let server = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+                guard case .ipv4(let bound)? = try server.address else {
+                    await server.close()
+                    Issue.record("the listener has no IPv4 address")
+                    return
+                }
+                let configuration = PostgreSQL.Configuration(
+                    host: try .init("127.0.0.1"),
+                    port: IETF.RFC.`3986`.URI.Port(bound.port.rawValue),
+                    user: "u",
+                    database: "d",
+                    tls: .init(mode: .disabled)
+                )
+                let asked = Task {
+                    try await PostgreSQL.Link.cancel(configuration, process: 1, key: [1, 2, 3, 4].map(Byte.init(bitPattern:)), io: io)
+                    return ContinuousClock.now
+                }
+                let accepted = try await server.accept()
+                try await Task.sleep(for: .milliseconds(100))
+                let closing = ContinuousClock.now
+                await accepted.connection.close()
+                await server.close()
+                #expect(try await asked.value >= closing)
             }
         }
 
