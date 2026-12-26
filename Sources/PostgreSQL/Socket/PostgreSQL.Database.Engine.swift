@@ -1,6 +1,8 @@
 #if Socket && !os(Windows)
     internal import PostgreSQL_SQL
     internal import Cardinal
+    internal import Pool
+    internal import Pool_Bounded
     internal import SQL
     internal import Socket
     internal import Socket_Event
@@ -10,7 +12,8 @@
         package final class Engine: Sendable {
             let configuration: PostgreSQL.Configuration
             let workers: Workers
-            let pool: Pool
+            let pool: Pool.Bounded<PostgreSQL.Session?>
+            let size: Int
             let io: IO<Socket.Capabilities>
             let closed = Atomic<Bool>(false)
             let clock: any _Concurrency.Clock<Duration>
@@ -32,8 +35,24 @@
                 let observers = SQL.Observation.Observers(clock: clock)
                 self.observers = observers
                 self.observing = observer.map { observers.observe($0) }
-                self.workers = Workers(count: max(1, Int(clamping: configuration.poolSize)))
-                self.pool = Pool(size: Int(clamping: configuration.poolSize))
+                let size = max(1, Int(clamping: configuration.poolSize))
+                self.size = size
+                self.workers = Workers(count: size)
+                let capacity: Pool.Capacity
+                do throws(Pool.Error) {
+                    capacity = try Pool.Capacity(Cardinal(UInt(size)))
+                } catch {
+                    preconditionFailure("a size of at least one is a capacity")
+                }
+                self.pool = Pool.Bounded(
+                    capacity: capacity,
+                    create: { () async throws(Pool.Lifecycle.Error) -> sending PostgreSQL.Session? in nil },
+                    destroy: { session in await session?.close() }
+                )
+            }
+
+            deinit {
+                pool.shutdown.begin()
             }
         }
     }
@@ -41,7 +60,7 @@
     extension PostgreSQL.Database.Engine {
         func close() async {
             guard !closed.exchange(true, ordering: .acquiringAndReleasing) else { return }
-            await pool.close()
+            await pool.shutdown.begin().value
         }
     }
 #endif

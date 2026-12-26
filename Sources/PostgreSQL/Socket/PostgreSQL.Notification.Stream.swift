@@ -36,7 +36,7 @@
             on channel: PostgreSQL.Notification.Channel<Payload>,
             consume: (PostgreSQL.Notification.Stream<Payload>) async throws(ISO.`9075`.`3`.Error) -> Value
         ) async throws(ISO.`9075`.`3`.Error) -> Value {
-            let lease: Engine.Lease
+            var lease: Engine.Lease
             do throws(PostgreSQL.Error) {
                 lease = try await engine.lease()
             } catch {

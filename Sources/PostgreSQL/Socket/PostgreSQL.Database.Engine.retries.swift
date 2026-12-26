@@ -13,17 +13,18 @@
             var attempts = 0
             while true {
                 attempts += 1
-                let lease: Lease
+                var lease: Lease
                 do throws(PostgreSQL.Error) {
                     lease = try await self.lease()
                 } catch {
                     throw .database(error)
                 }
-                let (outcome, unanswered) = await attempt(on: lease, begin: begin, end: end, unsafe work)
+                let (outcome, unanswered) = await attempt(on: lease.session, begin: begin, end: end, unsafe work)
+                let idle = lease.idle
                 await lease.release()
                 if case .failure(.database(let error)) = outcome,
-                    Self.retries(error, idle: lease.idle, began: begin != nil, unanswered: unanswered),
-                    attempts <= pool.size, !Task.isCancelled
+                    Self.retries(error, idle: idle, began: begin != nil, unanswered: unanswered),
+                    attempts <= size, !Task.isCancelled
                 {
                     continue
                 }
@@ -36,14 +37,14 @@
         }
 
         nonisolated(nonsending) private func attempt<Value, Thrown: Swift.Error>(
-            on lease: Lease,
+            on session: PostgreSQL.Session,
             begin: ISO.`9075`.`2`.Fragment?,
             end: ISO.`9075`.`2`.Fragment?,
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
         ) async -> sending (Result<Value, PostgreSQL.Database.Fault<Thrown>>, unanswered: Bool) {
             let thread = workers.lease()
             defer { workers.release(thread) }
-            let core = PostgreSQL.Connection.Core(lease.session, limit: configuration.timeout.statement, observers: observers)
+            let core = PostgreSQL.Connection.Core(session, limit: configuration.timeout.statement, observers: observers)
             let stopping = PostgreSQL.Database.Stopping()
             // SAFETY: `work` is only read by the worker thread, which this call awaits before it returns.
             nonisolated(unsafe) let work = body
@@ -52,7 +53,7 @@
             } onCancel: {
                 stopping.start { await self.stop(core) }
             }
-            if await !stopping.ended() { lease.session.breaks() }
+            if await !stopping.ended() { session.breaks() }
             return (outcome, !core.hasAnswered)
         }
 

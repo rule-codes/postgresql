@@ -1,19 +1,29 @@
 #if Socket && !os(Windows)
     internal import PostgreSQL_SQL
+    internal import Pool
+    internal import Pool_Bounded
     internal import SQL
     internal import Synchronization
 
     extension PostgreSQL.Database.Engine {
-        struct Lease: Sendable {
+        struct Lease: ~Copyable {
             let session: PostgreSQL.Session
-            let pool: PostgreSQL.Database.Pool
             let idle: Bool
+            let engine: PostgreSQL.Database.Engine
+            var loan: Pool.Bounded<PostgreSQL.Session?>.Loan?
         }
     }
 
     extension PostgreSQL.Database.Engine.Lease {
-        func release() async {
-            await pool.release(session)
+        mutating func release() async {
+            guard var loan = loan.take() else { return }
+            guard session.isBroken || engine.closed.load(ordering: .acquiring) else {
+                loan.release()
+                return
+            }
+            loan.resource = nil
+            loan.discard()
+            await session.close()
         }
     }
 
@@ -26,21 +36,34 @@
                 throw PostgreSQL.Error(kind: .cancelled, message: "the task was cancelled")
             }
             let timeout = configuration.timeout.acquire
-            let handoff = await observers.waits.measure { await pool.take(within: timeout, clock: clock) }
-            switch handoff {
-            case .session(let session): return Lease(session: session, pool: pool, idle: true)
-
-            case .slot:
-                do throws(PostgreSQL.Error) {
-                    return Lease(session: try await open(), pool: pool, idle: false)
+            var lent: Pool.Bounded<PostgreSQL.Session?>.Loan?
+            let failure: Pool.Lifecycle.Error? = await observers.waits.measure {
+                do throws(Pool.Lifecycle.Error) {
+                    lent = try await pool.acquire(within: timeout, clock: clock)
+                    return nil
                 } catch {
-                    await pool.release(nil)
-                    throw error
+                    return error
                 }
-
-            case .expired: throw PostgreSQL.Error(kind: .timeout, message: "no connection came free in \(timeout)")
+            }
+            switch failure {
+            case nil: break
+            case .timeout: throw PostgreSQL.Error(kind: .timeout, message: "no connection came free in \(timeout)")
             case .cancelled: throw PostgreSQL.Error(kind: .cancelled, message: "the task was cancelled")
-            case .closed: throw PostgreSQL.Error(kind: .closed, message: "the database is closed")
+            case .shutdown, .creationFailed: throw PostgreSQL.Error(kind: .closed, message: "the database is closed")
+            }
+            guard var loan = lent.take() else {
+                preconditionFailure("an acquisition without a failure lends a slot")
+            }
+            if let session = loan.resource {
+                return Lease(session: session, idle: true, engine: self, loan: loan)
+            }
+            do throws(PostgreSQL.Error) {
+                let session = try await open()
+                loan.resource = session
+                return Lease(session: session, idle: false, engine: self, loan: loan)
+            } catch {
+                loan.discard()
+                throw error
             }
         }
 
