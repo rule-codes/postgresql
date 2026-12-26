@@ -58,7 +58,7 @@
                                 measure()
                                 defer { busy.subtract(1, ordering: .relaxed) }
                                 _ = try connection.execute(
-                                    #"INSERT INTO "writes" ("writer") VALUES (\#(ISO.9075.Value.int(Int64(writer))))"#
+                                    #"INSERT INTO "writes" ("writer") VALUES (\#(ISO.`9075`.`2`.Value.int(Int64(writer))))"#
                                 )
                                 _ = try connection.execute("SELECT pg_sleep(0.01)")
                             }
