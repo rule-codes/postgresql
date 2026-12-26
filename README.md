@@ -53,7 +53,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `PostgreSQL.Connection` (struct)
 - `PostgreSQL.Cursor` (struct)
 - `PostgreSQL.Database` (struct)
-- `PostgreSQL.Database.Bound` (struct)
 - `PostgreSQL.Error` (struct)
 - `PostgreSQL.Error.Code` (struct)
 - `PostgreSQL.Error.Code.Duplicate` (struct)

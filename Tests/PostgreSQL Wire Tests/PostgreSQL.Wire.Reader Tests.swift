@@ -147,6 +147,16 @@ struct `PostgreSQL.Wire.Reader Tests` {
     }
 
     @Test
+    func `the size of a message is told once its header is whole, and a negative length is refused`() throws {
+        let reader = PostgreSQL.Wire.Reader(limit: 64, phase: .messages)
+        let bytes = [Byte](PostgreSQL.Wire.Backend.commandComplete("SELECT 1"))
+        #expect(try reader.size(of: Array(bytes.prefix(4)).span) == nil)
+        #expect(try reader.size(of: Array(bytes.prefix(5)).span) == bytes.count)
+        let negative: [Byte] = [0x5A, 0xFF, 0xFF, 0xFF, 0xFF].map(Byte.init(bitPattern:))
+        #expect(throws: PostgreSQL.Wire.Error.length(-1)) { try reader.size(of: negative.span) }
+    }
+
+    @Test
     func `the answer to SSLRequest is one byte, and the byte after it stays buffered`() throws {
         var reader = PostgreSQL.Wire.Reader(limit: 64)
         reader.observe(PostgreSQL.Wire.Frontend.sslRequest)

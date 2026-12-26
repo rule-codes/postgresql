@@ -28,6 +28,11 @@ extension PostgreSQL.Wire.Reader {
         buffer.append(contentsOf: bytes)
     }
 
+    public func size(of input: Span<Byte>) throws(PostgreSQL.Wire.Error) -> Int? {
+        if case .encryption = phase, !input.isEmpty, input[0].bitPattern != 0x45 { return 1 }
+        return try size(typed: true, available: input.count) { input[$0].bitPattern }
+    }
+
     public mutating func frontend() throws(PostgreSQL.Wire.Error) -> PostgreSQL.Wire.Frontend? {
         let untyped: Bool
         switch phase {
@@ -86,19 +91,25 @@ extension PostgreSQL.Wire.Reader {
         }
     }
 
-    private mutating func frame(typed: Bool) throws(PostgreSQL.Wire.Error) -> (UInt8?, [Byte])? {
+    private func size(typed: Bool, available: Int, byte: (Int) -> UInt8) throws(PostgreSQL.Wire.Error) -> Int? {
         let header = typed ? 5 : 4
-        guard buffered >= header else { return nil }
-        let type: UInt8? = typed ? buffer[start].bitPattern : nil
+        guard available >= header else { return nil }
         var length = 0
         for offset in (header - 4)..<header {
-            length = length << 8 | Int(buffer[start + offset].bitPattern)
+            length = length << 8 | Int(byte(offset))
         }
         if length >= 0x8000_0000 { length -= 0x1_0000_0000 }
         guard length >= 4, length <= limit else { throw .length(length) }
-        let end = start + header - 4 + length
-        guard buffer.count >= end else { return nil }
-        let body = Swift.Array(buffer[(start + header)..<end])
+        return header - 4 + length
+    }
+
+    private mutating func frame(typed: Bool) throws(PostgreSQL.Wire.Error) -> (UInt8?, [Byte])? {
+        guard let size = try size(typed: typed, available: buffered, byte: { buffer[start + $0].bitPattern }), buffered >= size else {
+            return nil
+        }
+        let type: UInt8? = typed ? buffer[start].bitPattern : nil
+        let end = start + size
+        let body = Swift.Array(buffer[(start + (typed ? 5 : 4))..<end])
         start = end
         return (type, body)
     }

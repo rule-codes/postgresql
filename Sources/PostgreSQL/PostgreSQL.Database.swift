@@ -33,7 +33,13 @@
 
     extension PostgreSQL.Database {
         public func observe(waits observer: @escaping @Sendable (Duration) -> Void) -> SQL.Observation.Subscription {
-            engine.waits.observe { observer($0.duration) }
+            engine.observers.waits.observe { observer($0.duration) }
+        }
+    }
+
+    extension PostgreSQL.Database {
+        public func log(over bound: SQL.Observation.Bound, to write: @escaping @Sendable (String) -> Void) -> SQL.Observation.Subscription {
+            log(over: bound, database: "postgresql", to: write)
         }
     }
 
