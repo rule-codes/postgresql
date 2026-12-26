@@ -32,7 +32,8 @@ extension SQL.Search.Engine {
             },
             locating: { needle, text in
                 "strpos(\(text), \(needle))"
-            }
+            },
+            indexing: .postgresql(configuration)
         )
     }
 }

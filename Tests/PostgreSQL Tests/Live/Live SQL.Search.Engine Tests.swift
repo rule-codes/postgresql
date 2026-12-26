@@ -16,5 +16,15 @@
             )
             #expect(violations == [])
         }
+
+        @Test(.timeLimit(.minutes(1))) func `PostgreSQL's search index keeps the index laws, as SQLite does`() async throws {
+            let violations = try await Laws.indexed(of: PostgreSQL.Test.Database.database, engine: .postgresql(.english))
+            #expect(violations == [])
+        }
+
+        @Test(.timeLimit(.minutes(3))) func `PostgreSQL answers a search among 8000 documents in time`() async throws {
+            let violations = try await Laws.prompt(of: PostgreSQL.Test.Database.database, engine: .postgresql(.english))
+            #expect(violations == [])
+        }
     }
 #endif
