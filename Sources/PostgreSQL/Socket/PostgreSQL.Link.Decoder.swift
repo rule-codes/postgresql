@@ -1,5 +1,6 @@
 #if Socket && !os(Windows)
     internal import Byte
+    internal import Cardinal
     internal import PostgreSQL_SQL
     internal import PostgreSQL_Wire
     internal import Stream
@@ -13,7 +14,9 @@
     extension PostgreSQL.Link.Decoder {
         mutating func decode(_ input: Span<Byte>) throws(PostgreSQL.Wire.Error) -> sending Stream.Decoded<PostgreSQL.Wire.Backend> {
             var reader = PostgreSQL.Wire.Reader(limit: PostgreSQL.Link.limit, phase: phase)
-            guard let size = try reader.size(of: input), input.count >= size else { return .more(consumed: 0) }
+            guard let size = try reader.size(of: input).map({ Int(bitPattern: $0) }), input.count >= size else {
+                return .more(consumed: 0)
+            }
             var bytes: [Byte] = []
             bytes.reserveCapacity(size)
             for index in 0..<size { bytes.append(input[index]) }

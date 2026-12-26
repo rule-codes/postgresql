@@ -1,5 +1,6 @@
 import Binary
 import Byte
+import Cardinal
 import PostgreSQL_Wire
 import Testing
 
@@ -151,7 +152,7 @@ struct `PostgreSQL.Wire.Reader Tests` {
         let reader = PostgreSQL.Wire.Reader(limit: 64, phase: .messages)
         let bytes = [Byte](PostgreSQL.Wire.Backend.commandComplete("SELECT 1"))
         #expect(try reader.size(of: Array(bytes.prefix(4)).span) == nil)
-        #expect(try reader.size(of: Array(bytes.prefix(5)).span) == bytes.count)
+        #expect(try reader.size(of: Array(bytes.prefix(5)).span) == Cardinal(UInt(bytes.count)))
         let negative: [Byte] = [0x5A, 0xFF, 0xFF, 0xFF, 0xFF].map(Byte.init(bitPattern:))
         #expect(throws: PostgreSQL.Wire.Error.length(-1)) { try reader.size(of: negative.span) }
     }

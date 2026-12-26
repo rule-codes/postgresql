@@ -28,9 +28,9 @@ extension PostgreSQL.Wire.Reader {
         buffer.append(contentsOf: bytes)
     }
 
-    public func size(of input: Span<Byte>) throws(PostgreSQL.Wire.Error) -> Int? {
-        if case .encryption = phase, !input.isEmpty, input[0].bitPattern != 0x45 { return 1 }
-        return try size(typed: true, available: input.count) { input[$0].bitPattern }
+    public func size(of input: Span<Byte>) throws(PostgreSQL.Wire.Error) -> Cardinal? {
+        if case .encryption = phase, !input.isEmpty, input[0].bitPattern != 0x45 { return .one }
+        return try size(typed: true, available: input.count) { input[$0].bitPattern }.map { Cardinal(UInt($0)) }
     }
 
     public mutating func frontend() throws(PostgreSQL.Wire.Error) -> PostgreSQL.Wire.Frontend? {

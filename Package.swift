@@ -283,6 +283,7 @@ let package = Package(
             dependencies: [
                 .target(name: "PostgreSQL Wire"),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Binary", package: "binary"),
                 .product(name: "ISO 9075-2", package: "iso-9075-2"),
                 .product(name: "IETF RFC 9562", package: "ietf-rfc-9562"),
