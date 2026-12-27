@@ -98,12 +98,7 @@
             notified: (PostgreSQL.Wire.Query.Event) -> Void = { _ in }
         ) async throws(PostgreSQL.Error) -> Outcome {
             var query = PostgreSQL.Wire.Query()
-            let messages: [PostgreSQL.Wire.Frontend]
-            do {
-                messages = try query.extended(sql, values: values, results: .binary)
-            } catch {
-                throw PostgreSQL.Error(kind: .server, message: "\(error)", statement: sql)
-            }
+            let messages = try Self.wire { () throws(PostgreSQL.Wire.Query.Failure) in try query.extended(sql, values: values, results: .binary) }
             var outcome = Outcome()
             do throws(PostgreSQL.Error) {
                 try await send(messages)

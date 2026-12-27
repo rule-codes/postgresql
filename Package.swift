@@ -321,6 +321,7 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Difference", package: "difference"),
                 .product(name: "IETF RFC 4013", package: "ietf-rfc-4013", condition: socket),
+                .product(name: "TLS", package: "tls", condition: socket),
             ]
         ),
     ],

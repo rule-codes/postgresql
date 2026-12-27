@@ -27,13 +27,9 @@
                     user: try IETF.RFC.`5802`.Name(user.isEmpty ? "*" : user),
                     nonce: try IETF.RFC.`5802`.Nonce(nonce)
                 )
-            } catch {
-                throw PostgreSQL.Error(kind: .authentication, message: "the SCRAM client-first message: \(error)")
-            }
-            do {
                 self.password = try IETF.RFC.`4013`.Prepared(password, as: .query)
             } catch {
-                throw PostgreSQL.Error(kind: .authentication, message: "the SCRAM password, prepared with SASLprep: \(error)")
+                throw PostgreSQL.Error(kind: .authentication, message: "the SCRAM user, or the password prepared with SASLprep: \(error)")
             }
         }
 

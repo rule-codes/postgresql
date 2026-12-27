@@ -65,54 +65,30 @@
             let writer = Ownership.Slot(link.writer)
             let name = channel.name
             let reading = Task {
-                guard var messages = reader.take() else { return }
-                while true {
-                    let message: PostgreSQL.Wire.Backend?
-                    do throws(PostgreSQL.Link.Incoming.Failure) {
-                        message = try await messages.next()
-                    } catch {
-                        continuation.yield(.failure(PostgreSQL.Error(kind: .closed, message: "reading from the server failed: \(error)")))
-                        break
-                    }
-                    switch message {
-                    case nil:
-                        continuation.yield(.failure(PostgreSQL.Error(kind: .closed, message: "the server closed the connection")))
-
-                    case .notification(_, let notified, let payload) where notified == name:
-                        continuation.yield(.success(payload))
-                        continue
-
-                    case .ready:
-                        heartbeat.answered()
-                        continue
-
-                    default: continue
-                    }
-                    break
+                if var messages = reader.take() {
+                    continuation.yield(.failure(await Self.read(&messages, of: name, into: continuation, heartbeat)))
+                    continuation.finish()
+                    await messages.surrender().close()
                 }
-                continuation.finish()
-                await messages.surrender().close()
             }
             let beating = Task {
-                guard var writer = writer.take() else { return }
-                var question: [Byte] = []
-                PostgreSQL.Wire.Frontend.serialize(.query("SELECT 1"), into: &question)
-                while !Task.isCancelled {
-                    guard await Engine.pauses(for: heartbeat.limit) else { break }
-                    heartbeat.asked()
-                    do throws(PostgreSQL.Error) {
-                        try await PostgreSQL.Link.write(question, to: &writer)
-                    } catch {
-                        break
+                if var writer = writer.take() {
+                    var question: [Byte] = []
+                    PostgreSQL.Wire.Frontend.serialize(.query("SELECT 1"), into: &question)
+                    while await Engine.pauses(for: heartbeat.limit) {
+                        heartbeat.asked()
+                        do throws(PostgreSQL.Error) {
+                            try await PostgreSQL.Link.write(question, to: &writer)
+                        } catch {}
+                        guard await Engine.pauses(for: heartbeat.limit) else { break }
+                        if heartbeat.isWaiting {
+                            heartbeat.silenced()
+                            reading.cancel()
+                            break
+                        }
                     }
-                    guard await Engine.pauses(for: heartbeat.limit) else { break }
-                    if heartbeat.isWaiting {
-                        heartbeat.silenced()
-                        reading.cancel()
-                        break
-                    }
+                    await writer.close()
                 }
-                await writer.close()
             }
             let result: Result<Value, ISO.`9075`.`3`.Error>
             do throws(ISO.`9075`.`3`.Error) {
@@ -127,6 +103,26 @@
             switch result {
             case .success(let value): return value
             case .failure(let error): throw error
+            }
+        }
+
+        private static func read(
+            _ messages: inout PostgreSQL.Link.Incoming,
+            of name: Swift.String,
+            into payloads: AsyncStream<Result<Swift.String, PostgreSQL.Error>>.Continuation,
+            _ heartbeat: Heartbeat
+        ) async -> PostgreSQL.Error {
+            do throws(PostgreSQL.Link.Incoming.Failure) {
+                while let message = try await messages.next() {
+                    switch message {
+                    case .notification(_, let notified, let payload) where notified == name: payloads.yield(.success(payload))
+                    case .ready: heartbeat.answered()
+                    default: continue
+                    }
+                }
+                return PostgreSQL.Error(kind: .closed, message: "the server closed the connection")
+            } catch {
+                return PostgreSQL.Error(kind: .closed, message: "reading from the server failed: \(error)")
             }
         }
     }

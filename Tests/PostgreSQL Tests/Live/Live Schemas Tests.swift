@@ -1,8 +1,10 @@
 #if Socket && !os(Windows)
+    import Cardinal
+    import ISO_9075_2
     import ISO_9075_3
     import PostgreSQL
     import PostgreSQL_SQL
-    import PostgreSQL_Migrations
+    @testable import PostgreSQL_Migrations
     import PostgreSQL_Test_Support
     import SQL
     import SQL_Migrations
@@ -113,6 +115,46 @@
             try await schemas.install(on: database)
             #expect(raised.load(ordering: .relaxed) == 2)
             await database.close()
+        }
+
+        struct Stopped: Clock {
+            var now: ContinuousClock.Instant { ContinuousClock.now }
+            var minimumResolution: Duration { .zero }
+
+            func sleep(until deadline: ContinuousClock.Instant, tolerance: Duration?) async throws { throw CancellationError() }
+        }
+
+        @Test(arguments: [1, 3])
+        func `an install gives up after its attempts, and when its wait is cancelled, with the server's error`(attempts: Int) async throws {
+            let tried = Atomic<Int>(0)
+            var deadlocking = SQL.Migrator<PostgreSQL.Database>()
+            deadlocking.register("deadlocks always") { connection throws(ISO.`9075`.`3`.Error) in
+                tried.add(1, ordering: .relaxed)
+                _ = try connection.execute(#"DO $$ BEGIN RAISE EXCEPTION 'deadlock' USING ERRCODE = 'deadlock_detected'; END $$"#)
+            }
+            let schemas = PostgreSQL.Schemas([.init("shelves", deadlocking)])
+            let database = try Self.searching(schemas)
+            let error = await #expect(throws: PostgreSQL.Schemas.Failure.self) {
+                try await schemas.install(on: database, attempts: Cardinal(UInt(attempts)), clock: Stopped())
+            }
+            guard case .database(let reason)? = error else {
+                Issue.record("\(String(describing: error))")
+                await database.close()
+                return
+            }
+            #expect(reason.state?.rawValue == "40P01")
+            #expect(error?.description == "\(reason)")
+            #expect(tried.load(ordering: .relaxed) == 1)
+            await database.close()
+            let closed = await #expect(throws: PostgreSQL.Schemas.Failure.self) { try await schemas.install(on: database) }
+            #expect(closed?.description.contains("the database is closed") == true)
+        }
+
+        @Test func `a row that is no text is refused where a name is read`() async throws {
+            let database = PostgreSQL.Test.Database.database
+            await #expect(throws: ISO.`9075`.`3`.Error.self) {
+                try await database.read { connection throws(ISO.`9075`.`3`.Error) in try PostgreSQL.Schemas.texts("SELECT 1", on: connection) }
+            }
         }
 
         @Test func `two first installs at once both succeed, and each migration runs once`() async throws {

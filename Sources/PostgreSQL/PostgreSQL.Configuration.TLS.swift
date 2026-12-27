@@ -31,20 +31,20 @@ extension PostgreSQL.Configuration.TLS {
 
 #if Socket && !os(Windows)
     extension PostgreSQL.Configuration.TLS {
-        func verification() throws(PostgreSQL.Error) -> TLS.Client.Verification {
+        func verification(store: TLS.Trust.Store = .system) throws(PostgreSQL.Error) -> TLS.Client.Verification {
             switch mode {
             case .disabled, .required: return .unverified
 
             case .verified:
                 guard !rootCertificates.isEmpty else {
-                    let platform: TLS.Trust?
+                    let trust: TLS.Trust?
                     do {
-                        platform = try TLS.Trust.platform()
+                        trust = try TLS.Trust.platform(store: store)
                     } catch {
                         throw PostgreSQL.Error(kind: .tls, message: "the platform's trusted roots are unreadable: \(error)")
                     }
-                    guard let platform else { throw PostgreSQL.Error(kind: .tls, message: "the platform has no file of trusted roots") }
-                    return .trusted(platform)
+                    guard let trust else { throw PostgreSQL.Error(kind: .tls, message: "the platform has no file of trusted roots") }
+                    return .trusted(trust)
                 }
                 var text: [UInt8] = []
                 for root in rootCertificates {

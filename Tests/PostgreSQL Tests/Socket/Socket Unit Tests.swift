@@ -170,6 +170,10 @@
                 }
                 #expect(message == .ready(.idle))
                 #expect(consumed == 6)
+                #expect(throws: PostgreSQL.Wire.Error.malformed("a message that the end of the connection cut off")) {
+                    try decoder.end(Array(bytes.prefix(5)).span)
+                }
+                #expect(try decoder.end([Byte]().span) == nil)
             }
 
             @Test func `reads the one byte that answers an SSLRequest`() throws {

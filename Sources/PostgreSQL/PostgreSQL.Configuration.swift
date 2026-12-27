@@ -123,7 +123,7 @@ extension PostgreSQL.Configuration {
 
         let parts: IETF.RFC.`3986`.URI
         do throws(IETF.RFC.`3986`.Error) {
-            parts = url.contains("#") ? try Self.withoutFragment(uri) : uri
+            parts = url.contains("#") ? try Self.withoutFragment(url[schemeEnd.upperBound...], scheme: scheme) : uri
         } catch {
             throw .invalidURI(error)
         }
@@ -139,7 +139,8 @@ extension PostgreSQL.Configuration {
             }
         }
 
-        var written = parts.writtenHost?.text ?? ""
+        var written: Substring = ""
+        if let named = parts.writtenHost { written = named.text }
         if written.hasPrefix("[") { written = written.dropFirst().dropLast() }
         var host = try Self.decoded(written, .host)
 
@@ -196,15 +197,12 @@ extension PostgreSQL.Configuration {
     static var account: Swift.String? {
         #if canImport(ISO_9945_Kernel_Identity)
             let id = ISO.`9945`.Kernel.User.Effective.id()
-            do throws(ISO.`9945`.Kernel.User.Database.Error) {
-                guard let entry = try ISO.`9945`.Kernel.User.Database.find(uid: id), !entry.name.isEmpty else { return nil }
-                return entry.name
-            } catch {
-                return nil
-            }
-        #elseif os(Windows)
-            guard let name = Microsoft.Windows32.Identity.Account.name, !name.isEmpty else { return nil }
+            var name: Swift.String?
+            let found = Result { () throws(ISO.`9945`.Kernel.User.Database.Error) in try ISO.`9945`.Kernel.User.Database.find(uid: id) }
+            if case .success(let entry) = found { name = entry?.name }
             return name
+        #elseif os(Windows)
+            return Microsoft.Windows32.Identity.Account.name
         #else
             return nil
         #endif
@@ -220,11 +218,10 @@ extension PostgreSQL.Configuration {
     }
 
     private static func withoutFragment(
-        _ uri: IETF.RFC.`3986`.URI
+        _ written: Substring,
+        scheme: Swift.String
     ) throws(IETF.RFC.`3986`.Error) -> IETF.RFC.`3986`.URI {
-        let url = Self.escaped(uri.value, "#", as: "%23")
-        guard let schemeEnd = url.firstRange(of: "://") else { return uri }
-        let body = url[schemeEnd.upperBound...]
+        let body = Self.escaped(written, "#", as: "%23")
         let authority = body.prefix { $0 != "/" && $0 != "?" }
         var userinfo = ""
         var server = authority
@@ -236,7 +233,7 @@ extension PostgreSQL.Configuration {
         if !server.hasPrefix("["), let colon = server.lastIndex(of: ":") {
             host = Self.escaped(server[..<colon], ":", as: "%3A") + Swift.String(server[colon...])
         }
-        return try IETF.RFC.`3986`.URI(url[..<schemeEnd.upperBound] + userinfo + host + body.drop { $0 != "/" && $0 != "?" })
+        return try IETF.RFC.`3986`.URI(scheme + "://" + userinfo + host + body.drop { $0 != "/" && $0 != "?" })
     }
 
     private static func escaped(_ text: some StringProtocol, _ character: Character, as code: Swift.String) -> Swift.String {
@@ -264,11 +261,12 @@ extension PostgreSQL.Configuration {
             return parameters
         }
 
-        // The server takes at most Int32.max milliseconds, and reads 0 as no limit of its own.
         private var milliseconds: Int32 {
             let second = Duration.seconds(1)
             guard timeout.statement > .zero else { return 1_000 }
-            guard timeout.statement < .milliseconds(Int32.max) - second else { return 0 }
+            let longest = Duration.milliseconds(Int32.max)
+            let unlimited: Int32 = 0
+            guard timeout.statement < longest - second else { return unlimited }
             return Int32(truncatingIfNeeded: (timeout.statement + second).attoseconds / 1_000_000_000_000_000)
         }
 

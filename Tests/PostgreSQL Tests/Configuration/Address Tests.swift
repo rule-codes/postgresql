@@ -51,7 +51,11 @@ extension `Address Tests` {
         #expect(try PostgreSQL.Configuration(given: nil, variables: ["ADDRESS"], environment: ["OTHER": "postgres://u@h/d"]) == nil)
     }
 
-    @Test(arguments: ["", "http://wrong.example/x"])
+    @Test func `reads the variables of the process when no environment is given`() throws {
+        #expect(try PostgreSQL.Configuration(given: nil, variables: ["POSTGRESQL_TESTS_NAME_NO_SUCH_VARIABLE"]) == nil)
+    }
+
+    @Test(arguments: ["", "http://wrong.example/x", "postgres://u@h:port/d"])
     func `throws for a given address that is wrong or empty, and says that it was the given one`(address: String) throws {
         let error = #expect(throws: PostgreSQL.Configuration.Source.Error.self) {
             try PostgreSQL.Configuration(given: address, variables: ["ADDRESS"], environment: ["ADDRESS": "postgres://u@h/d"])

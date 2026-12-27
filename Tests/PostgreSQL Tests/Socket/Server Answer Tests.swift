@@ -351,6 +351,59 @@
             }
         }
 
+        @Test(
+            arguments: [
+                ([[3], [11, 0x72]], "a SCRAM challenge came before SCRAM began"),
+                ([[3], [12, 0x76]], "a SCRAM outcome came before SCRAM began"),
+                ([[7]], "the server asks for gss, which this client does not support"),
+            ] as [([[UInt8]], String)]
+        )
+        func `a server that asks for what the client cannot give is an authentication error`(asked: [[UInt8]], message: String) async throws {
+            let error = try await connecting(asked.map { Self.message("R", [0, 0, 0] + $0) })
+            #expect(error?.kind == .authentication)
+            #expect(error?.message == message)
+        }
+
+        @Test func `roots that cannot be read are refused when the server has accepted TLS`() async throws {
+            let error = try await connecting([[UInt8(ascii: "S")]], tls: .verified(rootCertificates: [.pem("no certificate")]))
+            #expect(error?.kind == .tls)
+            #expect(error?.message == "the root certificates hold no certificate")
+        }
+
+        static func failure(answering replies: [[UInt8]], to statement: @escaping @Sendable () -> ISO.`9075`.`2`.Fragment) async throws -> PostgreSQL.Error? {
+            let result = try await Self.result(
+                of: { database in
+                    try await database.write { connection throws(PostgreSQL.Error) in
+                        do throws(ISO.`9075`.`3`.Error) {
+                            _ = try connection.execute(statement())
+                        } catch {
+                            throw connection.failure(of: error)
+                        }
+                    }
+                },
+                answering: [Self.began] + replies
+            )
+            return #expect(throws: PostgreSQL.Error.self) { try result.get() }
+        }
+
+        @Test func `a statement whose server closes, or sends what is no answer, says which`() async throws {
+            let started = Self.message("R", [0, 0, 0, 0])
+            let answers: [([[UInt8]], String)] = [
+                ([], "the server closed the connection"),
+                ([Self.message("?", [])], "reading from the server failed: "),
+                ([started], "the server sent "),
+            ]
+            for (replies, message) in answers {
+                let error = try await Self.failure(answering: replies) { "SELECT 1" }
+                #expect(error?.kind == .closed)
+                #expect(error?.message.contains(message) == true, "\(String(describing: error))")
+            }
+            let unsent = try await Self.failure(answering: []) {
+                "SELECT \(ISO.`9075`.`2`.Value.blob([Byte](repeating: Byte(bitPattern: 0), count: 1 << 26)))"
+            }
+            #expect(unsent?.message.contains("writing to the server failed: ") == true, "\(String(describing: unsent?.message))")
+        }
+
         @Test func `an answer that starts no session is a connect error that names it`() async throws {
             let error = try await connecting([Self.message("Z", [UInt8(ascii: "I")])])
             #expect(error?.kind == .connect)
@@ -418,6 +471,18 @@
             #expect("\(String(describing: refused))".contains("while listening on mine"), "\(String(describing: refused))")
             let cut = await #expect(throws: ISO.`9075`.`3`.Error.self) { try await Self.listen(answering: [], Self.all).get() }
             #expect("\(String(describing: cut))".contains("while listening on mine"), "\(String(describing: cut))")
+        }
+
+        @Test func `a listener that has ended with an error gives nothing more`() async throws {
+            let result = try await Self.listen(answering: [Self.listening]) { stream throws(ISO.`9075`.`3`.Error) in
+                var iterator = stream.makeAsyncIterator()
+                do throws(ISO.`9075`.`3`.Error) {
+                    return [try await iterator.next() ?? "ended before its error"]
+                } catch {
+                    return [try await iterator.next() ?? "ended"]
+                }
+            }
+            #expect(try result.get() == ["ended"])
         }
 
         @Test func `a listener reads no message that is none`() async throws {

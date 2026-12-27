@@ -77,6 +77,34 @@ extension `Configuration Tests` {
             }
         }
 
+        @Test func `refuses a DATABASE_URL that is no URI, and port 0`() throws {
+            let error = #expect(throws: PostgreSQL.Configuration.Error.self) {
+                try PostgreSQL.Configuration(environment: ["DATABASE_URL": "postgres://u@h:port/d"])
+            }
+            guard case .invalidURI? = error else {
+                Issue.record("\(String(describing: error))")
+                return
+            }
+            #expect(throws: PostgreSQL.Configuration.Error.invalidPort("0")) {
+                try PostgreSQL.Configuration(
+                    environment: ["DATABASE_HOST": "h", "DATABASE_PORT": "0", "DATABASE_NAME": "db", "DATABASE_USER": "user"]
+                )
+            }
+        }
+
+        @Test func `an error says what is wrong in one sentence`() {
+            let errors: [(PostgreSQL.Configuration.Error, String)] = [
+                (.missing(variable: "HOST"), "no HOST in the environment"),
+                (.invalidPort("x"), "x is not a port"),
+                (.invalidURL(.host, "h"), "the URL's host is wrong: h"),
+                (.invalidHost("h"), "h is not a host"),
+                (.noAddress, "no database address is present and not empty"),
+            ]
+            for (error, text) in errors { #expect(error.description == text) }
+            #expect(PostgreSQL.Configuration.Source.Error(source: .given, reason: .noAddress).description.hasPrefix("the given address: no database"))
+            #expect(PostgreSQL.Configuration.Source.Error(source: .variable("A"), reason: .noAddress).description.hasPrefix("A: no database"))
+        }
+
         @Test func `rejects a port that is not a number`() {
             #expect(throws: PostgreSQL.Configuration.Error.invalidPort("five")) {
                 try PostgreSQL.Configuration(
@@ -259,6 +287,8 @@ extension `Configuration Tests` {
             ("postgres://u@h/d%ff", .invalidURL(.database, "d%ff")),
             ("postgres://u@h/d?sslmode=prefer", .invalidURL(.sslmode, "prefer")),
             ("postgres://u@h/d?sslrootcert=", .invalidURL(.sslrootcert, "no file")),
+            ("postgres://u@h/d?sslrootcert", .invalidURL(.sslrootcert, "no file")),
+            ("postgres://u@%2Fa%00b/d", .invalidURL(.host, "/a\0b")),
             ("postgres://u@h:65536/d", .invalidURL(.port, "65536")),
         ])
         func `names the part that is wrong`(url: String, error: PostgreSQL.Configuration.Error) {

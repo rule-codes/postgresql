@@ -49,26 +49,36 @@
             let connection = try await Self.connect(try await Self.addresses(configuration), io: io)
             var writer = connection.writer
             var answers = Stream.Messages(connection.reader, Decoder(phase: .messages), limit: 65_536, piece: 1)
-            var bytes: [Byte] = []
-            PostgreSQL.Wire.Frontend.serialize(.cancel(process: process, key: key), into: &bytes)
             var failure: PostgreSQL.Error?
-            do throws(Socket.Failure) {
-                try await writer.write(bytes.span)
-            } catch {
-                failure = PostgreSQL.Error(kind: .connect, message: "sending the cancel request failed: \(error)")
-            }
-            if failure == nil {
-                do throws(Stream.Messages<Socket.Reader, Decoder>.Failure) {
-                    if let answer = try await answers.next() {
-                        failure = PostgreSQL.Error(kind: .server, message: "the server answered the cancel request with \(answer)")
-                    }
-                } catch {
-                    failure = PostgreSQL.Error(kind: .closed, message: "the server did not close the cancel request's connection: \(error)")
+            do throws(PostgreSQL.Error) {
+                if let answer = try await Self.ask(.cancel(process: process, key: key), of: &answers, through: &writer) {
+                    failure = PostgreSQL.Error(kind: .server, message: "the server answered the cancel request with \(answer)")
                 }
+            } catch {
+                failure = PostgreSQL.Error(kind: .closed, message: "the server did not take the cancel request: \(error.message)")
             }
             await writer.close()
             await answers.surrender().close()
             if let failure { throw failure }
+        }
+
+        private static func ask(
+            _ question: PostgreSQL.Wire.Frontend,
+            of answers: inout Stream.Messages<Socket.Reader, Decoder>,
+            through writer: inout Socket.Writer
+        ) async throws(PostgreSQL.Error) -> PostgreSQL.Wire.Backend? {
+            var bytes: [Byte] = []
+            PostgreSQL.Wire.Frontend.serialize(question, into: &bytes)
+            do throws(Socket.Failure) {
+                try await writer.write(bytes.span)
+            } catch {
+                throw PostgreSQL.Error(kind: .closed, message: "writing to the server failed: \(error)")
+            }
+            do throws(Stream.Messages<Socket.Reader, Decoder>.Failure) {
+                return try await answers.next()
+            } catch {
+                throw PostgreSQL.Error(kind: .closed, message: "reading from the server failed: \(error)")
+            }
         }
     }
 
@@ -131,22 +141,13 @@
         ) async throws(PostgreSQL.Error) -> PostgreSQL.Link {
             var writer = connection.writer
             var answers = Stream.Messages(connection.reader, Decoder(phase: .encryption(.ssl)), limit: 65_536, piece: 1)
-            var bytes: [Byte] = []
-            PostgreSQL.Wire.Frontend.serialize(.sslRequest, into: &bytes)
             let answer: PostgreSQL.Wire.Backend?
-            do throws(Socket.Failure) {
-                try await writer.write(bytes.span)
+            do throws(PostgreSQL.Error) {
+                answer = try await Self.ask(.sslRequest, of: &answers, through: &writer)
             } catch {
                 await writer.close()
                 await answers.surrender().close()
-                throw PostgreSQL.Error(kind: .tls, message: "asking the server for TLS failed: \(error)")
-            }
-            do throws(Stream.Messages<Socket.Reader, Decoder>.Failure) {
-                answer = try await answers.next()
-            } catch {
-                await writer.close()
-                await answers.surrender().close()
-                throw PostgreSQL.Error(kind: .tls, message: "asking the server for TLS failed: \(error)")
+                throw PostgreSQL.Error(kind: .tls, message: "asking the server for TLS failed: \(error.message)")
             }
             let refusal: PostgreSQL.Error? =
                 switch answer {
@@ -265,6 +266,7 @@
                     self.key = key
 
                 case .ready: return
+
                 case .authenticated:
                     guard isProven else {
                         throw PostgreSQL.Error(kind: .authentication, message: "the server did not prove that it knows the password")

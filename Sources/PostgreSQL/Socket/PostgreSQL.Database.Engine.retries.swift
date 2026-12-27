@@ -25,12 +25,11 @@
     extension PostgreSQL.Database.Engine {
         static func pauses(for duration: Duration) async -> Bool {
             let clock = ContinuousClock()
-            // The clock stops the process for an end past its last second, so a long time is waited out in parts.
-            let part = Duration.seconds(1 << 32)
+            let longest = Duration.seconds(1 << 32)
             var left = duration
             do {
                 repeat {
-                    let step = min(left, part)
+                    let step = min(left, longest)
                     try await clock.sleep(for: step)
                     left -= step
                 } while left > .zero
