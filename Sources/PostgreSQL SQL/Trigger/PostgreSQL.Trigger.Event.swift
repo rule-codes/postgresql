@@ -39,9 +39,7 @@ extension PostgreSQL.Trigger.Event {
         _ others: repeat KeyPath<On.Definition, SQL.Columns.Stored<On, each Value>>
     ) -> Self {
         var names = [On.columns[keyPath: first].name]
-        for column in repeat each others {
-            names.append(On.columns[keyPath: column].name)
-        }
+        repeat names.append(On.columns[keyPath: each others].name)
         return Self("UPDATE", columns: names)
     }
 }

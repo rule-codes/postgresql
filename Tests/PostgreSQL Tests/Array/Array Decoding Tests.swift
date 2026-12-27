@@ -74,5 +74,6 @@ extension Column: SQL.Query.Decoder {
         #expect(throws: SQL.Query.Decoding.Error.missingRequiredColumn) { try read(nil, as: Int.self) }
         #expect(throws: SQL.Query.Decoding.Error.self) { try read(.int(1), as: Int.self) }
         #expect(throws: SQL.Query.Decoding.Error.self) { try read(.array([.array([.int(1)], of: .int)], of: .int), as: Int.self) }
+        #expect(throws: SQL.Query.Decoding.Error.self) { try read(.array([.array([.int(1)], of: .int)], of: .int), as: PostgreSQL.Array<Int>.self) }
     }
 }

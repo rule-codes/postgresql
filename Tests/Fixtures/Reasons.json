@@ -117,5 +117,12 @@
     "claim": "precondition",
     "reason": "It writes the count of a value or a message it is given in the four signed bytes of the protocol, which hold at most 2_147_483_647. It is reached from serialize(_:into:) of Binary.Serializable, whose signature can neither fail nor return nothing.",
     "writer": 10087
+  },
+  {
+    "place": "Sources/PostgreSQL SQL/JSON/PostgreSQL.JSON.swift PostgreSQL.JSON.instant unrun",
+    "digest": "489ab2a16e586a2d",
+    "claim": "unreachable",
+    "reason": "advanced(exactly:) fails for a part of a nanosecond or past the seconds of an Int64. offsetSeconds gives whole seconds, at most 255 hours, 255 minutes and 255 seconds either way, and Literal.instant gives a time in the years 0 to 9999, so the sum is far inside. The compiler asks for the catch because the call can throw.",
+    "writer": 10137
   }
 ]
