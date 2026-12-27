@@ -34,6 +34,7 @@ extension `JSON Row Tests` {
         @Test func `keeps an accent and a joiner that stand after a mark of the format`() throws {
             #expect(try `JSON Row Tests`.array("{\"\u{301}a\",b,\u{301}c}") == ["\u{301}a", "b", "\u{301}c"])
             #expect(try `JSON Row Tests`.array("{\"a\\\"\u{200D}b\"}") == ["a\"\u{200D}b"])
+            #expect(try `JSON Row Tests`.array(#"{"a\éb\c"}"#) == ["aébc"])
         }
 
         @Test(arguments: ["", "{", "a}", "{a", "{{1},{2}}", #"{"a}"#, #"{"a"b}"#, #"{"a\}"#])

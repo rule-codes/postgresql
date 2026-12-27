@@ -35,20 +35,29 @@ extension PostgreSQL.Array.Literal {
             return value.uppercased() == "NULL" ? .null : .text(value)
         }
         _ = bytes.popFirst()
-        var value: [UInt8] = []
-        while let byte = bytes.popFirst() {
-            switch byte {
-            case 0x22:
-                return .text(String(decoding: value, as: UTF8.self))
+        var value = ""
+        while true {
+            let run = bytes.prefix { $0 != 0x22 && $0 != 0x5C }
+            bytes = bytes.dropFirst(run.count)
+            value.append(contentsOf: Substring(run))
+            switch (bytes.popFirst(), bytes.first) {
+            case (0x22, _):
+                return .text(value)
 
-            case 0x5C:
-                guard let escaped = bytes.popFirst() else { throw .dataCorrupted("\(text) ends inside an escape") }
-                value.append(escaped)
+            case (0x5C, 0x22):
+                _ = bytes.popFirst()
+                value.append("\"")
+
+            case (0x5C, 0x5C):
+                _ = bytes.popFirst()
+                value.append("\\")
+
+            case (0x5C, .some):
+                continue
 
             default:
-                value.append(byte)
+                throw .dataCorrupted("\(text) ends inside a quoted element")
             }
         }
-        throw .dataCorrupted("\(text) ends inside a quoted element")
     }
 }

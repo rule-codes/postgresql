@@ -153,6 +153,12 @@ extension SQL.Query.Expression where QueryValue == String {
         _ options: [ISO.`9075`.`2`.Fragment?],
         defaults: [ISO.`9075`.`2`.Fragment]
     ) -> [ISO.`9075`.`2`.Fragment] {
-        zip(options, defaults).reversed().drop { $0.0 == nil }.reversed().map { $0 ?? $1 }
+        guard let last = options.lastIndex(where: { $0 != nil }) else { return [] }
+        var arguments: [ISO.`9075`.`2`.Fragment] = []
+        arguments.reserveCapacity(options.count)
+        for (index, option) in zip(options.indices, zip(options, defaults)) where index <= last {
+            arguments.append(option.0 ?? option.1)
+        }
+        return arguments
     }
 }
