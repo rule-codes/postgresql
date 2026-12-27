@@ -1,77 +1,77 @@
 [
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Body.swift unread index",
-    "digest": "9afcc9de6094d484-a8d47ca35e45a59c",
+    "digest": "9afcc9de6094d484-e6b16bb4fc08eccb",
     "claim": "safe",
     "reason": "position is private and starts at 0. Only next(_:), rest() and string() write it: next moves it by a count its guard holds between 0 and remaining, rest sets it to bytes.count, and string sets it one past an index its guard holds below bytes.count. So it stays between 0 and bytes.count.",
     "writer": 10087
   },
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Body.swift next arithmetic",
-    "digest": "f2a2d7619a805fb0-903115e6ee4c652c",
+    "digest": "f2a2d7619a805fb0-0d534a8ca00de3fb",
     "claim": "safe",
     "reason": "The guard above holds count at or below remaining, which is bytes.count - position, so the sum is at most bytes.count.",
     "writer": 10087
   },
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Body.swift next range",
-    "digest": "bed8e8cea6b26a92-903115e6ee4c652c",
+    "digest": "bed8e8cea6b26a92-0d534a8ca00de3fb",
     "claim": "safe",
     "reason": "position is start plus count, and the guard above holds count at 0 or more.",
     "writer": 10087
   },
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Body.swift byte index",
-    "digest": "49e5dc298da23658-70d9fec1182a8289",
+    "digest": "49e5dc298da23658-7d5935e8a981047a",
     "claim": "safe",
     "reason": "next(1) gives a range of one index, and its guard that count <= remaining holds that index below bytes.count.",
     "writer": 10087
   },
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Body.swift integer index",
-    "digest": "cb4feef85ca1845c-70d9fec1182a8289",
+    "digest": "cb4feef85ca1845c-7d5935e8a981047a",
     "claim": "safe",
     "reason": "index comes from the range next(width) gives, whose end is position after it moved, which the guard in next holds at or below bytes.count.",
     "writer": 10087
   },
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Body.swift bytes index",
-    "digest": "cf82ae30e5155307-3e021107eecd621c",
+    "digest": "cf82ae30e5155307-959280b790d6794b",
     "claim": "safe",
     "reason": "The range comes from next(count), whose guard holds its end at or below bytes.count and its start at 0 or more.",
     "writer": 10087
   },
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Value.swift instant call",
-    "digest": "4f8c3affce983682-02fd1424a3b880e9",
+    "digest": "4f8c3affce983682-d55fa8dd26971eda",
     "claim": "safe",
     "reason": "remainder is what is left after % 1_000_000, and a negative one gets 1_000_000 added, so the fraction is a whole number of microseconds from 0 to 999_999, times 1_000: at least 0 and below 1_000_000_000, as the initializer asks.",
     "writer": 10087
   },
   {
     "place": "Sources/PostgreSQL Wire/RangeReplaceableCollection where Element is Byte.swift appendWire conversion",
-    "digest": "d792cf47974d675e-2aef7a9e1c934292",
+    "digest": "d792cf47974d675e-65b701342f26a7a1",
     "claim": "precondition",
     "reason": "The protocol writes a length in four signed bytes, so a value or message over 2_147_483_647 bytes has no form. The function is reached from serialize(_:into:) of Binary.Serializable, whose signature can neither fail nor return nothing.",
     "writer": 10087
   },
   {
     "place": "Sources/PostgreSQL/PostgreSQL.Database.Worker.swift attempt call",
-    "digest": "65e3f682ba0c95ce-586476ea6e9bcb9d",
+    "digest": "c2453c512a463b6b-40f1fe8580fae699",
     "claim": "safe",
     "reason": "The body handed to withTaskCancellationHandler above stores exactly once, in its do or in its catch, before it returns, and answer is a local that nothing else takes from.",
     "writer": 10087
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Connection.Core.swift exchange call",
-    "digest": "9761aafb93fb0689-cc793503638c85da",
+    "digest": "9761aafb93fb0689-b15c6a6243487d2d",
     "claim": "safe",
     "reason": "The guard at the top took the link out of this slot, and only exchange stores into the slot of a session. A worker runs one statement of a session at a time: waiting waits for the gate that this call opens.",
     "writer": 10087
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Database.Engine.retries.swift pauses unseen",
-    "digest": "3fcb31702ca517e4-561b4fd078c9b460",
+    "digest": "3fcb31702ca517e4-8fd43257b597df2b",
     "claim": "safe",
     "reason": "sleep(for:) takes every duration: one of zero or less ends at once, and a cancelled one throws, which the catch turns into false.",
     "writer": 10087
@@ -92,28 +92,28 @@
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Database.Engine.retries.swift PostgreSQL.Database.Engine.stop call",
-    "digest": "192115a96794bf47",
+    "digest": "394b1a4a520f8cfc",
     "claim": "unnoticeable",
-    "reason": "The timer only cancels the task asking, which has ended on the line before. Without this call it sleeps out its second and cancels a task that is over.",
+    "reason": "The timer only cancels the task asking, which has ended on the line before. Without this call it sleeps out its time and cancels a task that is over.",
     "writer": 10087
   },
   {
     "place": "Sources/PostgreSQL Wire/RangeReplaceableCollection where Element is Byte.swift appendWire call",
-    "digest": "28b24ca127dc5dbe-68ab3c4ccbc8d3e5",
+    "digest": "28b24ca127dc5dbe-9a71a5d0ea6219ee",
     "claim": "precondition",
     "reason": "It writes the count of the bytes of a message with its own four in the four signed bytes of the protocol, which hold at most 2_147_483_647. It is reached from serialize(_:into:) of Binary.Serializable, whose signature can neither fail nor return nothing.",
     "writer": 10087
   },
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Backend+Binary.Serializable.swift serialize call",
-    "digest": "f7acba18cc93a957-00a82d1e96b38fa4",
+    "digest": "f7acba18cc93a957-114bc7dc01b7ef13",
     "claim": "precondition",
     "reason": "It writes the count of a value or a message it is given in the four signed bytes of the protocol, which hold at most 2_147_483_647. It is reached from serialize(_:into:) of Binary.Serializable, whose signature can neither fail nor return nothing.",
     "writer": 10087
   },
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Frontend+Binary.Serializable.swift serialize call",
-    "digest": "b3f4d6793271bba7-15870ef65ce66df9",
+    "digest": "b3f4d6793271bba7-50de7c69326fb94a",
     "claim": "precondition",
     "reason": "It writes the count of a value or a message it is given in the four signed bytes of the protocol, which hold at most 2_147_483_647. It is reached from serialize(_:into:) of Binary.Serializable, whose signature can neither fail nor return nothing.",
     "writer": 10087
