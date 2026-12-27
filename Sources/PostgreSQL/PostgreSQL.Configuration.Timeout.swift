@@ -8,14 +8,18 @@ extension PostgreSQL.Configuration {
 
         public var statement: Duration
 
+        public var cancel: Duration
+
         public init(
             connect: Duration = .seconds(10),
             acquire: Duration = .seconds(30),
-            statement: Duration = .seconds(30)
+            statement: Duration = .seconds(30),
+            cancel: Duration = .seconds(1)
         ) {
             self.connect = connect
             self.acquire = acquire
             self.statement = statement
+            self.cancel = cancel
         }
     }
 }

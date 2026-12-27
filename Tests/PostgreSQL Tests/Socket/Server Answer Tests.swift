@@ -328,7 +328,8 @@
         }
 
         @Test func `a cancelled statement that the server neither ends nor answers is given up with its connection`() async throws {
-            let server = try await Server()
+            var server = try await Server()
+            server.configuration.timeout.cancel = .milliseconds(50)
             let database = try PostgreSQL.Database(configuration: server.configuration)
             let client = Task {
                 try await database.write { connection throws(PostgreSQL.Error) in
@@ -358,7 +359,8 @@
         }
 
         @Test func `a cancelled statement that the server ends keeps its connection`() async throws {
-            let server = try await Server()
+            var server = try await Server()
+            server.configuration.timeout.cancel = .seconds(30)
             let database = try PostgreSQL.Database(configuration: server.configuration)
             let client = Task {
                 var error: PostgreSQL.Error?

@@ -36,6 +36,7 @@
             guard core.isAsking else { return true }
             let session = core.session
             let clock = ContinuousClock()
+            let patience = configuration.timeout.cancel
             let asking = Task {
                 do throws(PostgreSQL.Error) {
                     try await PostgreSQL.Link.cancel(configuration, process: session.process, key: session.key, io: io)
@@ -45,11 +46,11 @@
                 }
             }
             let limit = Task {
-                if await Self.pauses(for: .seconds(1)) { asking.cancel() }
+                if await Self.pauses(for: patience) { asking.cancel() }
             }
             let isProcessed = await asking.value
             limit.cancel()
-            let deadline = clock.now + .seconds(1)
+            let deadline = clock.now + patience
             while core.isAsking, clock.now < deadline, await Self.pauses(for: .milliseconds(10)) {}
             if core.isAsking { core.abandon() }
             return isProcessed
