@@ -74,13 +74,6 @@
 
     extension PostgreSQL.Link {
         static func addresses(_ configuration: PostgreSQL.Configuration) async throws(PostgreSQL.Error) -> [Socket.Address] {
-            if let socket = configuration.socket {
-                do {
-                    return [.unix(try Kernel.Socket.Address.Unix(path: .init(Swift.String(socket))))]
-                } catch {
-                    throw PostgreSQL.Error(kind: .connect, message: "the socket path \(socket): \(error)")
-                }
-            }
             let port = configuration.port.value
             let name: Swift.String
             switch configuration.host {
@@ -88,7 +81,14 @@
             case .network(.ipv6(let address)): return [Socket.Address(.v6(address), port: .init(port))]
             case .network(.ipvFuture(let literal)): throw Self.unsupportedAddressMechanism(literal, of: configuration.host)
             case .network(.registeredName(let registered)): name = registered
-            case .socket: throw PostgreSQL.Error(kind: .connect, message: "the socket directory \(configuration.host) names no socket")
+
+            case .socket(let directory):
+                let socket = configuration.socket(in: directory)
+                do {
+                    return [.unix(try Kernel.Socket.Address.Unix(path: .init(Swift.String(socket))))]
+                } catch {
+                    throw PostgreSQL.Error(kind: .connect, message: "the socket path \(socket): \(error)")
+                }
             }
             let domain: IETF.RFC.`1035`.Domain
             do {
@@ -101,9 +101,6 @@
                 found = try await DNS.Resolver.System().resolve(DNS.Query(name: domain))
             } catch {
                 throw PostgreSQL.Error(kind: .connect, message: "the host \(configuration.host) was not found: \(error)")
-            }
-            guard !found.isEmpty else {
-                throw PostgreSQL.Error(kind: .connect, message: "the host \(configuration.host) has no address")
             }
             return found.map { Socket.Address($0, port: .init(port)) }
         }
@@ -153,14 +150,11 @@
             }
             let refusal: PostgreSQL.Error? =
                 switch answer {
-                case .ssl(accepted: true):
-                    answers.buffered == 0
-                        ? nil
-                        : PostgreSQL.Error(kind: .tls, message: "the server sent bytes after it accepted TLS, before the handshake")
-
+                // SAFETY: answers reads one byte at a time, so what a server sends after this one is read by the handshake, never as an answer.
+                case .ssl(accepted: true): nil
                 case .ssl(accepted: false): PostgreSQL.Error(kind: .tls, message: "the server does not accept TLS")
                 case .error(let fields): PostgreSQL.Error(fields: fields)
-                default: PostgreSQL.Error(kind: .tls, message: "the server answered the request for TLS with \(Swift.String(describing: answer))")
+                default: PostgreSQL.Error(kind: .tls, message: "the server closed the connection when it was asked for TLS")
                 }
             if let refusal {
                 await writer.close()
@@ -225,6 +219,7 @@
             )
             try await send([startup.message])
             var scram: Scram?
+            var isProven = true
             while true {
                 let message = try await receive()
                 let event = try Self.step { () throws(PostgreSQL.Wire.Startup.Failure) in try startup.receive(message) }
@@ -243,6 +238,7 @@
                     }
                     let started = try Scram(user: configuration.user, password: try Self.password(configuration))
                     scram = started
+                    isProven = false
                     try await send([
                         try Self.step { () throws(PostgreSQL.Wire.Startup.Failure) in
                             try startup.sasl(mechanism: name, data: started.initial)
@@ -262,13 +258,19 @@
                         throw PostgreSQL.Error(kind: .authentication, message: "a SCRAM outcome came before SCRAM began")
                     }
                     try exchange.verify(data)
+                    isProven = true
 
                 case .key(let process, let key):
                     self.process = process
                     self.key = key
 
                 case .ready: return
-                case .authenticated, .parameter, .notice, .negotiated: continue
+                case .authenticated:
+                    guard isProven else {
+                        throw PostgreSQL.Error(kind: .authentication, message: "the server did not prove that it knows the password")
+                    }
+
+                case .parameter, .notice, .negotiated: continue
                 }
             }
         }

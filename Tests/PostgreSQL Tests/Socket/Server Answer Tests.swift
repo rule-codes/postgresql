@@ -328,6 +328,129 @@
             #expect(isIdle)
         }
 
+        static func sasl(_ mechanism: String) -> [UInt8] { message("R", [0, 0, 0, 10] + Array("\(mechanism)\0\0".utf8)) }
+
+        @Test func `a server that offers no mechanism the client knows is refused by name`() async throws {
+            let error = try await connecting([Self.sasl("SCRAM-NEW")])
+            #expect(error?.kind == .authentication)
+            #expect(error?.message == "the server offers SCRAM-NEW, and the client knows only SCRAM-SHA-256")
+        }
+
+        @Test func `a server that lets the client in without proving that it knows the password is refused`() async throws {
+            let error = try await connecting([Self.sasl("SCRAM-SHA-256"), Self.opened])
+            #expect(error?.kind == .authentication)
+            #expect(error?.message == "the server did not prove that it knows the password")
+        }
+
+        @Test func `a refusal at the start comes out with the server's code`() async throws {
+            let refusal = Self.message("E", Array("SFATAL\0C28P01\0Mno\0\0".utf8))
+            for error in try await [connecting([refusal]), connecting([refusal], tls: .required)] {
+                #expect(error?.kind == .authentication)
+                #expect(error?.code == .invalid.password)
+                #expect(error?.message == "no")
+            }
+        }
+
+        @Test func `an answer that starts no session is a connect error that names it`() async throws {
+            let error = try await connecting([Self.message("Z", [UInt8(ascii: "I")])])
+            #expect(error?.kind == .connect)
+            #expect(error?.message.hasPrefix("the start-up failed: ") == true)
+        }
+
+        @Test func `a server that refuses TLS, or closes when it is asked, is a TLS error that says which`() async throws {
+            let refused = try await connecting([[UInt8(ascii: "N")]], tls: .required)
+            #expect(refused?.kind == .tls)
+            #expect(refused?.message == "the server does not accept TLS")
+            let closed = try await connecting([[]], tls: .required)
+            #expect(closed?.kind == .tls)
+            #expect(closed?.message == "the server closed the connection when it was asked for TLS")
+            let unknown = try await connecting([[UInt8(ascii: "?")]], tls: .required)
+            #expect(unknown?.kind == .tls)
+            #expect(unknown?.message.hasPrefix("asking the server for TLS failed: ") == true)
+        }
+
+        static func notification(_ channel: String, _ payload: String) -> [UInt8] {
+            message("A", [0, 0, 0, 1] + Array("\(channel)\0\(payload)\0".utf8))
+        }
+
+        static let listening = Self.complete("LISTEN", status: "I")
+        static let answered = Self.message("Z", [UInt8(ascii: "I")])
+
+        static func listen(
+            heartbeat: Duration = .seconds(30),
+            answering replies: [[UInt8]],
+            _ consume: @escaping @Sendable (PostgreSQL.Notification.Stream<String>) async throws(ISO.`9075`.`3`.Error) -> [String]
+        ) async throws -> Result<[String], any Swift.Error> {
+            var server = try await Server()
+            server.configuration.timeout.statement = heartbeat
+            let database = try PostgreSQL.Database(configuration: server.configuration)
+            let client = Task { try await database.listen(on: PostgreSQL.Notification.Channel("mine"), consume: consume) }
+            let accepted = try await server.listener.accept()
+            await Self.answer(with: [opened] + replies, on: accepted.connection)
+            let result = await client.result
+            await database.close()
+            await server.close()
+            return result
+        }
+
+        @Sendable static func all(_ stream: PostgreSQL.Notification.Stream<String>) async throws(ISO.`9075`.`3`.Error) -> [String] {
+            var payloads: [String] = []
+            var iterator = stream.makeAsyncIterator()
+            while let payload = try await iterator.next() { payloads.append(payload) }
+            return payloads
+        }
+
+        @Test func `a listener gets the payloads of its own channel alone, in order`() async throws {
+            let sent = Self.listening + Self.notification("mine", "1") + Self.notification("other", "2") + Self.notification("mine", "3")
+            let result = try await Self.listen(answering: [sent]) { stream throws(ISO.`9075`.`3`.Error) in
+                var iterator = stream.makeAsyncIterator()
+                var payloads: [String] = []
+                while payloads.count < 2, let payload = try await iterator.next() { payloads.append(payload) }
+                return payloads
+            }
+            #expect(try result.get() == ["1", "3"])
+        }
+
+        @Test func `a listener whose connection the server closes, or refuses, ends with an error that names the channel`() async throws {
+            let closed = try await Self.listen(answering: [Self.listening], Self.all)
+            #expect(throws: ISO.`9075`.`3`.Error.connection("PostgreSQL closed error: the server closed the connection while listening on mine")) {
+                try closed.get()
+            }
+            let refused = await #expect(throws: ISO.`9075`.`3`.Error.self) { try await Self.listen(answering: [Self.refused], Self.all).get() }
+            #expect("\(String(describing: refused))".contains("canceling statement"), "\(String(describing: refused))")
+            #expect("\(String(describing: refused))".contains("while listening on mine"), "\(String(describing: refused))")
+            let cut = await #expect(throws: ISO.`9075`.`3`.Error.self) { try await Self.listen(answering: [], Self.all).get() }
+            #expect("\(String(describing: cut))".contains("while listening on mine"), "\(String(describing: cut))")
+        }
+
+        @Test func `a listener reads no message that is none`() async throws {
+            let result = try await Self.listen(answering: [Self.listening + Self.message("?", [])], Self.all)
+            let error = #expect(throws: ISO.`9075`.`3`.Error.self) { try result.get() }
+            #expect("\(String(describing: error))".contains("reading from the server failed"), "\(String(describing: error))")
+        }
+
+        @Test func `a listener whose server answers each question stays open`() async throws {
+            let replies = [Self.listening, Self.answered, Self.answered, Self.answered + Self.notification("mine", "late")]
+            let result = try await Self.listen(heartbeat: .milliseconds(50), answering: replies) { stream throws(ISO.`9075`.`3`.Error) in
+                var iterator = stream.makeAsyncIterator()
+                guard let payload = try await iterator.next() else { return [] }
+                return [payload]
+            }
+            #expect(try result.get() == ["late"])
+        }
+
+        @Test func `an error of the listener's own comes out unchanged, and a closed database names the channel`() async throws {
+            let result = try await Self.listen(answering: [Self.listening]) { _ throws(ISO.`9075`.`3`.Error) in throw .execution("mine") }
+            #expect(throws: ISO.`9075`.`3`.Error.execution("mine")) { try result.get() }
+            let server = try await Server()
+            let database = try PostgreSQL.Database(configuration: server.configuration)
+            await database.close()
+            await #expect(throws: ISO.`9075`.`3`.Error.connection("PostgreSQL closed error: the database is closed while listening on mine")) {
+                try await database.listen(on: PostgreSQL.Notification.Channel("mine"), consume: Self.all)
+            }
+            await server.close()
+        }
+
         @Test func `a savepoint that does not roll back names itself, the error before it and the refusal`() async throws {
             let result = try await Self.result(
                 of: { database in

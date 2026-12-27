@@ -111,9 +111,41 @@
         }
 
         @Suite struct `The SCRAM password` {
+            static func nonce(of scram: PostgreSQL.Link.Scram) throws -> String {
+                let text = String(decoding: scram.initial.map(\.bitPattern), as: UTF8.self)
+                return String(text[try #require(text.firstRange(of: ",r=")).upperBound...])
+            }
+
             @Test(.timeLimit(.minutes(1))) func `is prepared with SASLprep`() throws {
                 #expect(try PostgreSQL.Link.Scram(user: "app", password: "I\u{AD}X").password.value == "IX")
                 #expect(try PostgreSQL.Link.Scram(user: "app", password: "pass 🔑").password.value == "pass 🔑")
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `goes with a nonce that no other exchange has`() throws {
+                let nonces = try (0..<8).map { _ in try Self.nonce(of: PostgreSQL.Link.Scram(user: "app", password: "p")) }
+                #expect(Set(nonces).count == 8)
+                #expect(nonces.allSatisfy { $0.utf8.count == 24 })
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `is not sent for a challenge that leaves out the client's nonce`() throws {
+                var scram = try PostgreSQL.Link.Scram(user: "app", password: "p")
+                let error = #expect(throws: PostgreSQL.Error.self) { try scram.answer([Byte](utf8: "r=another,s=QSXCR+Q6sek8bf92,i=4096")) }
+                #expect(error?.kind == .authentication)
+                #expect(error?.message.hasPrefix("the server's SCRAM challenge: ") == true)
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `has to be proven by the server, after its challenge`() throws {
+                var scram = try PostgreSQL.Link.Scram(user: "", password: "p")
+                #expect(String(decoding: scram.initial.map(\.bitPattern), as: UTF8.self).contains("n=*,"))
+                let signature = [Byte](utf8: "v=" + String(repeating: "A", count: 43) + "=")
+                let early = #expect(throws: PostgreSQL.Error.self) { try scram.verify(signature) }
+                #expect(early?.message == "a SCRAM outcome came before the challenge")
+                _ = try scram.answer([Byte](utf8: "r=\(try Self.nonce(of: scram))more,s=QSXCR+Q6sek8bf92,i=4096"))
+                let wrong = #expect(throws: PostgreSQL.Error.self) { try scram.verify(signature) }
+                #expect(wrong?.kind == .authentication)
+                #expect(wrong?.message == "the server did not prove that it knows the password")
+                let unread = #expect(throws: PostgreSQL.Error.self) { try scram.verify([Byte](utf8: "?")) }
+                #expect(unread?.message.hasPrefix("the server's SCRAM outcome: ") == true)
             }
 
             @Test(.timeLimit(.minutes(1))) func `that SASLprep prohibits is an authentication error`() {

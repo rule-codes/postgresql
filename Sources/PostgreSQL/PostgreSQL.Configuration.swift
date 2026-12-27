@@ -60,7 +60,11 @@ extension PostgreSQL {
 extension PostgreSQL.Configuration {
     public var socket: File.Path? {
         guard case .socket(let directory) = host else { return nil }
-        return directory.path / File.Path.Component(unchecked: ".s.PGSQL.\(port.value)")
+        return socket(in: directory)
+    }
+
+    func socket(in directory: File.Directory) -> File.Path {
+        directory.path / File.Path.Component(unchecked: ".s.PGSQL.\(port.value)")
     }
 
     #if os(Linux) || os(Android)

@@ -113,6 +113,18 @@
                 #expect("\(reference)".contains("127"), "\(reference)")
             }
 
+            @Test(.timeLimit(.minutes(1)), arguments: [
+                (String(repeating: "a", count: 64) + ".example", "the host \(String(repeating: "a", count: 64)).example: "),
+                ("no.such.host.invalid", "the host no.such.host.invalid was not found: "),
+                ("/" + String(repeating: "a", count: 200), "the socket path /aaa"),
+            ])
+            func `that cannot be reached by its name is a connect error that says why`(host: String, start: String) async throws {
+                let configuration = try configuration(host, mode: .disabled)
+                let error = await #expect(throws: PostgreSQL.Error.self) { try await PostgreSQL.Link.addresses(configuration) }
+                #expect(error?.kind == .connect)
+                #expect(error?.message.hasPrefix(start) == true, "\(String(describing: error))")
+            }
+
             @Test(.timeLimit(.minutes(1))) func `of an unknown address version is an unsupported mechanism`() async throws {
                 let configuration = try configuration("[v1.fe80::a+en1]", mode: .required)
                 #expect(configuration.host.description == "[v1.fe80::a+en1]")
