@@ -33,7 +33,7 @@
         }
 
         @Test func `each request is measured at the size and at twice it, over an emptied database`() async throws {
-            let growth = PostgreSQL.Fill.Growth(target: "Server", size: 8, columns: [.init(name: "tenant", value: "t")])
+            let growth = PostgreSQL.Fill.Growth(target: "Server", size: 8, columns: [.init(name: "tenant", value: "first"), .init(name: "tenant", value: "t")])
             var seen: [Int] = []
             let lines = try await growth.lines(
                 on: PostgreSQL.Test.Database.database,

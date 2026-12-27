@@ -81,6 +81,28 @@
                 #expect(try await Self.count(#""first" WHERE "second" IS NULL"#) == "0")
             }
 
+            @Test func `of two pins of one column the last is the value`() async throws {
+                let pins = [PostgreSQL.Fill.Pin(table: "owners", column: "id", value: "nothing"), .init(table: "owners", column: "id", value: Self.owner)]
+                _ = try await PostgreSQL.Fill(size: 2, pins: pins).run(on: PostgreSQL.Test.Database.database)
+                #expect(try await Self.count(#""lists" WHERE "owner" = '11111111-2222-4333-8444-555555555555'"#) == "2")
+            }
+
+            @Test func `a key that may be null is left null where its parent has no rows, on a cycle too`() async throws {
+                let database = PostgreSQL.Test.Database.database
+                _ = try await database.execute(#"CREATE TABLE "beside" ("id" INTEGER PRIMARY KEY, "of" INTEGER REFERENCES "refused")"#)
+                _ = try await database.execute(#"CREATE TABLE "first" ("id" INTEGER PRIMARY KEY, "second" INTEGER)"#)
+                _ = try await database.execute(
+                    #"CREATE TABLE "second" ("id" INTEGER PRIMARY KEY CHECK ("id" < 0), "first" INTEGER NOT NULL REFERENCES "first")"#
+                )
+                _ = try await database.execute(#"ALTER TABLE "first" ADD FOREIGN KEY ("second") REFERENCES "second""#)
+                let report = try await Self.fill(4)
+                #expect(report.rows["public.beside"] == 4)
+                #expect(report.rows["public.first"] == 4)
+                let gaps = report.gaps.map(\.description)
+                #expect(gaps.contains("public.beside.of: left null: its parent public.refused has no rows"))
+                #expect(gaps.contains("public.first.second: left null: a table of its cycle of foreign keys has no rows"))
+            }
+
             @Test func `a pin that names no column is a gap`() async throws {
                 let fill = PostgreSQL.Fill(size: 2, pins: [.init(table: "owners", column: "nothing", value: "x")])
                 let report = try await fill.run(on: PostgreSQL.Test.Database.database)
