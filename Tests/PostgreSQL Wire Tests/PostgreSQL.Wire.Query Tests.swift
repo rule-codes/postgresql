@@ -91,7 +91,7 @@ struct `PostgreSQL.Wire.Query Tests` {
     @Test
     func `a second query waits for ReadyForQuery`() throws {
         var query = PostgreSQL.Wire.Query()
-        _ = try query.simple("SELECT 1")
+        #expect(try query.simple("SELECT 1") == [.query("SELECT 1")])
         #expect(throws: PostgreSQL.Wire.Query.Failure.busy(.running)) { try query.simple("SELECT 2") }
     }
 

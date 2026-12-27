@@ -28,12 +28,8 @@
 
         mutating func release() async {
             guard var loan = loan.take() else { return }
-            guard session.isBroken || engine.closed.load(ordering: .acquiring) else {
-                loan.release()
-                return
-            }
+            guard session.isBroken || engine.closed.load(ordering: .acquiring) else { return }
             loan.resource = nil
-            loan.discard()
             await session.close()
         }
     }
@@ -71,7 +67,6 @@
                 loan.resource = session
                 return Lease(session: session, idle: false, engine: self, loan: loan)
             } catch {
-                loan.discard()
                 throw error
             }
         }

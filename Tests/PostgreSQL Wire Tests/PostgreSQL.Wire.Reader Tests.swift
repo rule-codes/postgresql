@@ -382,4 +382,33 @@ struct `PostgreSQL.Wire.Reader Tests` {
         #expect(PostgreSQL.Wire.Format(code: 0) == .text)
         #expect(PostgreSQL.Wire.Format(code: 2) == nil)
     }
+
+    @Test(arguments: [
+        ("0000000904d2162f00", PostgreSQL.Wire.Reader.Phase.startup),
+        ("0000000904d2163000", .startup),
+        ("0000000a000300000000", .startup),
+        ("530000000500", .messages),
+    ])
+    func `a byte after the end of a frontend message is refused`(hex: String, phase: PostgreSQL.Wire.Reader.Phase) {
+        #expect(throws: PostgreSQL.Wire.Error.malformed("1 bytes after the end of the message")) { try Self.frontend(hex, phase: phase) }
+    }
+
+    @Test
+    func `a reader of the frontend follows what it reads`() throws {
+        var reader = PostgreSQL.Wire.Reader(limit: 64)
+        reader.append([Byte](PostgreSQL.Wire.Frontend.gssEncryptionRequest))
+        #expect(try reader.frontend() == .gssEncryptionRequest)
+        #expect(reader.phase == .encryption(.gss))
+    }
+
+    @Test
+    func `a reader of the backend follows what it reads`() throws {
+        var reader = PostgreSQL.Wire.Reader(limit: 64, phase: .encryption(.ssl))
+        reader.append(Capture.bytes(hex: "4e"))
+        #expect(try reader.backend() == .ssl(accepted: false))
+        #expect(reader.phase == .startup)
+        reader.append([Byte](PostgreSQL.Wire.Backend.authentication(.cleartext)))
+        #expect(try reader.backend() == .authentication(.cleartext))
+        #expect(reader.phase == .authentication(.cleartext))
+    }
 }

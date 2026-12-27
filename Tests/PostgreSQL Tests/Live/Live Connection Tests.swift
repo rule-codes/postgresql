@@ -7,6 +7,7 @@
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
     import SQL
+    import Synchronization
     import Testing
 
     extension `Live Tests` {
@@ -128,6 +129,88 @@
                 await proxy.close()
                 await #expect(throws: PostgreSQL.Error.self) { try await single.read { _ throws(PostgreSQL.Error) in } }
                 await single.close()
+            }
+
+            func single() throws -> PostgreSQL.Database {
+                var configuration = database.configuration
+                configuration.poolSize = 1
+                return try PostgreSQL.Database(configuration: configuration)
+            }
+
+            @Test func `a transaction whose connection breaks after its first answer is not run again`() async throws {
+                let single = try single()
+                try await single.read { _ throws(PostgreSQL.Error) in }
+                let runs = Mutex(0)
+                await #expect(throws: PostgreSQL.Error.self) {
+                    try await single.write { connection throws(PostgreSQL.Error) in
+                        runs.withLock { $0 += 1 }
+                        do throws(ISO.`9075`.`3`.Error) {
+                            _ = try connection.execute("SELECT pg_terminate_backend(pg_backend_pid())")
+                            _ = try connection.execute("SELECT 1")
+                        } catch {
+                            throw connection.failure(of: error)
+                        }
+                    }
+                }
+                #expect(runs.withLock { $0 } == 1)
+                var next = try await single.engine.lease()
+                let isIdle = next.idle
+                await next.release()
+                #expect(!isIdle, "the broken connection does not go back to the pool")
+                await single.close()
+            }
+
+            @Test func `a transaction gives its thread back for the next`() async throws {
+                let single = try single()
+                let worker = single.engine.workers.lease()
+                single.engine.workers.release(worker)
+                try await single.read { _ throws(PostgreSQL.Error) in }
+                #expect(single.engine.workers.lease() === worker)
+                await single.close()
+            }
+
+            @Test func `a lease of a broken connection closes it, and the next is a new one`() async throws {
+                let single = try single()
+                var lease = try await single.engine.lease()
+                let session = lease.session
+                session.breaks()
+                await lease.release()
+                #expect(session.slot.isEmpty)
+                var next = try await single.engine.lease()
+                let isIdle = next.idle
+                await next.release()
+                #expect(!isIdle)
+                await single.close()
+            }
+
+            @Test func `a connection asks only while a statement runs, and none after it is given up`() async throws {
+                let single = try single()
+                var lease = try await single.engine.lease()
+                let core = lease.core()
+                try core.run("SELECT 1")
+                #expect(!core.isAsking)
+                #expect(core.hasAnswered)
+                #expect(core.discard() == "the connection was closed")
+                #expect(core.isAbandoned)
+                #expect(core.session.isBroken)
+                await lease.release()
+                await single.close()
+            }
+
+            @Test func `a database that is dropped without being closed closes its idle connection`() async throws {
+                try await single().read { _ throws(PostgreSQL.Error) in }
+            }
+
+            @Test func `a pause that is cancelled says that its time did not pass`() async {
+                let pausing = Task { await PostgreSQL.Database.Engine.pauses(for: .seconds(60)) }
+                pausing.cancel()
+                #expect(await pausing.value == false)
+                #expect(await PostgreSQL.Database.Engine.pauses(for: .zero))
+            }
+
+            @Test func `a row has no value past its columns, nor before the first`() throws {
+                let row = PostgreSQL.Row(fields: [], values: [nil])
+                #expect(throws: ISO.`9075`.`3`.Error.decoding("no column 0")) { try row.value(at: 0) }
             }
 
             @Test func `the tag of a statement gives its count of rows, where it has one`() {

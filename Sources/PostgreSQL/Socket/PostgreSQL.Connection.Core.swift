@@ -61,8 +61,8 @@
             let values = try PostgreSQL.Wire.Value.bound(statement)
             do throws(PostgreSQL.Error) {
                 asking.store(true, ordering: .sequentiallyConsistent)
+                defer { asking.store(false, ordering: .sequentiallyConsistent) }
                 if !finishing.load(ordering: .sequentiallyConsistent), Task.isCancelled {
-                    asking.store(false, ordering: .sequentiallyConsistent)
                     throw PostgreSQL.Error(kind: .cancelled, message: "the task was cancelled", statement: statement.sql)
                 }
                 return try waiting(statement.sql, values: values)
@@ -88,8 +88,6 @@
         }
 
         private func waiting(_ sql: Swift.String, values: [PostgreSQL.Wire.Value]) throws(PostgreSQL.Error) -> PostgreSQL.Link.Outcome {
-            asking.store(true, ordering: .sequentiallyConsistent)
-            defer { asking.store(false, ordering: .sequentiallyConsistent) }
             guard !isAbandoned else {
                 throw PostgreSQL.Error(kind: .closed, message: "the connection closed before the server answered", statement: sql)
             }
@@ -101,11 +99,8 @@
                 gate.open()
             }
             current.withLock { $0 = task }
-            defer { current.withLock { $0 = nil } }
             if !gate.wait(timeout: limit) {
-                abandoned.store(true, ordering: .releasing)
-                session.breaks()
-                task.cancel()
+                abandon()
                 gate.wait()
                 throw PostgreSQL.Error(
                     kind: .timeout,

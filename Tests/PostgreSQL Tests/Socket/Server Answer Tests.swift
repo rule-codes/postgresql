@@ -244,6 +244,34 @@
             #expect("\(String(describing: error))".contains("canceling statement"), "\(String(describing: error))")
         }
 
+        @Test func `a rollback that the server refuses closes the connection, and says so after the body's error`() async throws {
+            let refusal = Self.message("E", Array("SERROR\0CXX000\0Mno\0\0".utf8)) + Self.message("Z", [UInt8(ascii: "E")])
+            let result = try await Self.result(
+                of: { database in
+                    try await database.write { _ throws(PostgreSQL.Error) in throw PostgreSQL.Error(kind: .value, message: "mine") }
+                },
+                answering: [Self.began, refusal]
+            )
+            let error = #expect(throws: PostgreSQL.Error.self) { try result.get() }
+            let text = try #require(error?.message)
+            #expect(error?.kind == .closed)
+            #expect(text.contains("mine; ROLLBACK failed ("), "\(text)")
+            #expect(text.hasSuffix(" and the connection was closed"), "\(text)")
+        }
+
+        @Test func `a verified server needs a name, not an address`() throws {
+            let configuration = PostgreSQL.Configuration(host: try .init("127.0.0.1"), user: "u", database: "d", tls: .verified)
+            #expect(throws: PostgreSQL.Error.self) { try PostgreSQL.Database(configuration: configuration) }
+        }
+
+        @Test func `the largest pool a server can take opens`() async throws {
+            var server = try await Server()
+            server.configuration.poolSize = 262_143
+            let database = try PostgreSQL.Database(configuration: server.configuration)
+            await database.close()
+            await server.close()
+        }
+
         @Test func `a count of rows below zero is no count`() async throws {
             let result = try await Self.result(
                 of: { database in

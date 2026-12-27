@@ -16,7 +16,7 @@
         var count: UInt? {
             guard let tag else { return nil }
             let words: [Substring] = tag.split(separator: " ")
-            guard let verb = words.first, let last = words.last, words.count > 1,
+            guard let verb = words.first, let last = words.last,
                 ["INSERT", "DELETE", "UPDATE", "SELECT", "MOVE", "FETCH", "COPY", "MERGE"].contains(verb)
             else { return nil }
             return UInt(last)
