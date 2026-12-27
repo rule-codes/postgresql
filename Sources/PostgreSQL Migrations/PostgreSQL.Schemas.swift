@@ -52,7 +52,7 @@
                     switch error {
                     case .database(let error), .body(.database(let error)):
                         guard error.state?.class == "40", attempt < attempts else { throw .database(error) }
-                        attempt += 1
+                        attempt = attempt.add.saturating(1)
                         do {
                             try await clock.sleep(for: .seconds(1))
                         } catch _ {

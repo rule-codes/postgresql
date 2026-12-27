@@ -33,12 +33,12 @@
             @Test func `a body captures what is not Sendable and returns what is not Sendable`() async throws {
                 let captured = Tally()
                 let returned: Tally = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
-                    captured.count += 1
+                    captured.count = captured.count.add.saturating(1)
                     let result = Tally()
                     result.count = try connection.execute(#"INSERT INTO "lent_items" ("id") VALUES (1)"#)
                     return result
                 }
-                returned.count += 100
+                returned.count = try returned.count.add.exact(100)
                 #expect(returned.count == 101)
             }
 
