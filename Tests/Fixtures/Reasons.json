@@ -96,5 +96,26 @@
     "claim": "precondition",
     "reason": "It writes the count of a value or a message it is given in the four signed bytes of the protocol, which hold at most 2_147_483_647. It is reached from serialize(_:into:) of Binary.Serializable, whose signature can neither fail nor return nothing.",
     "writer": 10087
+  },
+  {
+    "place": "Sources/PostgreSQL/Socket/PostgreSQL.Connection.Core.swift PostgreSQL.Connection.Core.waiting call",
+    "digest": "8f55bfe8c912dd2e",
+    "claim": "unnoticeable",
+    "reason": "The connection is given up on the line before, so the same error is thrown and no ROLLBACK follows either way. Without the wait only the moment changes at which the cancelled exchange frees the connection.",
+    "writer": 10087
+  },
+  {
+    "place": "Sources/PostgreSQL/Socket/PostgreSQL.Connection.Core.swift PostgreSQL.Connection.Core.exchange call",
+    "digest": "ad942aa42f22bf06",
+    "claim": "unnoticeable",
+    "reason": "The link has failed and leaves scope here, and its halves end the socket when they are dropped. The explicit close only tries to say goodbye on a connection that no longer carries it, and frees it a moment sooner.",
+    "writer": 10087
+  },
+  {
+    "place": "Sources/PostgreSQL/Socket/PostgreSQL.Database.Engine.retries.swift PostgreSQL.Database.Engine.stop call",
+    "digest": "192115a96794bf47",
+    "claim": "unnoticeable",
+    "reason": "The timer only cancels the task asking, which has ended on the line before. Without this call it sleeps out its second and cancels a task that is over.",
+    "writer": 10087
   }
 ]

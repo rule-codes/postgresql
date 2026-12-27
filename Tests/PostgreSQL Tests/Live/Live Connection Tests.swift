@@ -6,6 +6,7 @@
     import PostgreSQL_Proxy
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
+    import PostgreSQL_Wire
     import SQL
     import Synchronization
     import Testing
@@ -160,6 +161,21 @@
                 await single.close()
             }
 
+            @Test func `a connection that breaks outside a transaction does not go back to the pool`() async throws {
+                let single = try single()
+                await #expect(throws: ISO.`9075`.`3`.Error.self) {
+                    try await single.write(transaction: .omitted) { connection throws(ISO.`9075`.`3`.Error) in
+                        _ = try connection.execute("SELECT pg_terminate_backend(pg_backend_pid())")
+                        _ = try connection.execute("SELECT 1")
+                    }
+                }
+                var next = try await single.engine.lease()
+                let isIdle = next.idle
+                await next.release()
+                #expect(!isIdle)
+                await single.close()
+            }
+
             @Test func `a transaction gives its thread back for the next`() async throws {
                 let single = try single()
                 let worker = single.engine.workers.lease()
@@ -211,6 +227,13 @@
             @Test func `a row has no value past its columns, nor before the first`() throws {
                 let row = PostgreSQL.Row(fields: [], values: [nil])
                 #expect(throws: ISO.`9075`.`3`.Error.decoding("no column 0")) { try row.value(at: 0) }
+                #expect(throws: ISO.`9075`.`3`.Error.decoding("no column \(Ordinal(UInt.max))")) { try row.value(at: Ordinal(UInt.max)) }
+            }
+
+            @Test func `a value that is not of its column's type names the column`() throws {
+                let row = PostgreSQL.Row(fields: [.init(name: "a", kind: .int4, size: 4, format: .binary)], values: [[]])
+                let error = #expect(throws: ISO.`9075`.`3`.Error.self) { try row.value(at: 0) }
+                #expect("\(String(describing: error))".contains("column 0 (a): "), "\(String(describing: error))")
             }
 
             @Test func `the tag of a statement gives its count of rows, where it has one`() {

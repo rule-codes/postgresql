@@ -20,7 +20,6 @@
         }
 
         mutating func renew() async throws(PostgreSQL.Error) {
-            await session.close()
             session = try await engine.open()
             loan?.resource = session
             idle = false

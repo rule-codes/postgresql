@@ -59,7 +59,7 @@
             static func answer(
                 with replies: [[UInt8]],
                 on connection: consuming Socket.Connection,
-                stalled: (() -> Void)? = nil
+                stalled: (() async -> [[UInt8]])? = nil
             ) async {
                 let reading = Ownership.Slot(connection.reader)
                 let writing = Ownership.Slot(connection.writer)
@@ -77,7 +77,11 @@
                 if let stalled {
                     do {
                         _ = try await messages.next()
-                        stalled()
+                        for reply in await stalled() {
+                            let bytes = reply.map(Byte.init(bitPattern:))
+                            try await writer.write(bytes.span)
+                            _ = try await messages.next()
+                        }
                         while try await messages.next() != nil {}
                     } catch {}
                 }
@@ -222,14 +226,16 @@
         enum Form: CaseIterable {
             case write, isolation, transaction, isolationOfAnyError, transactionOfAnyError, rollback
 
-            func run(on database: PostgreSQL.Database) async throws {
+            func run(on database: PostgreSQL.Database, throwing isThrowing: Bool = false) async throws {
+                func refuse() throws(Refusal) { if isThrowing { throw Refusal() } }
+                func fail() throws(ISO.`9075`.`3`.Error) { if isThrowing { throw .execution("mine") } }
                 switch self {
-                case .write: try await database.write { _ throws(Refusal) in }
-                case .isolation: try await database.write(isolation: .serializable) { _ throws(ISO.`9075`.`3`.Error) in }
-                case .transaction: try await database.write(transaction: .opened) { _ throws(ISO.`9075`.`3`.Error) in }
-                case .isolationOfAnyError: try await database.write(isolation: .serializable) { _ throws(Refusal) in }
-                case .transactionOfAnyError: try await database.write(transaction: .opened) { _ throws(Refusal) in }
-                case .rollback: try await database.withRollback { _ throws(Refusal) in }
+                case .write: try await database.write { _ throws(Refusal) in try refuse() }
+                case .isolation: try await database.write(isolation: .serializable) { _ throws(ISO.`9075`.`3`.Error) in try fail() }
+                case .transaction: try await database.write(transaction: .opened) { _ throws(ISO.`9075`.`3`.Error) in try fail() }
+                case .isolationOfAnyError: try await database.write(isolation: .serializable) { _ throws(Refusal) in try refuse() }
+                case .transactionOfAnyError: try await database.write(transaction: .opened) { _ throws(Refusal) in try refuse() }
+                case .rollback: try await database.withRollback { _ throws(Refusal) in try refuse() }
                 }
             }
         }
@@ -270,6 +276,19 @@
             let database = try PostgreSQL.Database(configuration: server.configuration)
             await database.close()
             await server.close()
+        }
+
+        @Test(arguments: Form.allCases)
+        func `an error of the body comes out of each form of a write as it was thrown`(form: Form) async throws {
+            let result = try await Self.result(
+                of: { database in try await form.run(on: database, throwing: true) },
+                answering: [Self.began, Self.rolledBack]
+            )
+            let error = #expect(throws: (any Swift.Error).self) { try result.get() }
+            switch form {
+            case .isolation, .transaction: #expect(error as? ISO.`9075`.`3`.Error == .execution("mine"))
+            default: #expect(error as? ISO.`9075`.`3`.Failure<Refusal> == .body(Refusal()))
+            }
         }
 
         @Test func `a count of rows below zero is no count`() async throws {
@@ -321,11 +340,57 @@
                 }
             }
             let accepted = try await server.listener.accept()
-            await Self.answer(with: [Self.opened, Self.began], on: accepted.connection) { client.cancel() }
+            await Self.answer(with: [Self.opened, Self.began], on: accepted.connection) {
+                client.cancel()
+                return []
+            }
             let error = await #expect(throws: PostgreSQL.Error.self) { try await client.value }
             #expect(error?.kind == .closed)
             await database.close()
             await server.close()
+        }
+
+        static func isIdle(_ database: PostgreSQL.Database) async throws -> Bool {
+            var next = try await database.engine.lease()
+            let isIdle = next.idle
+            await next.release()
+            return isIdle
+        }
+
+        @Test func `a cancelled statement that the server ends keeps its connection`() async throws {
+            let server = try await Server()
+            let database = try PostgreSQL.Database(configuration: server.configuration)
+            let client = Task {
+                var error: PostgreSQL.Error?
+                do throws(PostgreSQL.Error) {
+                    try await database.write { connection throws(PostgreSQL.Error) in
+                        do throws(ISO.`9075`.`3`.Error) {
+                            _ = try connection.execute("SELECT 1")
+                        } catch {
+                            throw connection.failure(of: error)
+                        }
+                    }
+                } catch let thrown {
+                    error = thrown
+                }
+                let checking = Task { try await Self.isIdle(database) }
+                let isIdle = await checking.result
+                await database.close()
+                return (error, try isIdle.get())
+            }
+            let accepted = try await server.listener.accept()
+            await Self.answer(with: [Self.opened, Self.began], on: accepted.connection) {
+                client.cancel()
+                do {
+                    let request = try await server.listener.accept()
+                    await request.connection.close()
+                    try await Task.sleep(for: .milliseconds(100))
+                } catch {}
+                return [Self.refused, Self.rolledBack]
+            }
+            let (error, isIdle) = try await client.value
+            #expect(error?.code == .queryCanceled)
+            #expect(isIdle)
         }
 
         @Test func `a server that takes the connection and says nothing is given up after the time to connect`() async throws {
