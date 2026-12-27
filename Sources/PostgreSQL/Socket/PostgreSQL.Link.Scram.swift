@@ -42,7 +42,7 @@
         mutating func answer(_ data: [Byte]) throws(PostgreSQL.Error) -> [Byte] {
             do {
                 let server = try IETF.RFC.`5802`.Message.Server.First(Swift.String(decoding: data, as: UTF8.self))
-                let keys = Self.mechanism.keys(password: password, salt: server.salt, iterations: server.iterations)
+                let keys = try Self.mechanism.keys(password: password, salt: server.salt, iterations: server.iterations)
                 let final = try Self.mechanism.final(after: first, server, keys: keys)
                 self.server = server
                 self.keys = keys
