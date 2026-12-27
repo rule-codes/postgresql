@@ -28,8 +28,8 @@
     extension PostgreSQL.Schemas.Failure {
         private static func text(_ head: String, _ found: String, _ middle: String, listing names: [String], _ tail: String) -> String {
             var text = ""
-            let fixed = head.utf8.count + found.utf8.count + middle.utf8.count + tail.utf8.count
-            text.reserveCapacity(names.reduce(fixed) { $0 + $1.utf8.count + 2 })
+            let fixed = head.utf8.count &+ found.utf8.count &+ middle.utf8.count &+ tail.utf8.count
+            text.reserveCapacity(names.reduce(fixed) { $0 &+ $1.utf8.count &+ 2 })
             text += head
             text += found
             text += middle

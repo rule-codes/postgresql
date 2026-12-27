@@ -19,7 +19,11 @@
             }
             var bytes: [Byte] = []
             bytes.reserveCapacity(size)
-            for index in 0..<size { bytes.append(input[index]) }
+            var index = 0
+            while index < size {
+                bytes.append(input[index])
+                index += 1
+            }
             reader.append(bytes)
             guard let message = try reader.backend() else { return .more(consumed: 0) }
             phase = reader.phase

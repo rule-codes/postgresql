@@ -124,7 +124,10 @@
             reading.cancel()
             await beating.value
             await reading.value
-            return try result.get()
+            switch result {
+            case .success(let value): return value
+            case .failure(let error): throw error
+            }
         }
     }
 

@@ -29,11 +29,11 @@
             let part = Duration.seconds(1 << 32)
             var left = duration
             do {
-                while left > part {
-                    try await clock.sleep(for: part)
-                    left -= part
-                }
-                try await clock.sleep(for: left)
+                repeat {
+                    let step = min(left, part)
+                    try await clock.sleep(for: step)
+                    left -= step
+                } while left > .zero
                 return true
             } catch {
                 return false

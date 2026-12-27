@@ -25,7 +25,7 @@ extension PostgreSQL.Error {
     public var description: String {
         var description = "PostgreSQL "
         description.reserveCapacity(
-            48 + message.utf8.count + (code?.description.utf8.count ?? 0) + (detail?.utf8.count ?? 0) + (statement?.utf8.count ?? 0)
+            48 &+ message.utf8.count &+ (code?.description.utf8.count ?? 0) &+ (detail?.utf8.count ?? 0) &+ (statement?.utf8.count ?? 0)
         )
         description += kind.rawValue
         description += " error"

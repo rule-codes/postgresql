@@ -35,9 +35,9 @@
     }
 
     extension PostgreSQL.Link {
-        static let bytes = 1 << 30
+        static let limit: Cardinal = 1_073_741_824
 
-        static let limit = Cardinal(UInt(bytes))
+        static let bytes = Int(clamping: limit)
 
         mutating func send(_ messages: [PostgreSQL.Wire.Frontend]) async throws(PostgreSQL.Error) {
             guard messages.allSatisfy({ $0.fits(in: Self.bytes) }) else {

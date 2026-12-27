@@ -48,7 +48,7 @@
         ) async throws(PostgreSQL.Error) {
             let connection = try await Self.connect(try await Self.addresses(configuration), io: io)
             var writer = connection.writer
-            var answers = Stream.Messages(connection.reader, Decoder(phase: .messages), limit: Cardinal(UInt(1 << 16)), piece: 1)
+            var answers = Stream.Messages(connection.reader, Decoder(phase: .messages), limit: 65_536, piece: 1)
             var bytes: [Byte] = []
             PostgreSQL.Wire.Frontend.serialize(.cancel(process: process, key: key), into: &bytes)
             var failure: PostgreSQL.Error?
@@ -130,7 +130,7 @@
             addresses: [Socket.Address]
         ) async throws(PostgreSQL.Error) -> PostgreSQL.Link {
             var writer = connection.writer
-            var answers = Stream.Messages(connection.reader, Decoder(phase: .encryption(.ssl)), limit: Cardinal(UInt(1 << 16)), piece: 1)
+            var answers = Stream.Messages(connection.reader, Decoder(phase: .encryption(.ssl)), limit: 65_536, piece: 1)
             var bytes: [Byte] = []
             PostgreSQL.Wire.Frontend.serialize(.sslRequest, into: &bytes)
             let answer: PostgreSQL.Wire.Backend?

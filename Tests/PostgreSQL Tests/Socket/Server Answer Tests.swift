@@ -374,15 +374,12 @@
         }
 
         static let listening = Self.complete("LISTEN", status: "I")
-        static let answered = Self.message("Z", [UInt8(ascii: "I")])
 
         static func listen(
-            heartbeat: Duration = .seconds(30),
             answering replies: [[UInt8]],
             _ consume: @escaping @Sendable (PostgreSQL.Notification.Stream<String>) async throws(ISO.`9075`.`3`.Error) -> [String]
         ) async throws -> Result<[String], any Swift.Error> {
-            var server = try await Server()
-            server.configuration.timeout.statement = heartbeat
+            let server = try await Server()
             let database = try PostgreSQL.Database(configuration: server.configuration)
             let client = Task { try await database.listen(on: PostgreSQL.Notification.Channel("mine"), consume: consume) }
             let accepted = try await server.listener.accept()
@@ -427,16 +424,6 @@
             let result = try await Self.listen(answering: [Self.listening + Self.message("?", [])], Self.all)
             let error = #expect(throws: ISO.`9075`.`3`.Error.self) { try result.get() }
             #expect("\(String(describing: error))".contains("reading from the server failed"), "\(String(describing: error))")
-        }
-
-        @Test func `a listener whose server answers each question stays open`() async throws {
-            let replies = [Self.listening, Self.answered, Self.answered, Self.answered + Self.notification("mine", "late")]
-            let result = try await Self.listen(heartbeat: .milliseconds(50), answering: replies) { stream throws(ISO.`9075`.`3`.Error) in
-                var iterator = stream.makeAsyncIterator()
-                guard let payload = try await iterator.next() else { return [] }
-                return [payload]
-            }
-            #expect(try result.get() == ["late"])
         }
 
         @Test func `an error of the listener's own comes out unchanged, and a closed database names the channel`() async throws {

@@ -222,20 +222,25 @@ extension PostgreSQL.Configuration {
     private static func withoutFragment(
         _ uri: IETF.RFC.`3986`.URI
     ) throws(IETF.RFC.`3986`.Error) -> IETF.RFC.`3986`.URI {
-        let url = uri.value.replacing("#", with: "%23")
+        let url = Self.escaped(uri.value, "#", as: "%23")
         guard let schemeEnd = url.firstRange(of: "://") else { return uri }
-        let authority = url[schemeEnd.upperBound...].prefix { $0 != "/" && $0 != "?" }
+        let body = url[schemeEnd.upperBound...]
+        let authority = body.prefix { $0 != "/" && $0 != "?" }
         var userinfo = ""
         var server = authority
         if let at = authority.lastIndex(of: "@") {
-            userinfo = authority[..<at].replacing("@", with: "%40") + "@"
+            userinfo = Self.escaped(authority[..<at], "@", as: "%40") + "@"
             server = authority[authority.index(after: at)...]
         }
         var host = Swift.String(server)
         if !server.hasPrefix("["), let colon = server.lastIndex(of: ":") {
-            host = server[..<colon].replacing(":", with: "%3A") + Swift.String(server[colon...])
+            host = Self.escaped(server[..<colon], ":", as: "%3A") + Swift.String(server[colon...])
         }
-        return try IETF.RFC.`3986`.URI(url[..<authority.startIndex] + userinfo + host + url[authority.endIndex...])
+        return try IETF.RFC.`3986`.URI(url[..<schemeEnd.upperBound] + userinfo + host + body.drop { $0 != "/" && $0 != "?" })
+    }
+
+    private static func escaped(_ text: some StringProtocol, _ character: Character, as code: Swift.String) -> Swift.String {
+        text.split(separator: character, omittingEmptySubsequences: false).joined(separator: code)
     }
 
     static func decoded(_ text: some StringProtocol, _ part: Error.Part) throws(Error) -> Swift.String {
