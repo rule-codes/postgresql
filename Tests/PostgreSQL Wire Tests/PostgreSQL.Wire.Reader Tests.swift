@@ -217,4 +217,169 @@ struct `PostgreSQL.Wire.Reader Tests` {
         reader.append([Byte](PostgreSQL.Wire.Backend.key(process: 7, key: [Byte](repeating: Byte(bitPattern: 9), count: 257))))
         #expect(throws: PostgreSQL.Wire.Error.self) { try reader.backend() }
     }
+
+    static func backend(
+        _ hex: String,
+        phase: PostgreSQL.Wire.Reader.Phase = .messages
+    ) throws(PostgreSQL.Wire.Error) -> PostgreSQL.Wire.Backend? {
+        var reader = PostgreSQL.Wire.Reader(limit: 1024, phase: phase)
+        reader.append(Capture.bytes(hex: hex))
+        return try reader.backend()
+    }
+
+    static func frontend(
+        _ hex: String,
+        phase: PostgreSQL.Wire.Reader.Phase = .messages
+    ) throws(PostgreSQL.Wire.Error) -> PostgreSQL.Wire.Frontend? {
+        var reader = PostgreSQL.Wire.Reader(limit: 1024, phase: phase)
+        reader.append(Capture.bytes(hex: hex))
+        return try reader.frontend()
+    }
+
+    @Test(arguments: [
+        ("5a00000004", "a byte past the end of the message"),
+        ("5a0000000558", "the transaction status 88"),
+        ("5a000000064900", "1 bytes after the end of the message"),
+        ("740000000500", "2 bytes past the end of the message"),
+        ("44000000080001fffe", "4 bytes past the end of the message"),
+        ("440000000a0001fffffffe", "a value of length -2"),
+        ("440000000b000100000002aa", "2 bytes past the end of the message"),
+        ("43000000064f4b", "a string with no zero byte"),
+        ("470000000702ffff", "the copy format 2"),
+        ("4700000009000001ffff", "the format -1"),
+        ("520000000800000063", "the authentication request 99"),
+        ("4b0000000b00000001aabbcc", "a BackendKeyData key of 3 bytes"),
+    ])
+    func `a malformed message of the backend is refused, and says what is wrong`(hex: String, reason: String) {
+        #expect(throws: PostgreSQL.Wire.Error.malformed(reason)) { try Self.backend(hex) }
+    }
+
+    @Test
+    func `a malformed message of the frontend is refused, and says what is wrong`() {
+        #expect(throws: PostgreSQL.Wire.Error.malformed("a cancel key of 3 bytes")) {
+            try Self.frontend("0000000f04d2162e00000001aabbcc", phase: .startup)
+        }
+        #expect(throws: PostgreSQL.Wire.Error.malformed("the object 88 to describe or close")) { try Self.frontend("44000000065800") }
+    }
+
+    @Test
+    func `a message of an unknown type is refused`() {
+        #expect(throws: PostgreSQL.Wire.Error.type(0x01)) { try Self.backend("0100000004") }
+        #expect(throws: PostgreSQL.Wire.Error.type(0x01)) { try Self.frontend("0100000004") }
+    }
+
+    @Test
+    func `a count is unsigned, so a message holds more than 32767 values`() throws {
+        let message = PostgreSQL.Wire.Frontend.bind(
+            portal: "",
+            statement: "",
+            formats: [],
+            values: [[Byte]?](repeating: nil, count: 40_000),
+            results: []
+        )
+        var reader = PostgreSQL.Wire.Reader(limit: 1_048_576, phase: .messages)
+        reader.append([Byte](message))
+        #expect(try reader.frontend() == message)
+    }
+
+    @Test
+    func `a limit no length reaches lets every message through`() throws {
+        var reader = PostgreSQL.Wire.Reader(limit: Cardinal(UInt.max), phase: .messages)
+        reader.append([Byte](PostgreSQL.Wire.Backend.commandComplete("SELECT 1")))
+        #expect(try reader.backend() == .commandComplete("SELECT 1"))
+    }
+
+    @Test
+    func `a message as long as the limit is read, and one byte longer is refused`() throws {
+        let message = PostgreSQL.Wire.Backend.commandComplete("SELECT 1")
+        var exact = PostgreSQL.Wire.Reader(limit: 13, phase: .messages)
+        exact.append([Byte](message))
+        #expect(try exact.backend() == message)
+        var short = PostgreSQL.Wire.Reader(limit: 12, phase: .messages)
+        short.append([Byte](message))
+        #expect(throws: PostgreSQL.Wire.Error.length(13)) { try short.backend() }
+    }
+
+    @Test
+    func `a message without a body has the least length there is`() throws {
+        #expect(try Self.backend("4900000004") == .emptyQuery)
+        #expect(throws: PostgreSQL.Wire.Error.length(3)) { try Self.backend("4900000003") }
+    }
+
+    @Test
+    func `an error of the protocol says what is wrong`() {
+        #expect(PostgreSQL.Wire.Error.length(-1).description == "a length of -1")
+        #expect(PostgreSQL.Wire.Error.type(1).description == "the type 1")
+        #expect(PostgreSQL.Wire.Error.malformed("a").description == "a")
+        #expect(PostgreSQL.Wire.Error.unexpected("b").description == "b")
+    }
+
+    @Test(arguments: [
+        (PostgreSQL.Wire.Encryption.ssl, "53", PostgreSQL.Wire.Backend.ssl(accepted: true)),
+        (.ssl, "4e", .ssl(accepted: false)),
+        (.gss, "47", .gss(accepted: true)),
+        (.gss, "4e", .gss(accepted: false)),
+    ])
+    func `an answer to an encryption request is one byte both ways`(
+        encryption: PostgreSQL.Wire.Encryption,
+        hex: String,
+        message: PostgreSQL.Wire.Backend
+    ) throws {
+        #expect(try Self.backend(hex, phase: .encryption(encryption)) == message)
+        #expect([Byte](message) == Capture.bytes(hex: hex))
+    }
+
+    @Test
+    func `an encryption request waits for its byte, takes an error, and refuses any other byte`() throws {
+        #expect(try Self.backend("", phase: .encryption(.ssl)) == nil)
+        #expect(try Self.backend("450000000500", phase: .encryption(.ssl)) == .error([]))
+        #expect(throws: PostgreSQL.Wire.Error.type(0x47)) { try Self.backend("47", phase: .encryption(.ssl)) }
+    }
+
+    @Test
+    func `the size of an answer to an encryption request is one byte, unless it is an error`() throws {
+        let reader = PostgreSQL.Wire.Reader(limit: 64, phase: .encryption(.ssl))
+        #expect(try reader.size(of: Capture.bytes(hex: "53").span) == .one)
+        #expect(try reader.size(of: [Byte]().span) == nil)
+        #expect(try reader.size(of: Capture.bytes(hex: "450000000500").span) == 6)
+        let messages = PostgreSQL.Wire.Reader(limit: 64, phase: .messages)
+        #expect(try messages.size(of: Capture.bytes(hex: "5300").span) == nil)
+    }
+
+    @Test(arguments: [
+        (PostgreSQL.Wire.Backend.Authentication.cleartext, PostgreSQL.Wire.Frontend.password("p")),
+        (.md5(salt: [Byte](utf8: "salt")), .password("p")),
+        (.sasl(["S"]), .saslInitial(mechanism: "S", data: nil)),
+        (.saslContinue([]), .saslResponse([Byte](utf8: "r"))),
+        (.gss, .gssResponse([Byte](utf8: "g"))),
+        (.gssContinue([]), .gssResponse([Byte](utf8: "g"))),
+        (.sspi, .gssResponse([Byte](utf8: "g"))),
+    ])
+    func `a message p is read by the authentication it answers`(
+        authentication: PostgreSQL.Wire.Backend.Authentication,
+        answer: PostgreSQL.Wire.Frontend
+    ) throws {
+        var backend = PostgreSQL.Wire.Reader(limit: 64, phase: .messages)
+        backend.append([Byte](PostgreSQL.Wire.Backend.authentication(authentication)))
+        #expect(try backend.backend() == .authentication(authentication))
+        var frontend = PostgreSQL.Wire.Reader(limit: 64, phase: .authentication(authentication))
+        frontend.append([Byte](answer))
+        #expect(try frontend.frontend() == answer)
+    }
+
+    @Test
+    func `a message p after AuthenticationOk is refused`() {
+        #expect(throws: PostgreSQL.Wire.Error.unexpected("a message p after AuthenticationOk")) {
+            try Self.frontend("70000000067000", phase: .authentication(.ok))
+        }
+    }
+
+    @Test
+    func `each transaction status and each format has its code`() {
+        #expect(PostgreSQL.Wire.Transaction.block.status == 0x54)
+        #expect(PostgreSQL.Wire.Transaction(status: 0x54) == .block)
+        #expect(PostgreSQL.Wire.Transaction(status: 0x00) == nil)
+        #expect(PostgreSQL.Wire.Format(code: 0) == .text)
+        #expect(PostgreSQL.Wire.Format(code: 2) == nil)
+    }
 }

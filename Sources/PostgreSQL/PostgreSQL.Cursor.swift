@@ -21,9 +21,8 @@
                 batch: Int,
                 decode: @escaping (inout SQL.Query.Decoding.Row<PostgreSQL.Row>) throws(SQL.Query.Decoding.Error) -> Element
             ) throws(ISO.`9075`.`3`.Error) {
-                precondition(batch > 0, "A cursor fetches at least one row per batch")
                 self.core = connection.core
-                self.name = ISO.`9075`.`2`.Identifier("cursor_\(PostgreSQL.Connection.names.add(1, ordering: .relaxed).newValue)")
+                self.name = ISO.`9075`.`2`.Identifier("cursor_\(PostgreSQL.Connection.names.wrappingAdd(1, ordering: .relaxed).newValue)")
                 self.batch = batch
                 self.decode = decode
                 self.isOpen = !statement.isEmpty
@@ -37,11 +36,11 @@
     extension PostgreSQL.Cursor {
         public mutating func next() throws(ISO.`9075`.`3`.Error) -> Element? {
             if buffer.isEmpty, isOpen, !isExhausted {
-                buffer = try PostgreSQL.Connection(core).fetchAll("FETCH FORWARD \(raw: String(batch)) FROM \(name)") { $0 }
+                buffer = try PostgreSQL.Connection(core).fetchAll("FETCH FORWARD \(raw: String(batch)) FROM \(name)") { $0 }.reversed()
                 isExhausted = buffer.count < batch
             }
-            guard !buffer.isEmpty else { return nil }
-            var decoder = SQL.Query.Decoding.Row(row: buffer.removeFirst())
+            guard let row = buffer.popLast() else { return nil }
+            var decoder = SQL.Query.Decoding.Row(row: row)
             do {
                 return try decode(&decoder)
             } catch {

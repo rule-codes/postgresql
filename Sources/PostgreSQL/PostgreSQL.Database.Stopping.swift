@@ -3,7 +3,7 @@
     internal import PostgreSQL_SQL
 
     extension PostgreSQL.Database {
-        final class Stopping: Sendable {
+        struct Stopping: ~Copyable, Sendable {
             // SAFETY: started from a cancellation handler, which is synchronous; no await inside.
             private let task = Mutex<Task<Bool, Never>?>(nil)
         }

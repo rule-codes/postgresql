@@ -9,6 +9,10 @@ extension RangeReplaceableCollection where Element == Byte {
         }
     }
 
+    mutating func appendWire(length: Int) {
+        appendWire(Int32(length))
+    }
+
     mutating func appendWire(_ string: String) {
         append(contentsOf: string.utf8.lazy.map(Byte.init(bitPattern:)))
         append(Byte(bitPattern: 0))
@@ -19,13 +23,13 @@ extension RangeReplaceableCollection where Element == Byte {
             appendWire(Int32(-1))
             return
         }
-        appendWire(Int32(value.count))
+        appendWire(length: value.count)
         append(contentsOf: value)
     }
 
     mutating func appendWire(type: Byte?, body: [Byte]) {
         if let type { append(type) }
-        appendWire(Int32(body.count + 4))
+        appendWire(length: body.count + 4)
         append(contentsOf: body)
     }
 

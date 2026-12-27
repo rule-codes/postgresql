@@ -18,7 +18,7 @@ extension PostgreSQL.Wire {
 }
 
 extension PostgreSQL.Wire.Value {
-    static let epoch: Int64 = 946_684_800
+    static var epoch: Int64 { 946_684_800 }
 }
 
 extension PostgreSQL.Wire.Value {
@@ -30,7 +30,7 @@ extension PostgreSQL.Wire.Value {
         case .double(let double): self.init(kind: .float8, format: .binary, bytes: Self.big(double.bitPattern))
         case .text(let text): self.init(kind: .text, format: .binary, bytes: [Byte](utf8: text))
         case .blob(let bytes): self.init(kind: .bytea, format: .binary, bytes: bytes)
-        case .timestamp(let instant): self.init(kind: .timestamptz, format: .binary, bytes: Self.big(Self.microseconds(instant)))
+        case .timestamp(let instant): self.init(kind: .timestamptz, format: .binary, bytes: Self.big(try Self.microseconds(instant)))
         case .uuid(let uuid): self.init(kind: .uuid, format: .binary, bytes: [Byte](bitPatterns: [UInt8](uuid)))
         case .json(let bytes): self.init(kind: .jsonb, format: .binary, bytes: [Byte(bitPattern: 1)] + bytes)
 
@@ -45,14 +45,15 @@ extension PostgreSQL.Wire.Value {
 
     private init(array values: [ISO.`9075`.`2`.Value], of kind: ISO.`9075`.`2`.Value.Kind) throws(ISO.`9075`.`2`.Value.Failure) {
         let element: PostgreSQL.Wire.Kind
+        let array: PostgreSQL.Wire.Kind
         switch kind {
-        case .bool: element = .bool
-        case .int: element = .int8
-        case .double: element = .float8
-        case .text: element = .text
-        case .blob: element = .bytea
-        case .uuid: element = .uuid
-        case .timestamp: element = .timestamptz
+        case .bool: (element, array) = (.bool, PostgreSQL.Wire.Kind.Array.bool)
+        case .int: (element, array) = (.int8, PostgreSQL.Wire.Kind.Array.int8)
+        case .double: (element, array) = (.float8, PostgreSQL.Wire.Kind.Array.float8)
+        case .text: (element, array) = (.text, PostgreSQL.Wire.Kind.Array.text)
+        case .blob: (element, array) = (.bytea, PostgreSQL.Wire.Kind.Array.bytea)
+        case .uuid: (element, array) = (.uuid, PostgreSQL.Wire.Kind.Array.uuid)
+        case .timestamp: (element, array) = (.timestamptz, PostgreSQL.Wire.Kind.Array.timestamptz)
         case .decimal, .json: throw ISO.`9075`.`2`.Value.Failure("PostgreSQL has no array binding for \(kind)")
         }
         var bytes: [Byte] = []
@@ -60,7 +61,7 @@ extension PostgreSQL.Wire.Value {
         bytes.appendWire(Int32(values.contains(.null) ? 1 : 0))
         bytes.appendWire(element.oid)
         if !values.isEmpty {
-            bytes.appendWire(Int32(values.count))
+            bytes.appendWire(try Self.length(values.count))
             bytes.appendWire(Int32(1))
         }
         for value in values {
@@ -72,10 +73,8 @@ extension PostgreSQL.Wire.Value {
             guard bound.kind == element, let elementBytes = bound.bytes else {
                 throw ISO.`9075`.`2`.Value.Failure("PostgreSQL arrays of \(kind) hold only \(kind) elements and NULL when bound")
             }
-            bytes.appendWire(value: elementBytes)
-        }
-        guard let array = PostgreSQL.Wire.Kind.Array.of(element) else {
-            throw ISO.`9075`.`2`.Value.Failure("PostgreSQL has no array binding for \(kind)")
+            bytes.appendWire(try Self.length(elementBytes.count))
+            bytes.append(contentsOf: elementBytes)
         }
         self.init(kind: array, format: .binary, bytes: bytes)
     }
@@ -98,49 +97,60 @@ extension PostgreSQL.Wire.Value {
         return bytes
     }
 
-    static func microseconds(_ instant: Time.Instant) -> Int64 {
-        (instant.seconds - epoch) * 1_000_000 + Int64(instant.nanoseconds / 1_000)
+    static func microseconds(_ instant: Time.Instant) throws(ISO.`9075`.`2`.Value.Failure) -> Int64 {
+        let seconds = instant.seconds.subtractingReportingOverflow(epoch)
+        let whole = seconds.partialValue.multipliedReportingOverflow(by: 1_000_000)
+        let sum = whole.partialValue.addingReportingOverflow(Int64(instant.nanoseconds / 1_000))
+        guard !seconds.overflow, !whole.overflow, !sum.overflow else {
+            throw ISO.`9075`.`2`.Value.Failure("the instant \(instant.seconds) seconds from 1970 is outside the range of a timestamptz")
+        }
+        return sum.partialValue
+    }
+
+    private static func length(_ count: Int) throws(ISO.`9075`.`2`.Value.Failure) -> Int32 {
+        guard let length = Int32(exactly: count) else {
+            throw ISO.`9075`.`2`.Value.Failure("a length of \(count) is more than a PostgreSQL value holds")
+        }
+        return length
     }
 
     static func instant(microseconds: Int64) -> Time.Instant {
-        let (seconds, remainder) = microseconds.quotientAndRemainder(dividingBy: 1_000_000)
+        let remainder = microseconds % 1_000_000
+        let isBefore = remainder < 0
         return Time.Instant(
             _unchecked: (),
-            secondsSinceUnixEpoch: epoch + seconds - (remainder < 0 ? 1 : 0),
-            nanosecondFraction: Int32((remainder < 0 ? remainder + 1_000_000 : remainder) * 1_000)
+            secondsSinceUnixEpoch: epoch + microseconds / 1_000_000 - (isBefore ? 1 : 0),
+            nanosecondFraction: Int32(isBefore ? remainder + 1_000_000 : remainder) * 1_000
         )
     }
 
     static func isDecimal(_ text: String) -> Bool {
-        var characters = Substring(text)
-        if characters == "NaN" { return true }
-        if characters.first == "+" || characters.first == "-" { characters.removeFirst() }
-        if characters == "Infinity" { return true }
-        var whole = 0
-        var fraction = 0
-        while let first = characters.first, first.isASCII, first.isNumber {
-            whole += 1
-            characters.removeFirst()
+        if text == "NaN" { return true }
+        var rest = Substring(text).utf8
+        skipSign(&rest)
+        if rest.elementsEqual("Infinity".utf8) { return true }
+        var hasDigits = skipDigits(&rest)
+        if rest.first == UInt8(ascii: ".") {
+            rest = rest.dropFirst()
+            if skipDigits(&rest) { hasDigits = true }
         }
-        if characters.first == "." {
-            characters.removeFirst()
-            while let first = characters.first, first.isASCII, first.isNumber {
-                fraction += 1
-                characters.removeFirst()
-            }
+        guard hasDigits else { return false }
+        if rest.first == UInt8(ascii: "e") || rest.first == UInt8(ascii: "E") {
+            rest = rest.dropFirst()
+            skipSign(&rest)
+            guard skipDigits(&rest) else { return false }
         }
-        guard whole + fraction > 0 else { return false }
-        if characters.first == "e" || characters.first == "E" {
-            characters.removeFirst()
-            if characters.first == "+" || characters.first == "-" { characters.removeFirst() }
-            var exponent = 0
-            while let first = characters.first, first.isASCII, first.isNumber {
-                exponent += 1
-                characters.removeFirst()
-            }
-            guard exponent > 0 else { return false }
-        }
-        return characters.isEmpty
+        return rest.isEmpty
+    }
+
+    private static func skipSign(_ text: inout Substring.UTF8View) {
+        if text.first == UInt8(ascii: "+") || text.first == UInt8(ascii: "-") { text = text.dropFirst() }
+    }
+
+    private static func skipDigits(_ text: inout Substring.UTF8View) -> Bool {
+        let rest = text.drop { 0x30...0x39 ~= $0 }
+        defer { text = rest }
+        return rest.startIndex != text.startIndex
     }
 
     private static func text(_ bytes: [Byte], kind: PostgreSQL.Wire.Kind) throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
@@ -185,15 +195,19 @@ extension PostgreSQL.Wire.Value {
             case .float8: value = .double(Double(bitPattern: try body.integer(UInt64.self)))
             case .numeric: value = .decimal(try Self.numeric(&body))
             case .bytea: value = .blob(body.rest())
-            case .date: value = .timestamp(Time.Instant(secondsSinceUnixEpoch: epoch + Int64(try body.integer(Int32.self)) * 86_400))
+
+            case .date:
+                let days = try body.integer(Int32.self)
+                value = .timestamp(Time.Instant(secondsSinceUnixEpoch: epoch + Int64(days) * 86_400))
+
             case .timestamp, .timestamptz: value = .timestamp(instant(microseconds: try body.integer(Int64.self)))
 
             case .uuid:
-                let raw = [UInt8](bitPatterns: try body.bytes(16))
+                let raw = [UInt8](bitPatterns: body.rest())
                 do throws(IETF.RFC.`9562`.UUID.Error) {
                     value = .uuid(try IETF.RFC.`9562`.UUID(raw))
                 } catch {
-                    throw .malformed("a UUID")
+                    throw .malformed("a UUID of \(raw.count) bytes")
                 }
 
             case .json: value = .json(body.rest())
@@ -216,7 +230,7 @@ extension PostgreSQL.Wire.Value {
             try body.end()
             return value
         } catch {
-            throw ISO.`9075`.`2`.Value.Failure("the binary \(kind.oid) of \(bytes.count) bytes: \(error.text)")
+            throw ISO.`9075`.`2`.Value.Failure("the binary \(kind.oid) of \(bytes.count) bytes: \(error)")
         }
     }
 
@@ -227,12 +241,13 @@ extension PostgreSQL.Wire.Value {
         let scale = Int(try body.integer(UInt16.self))
         guard count >= 0 else { throw .malformed("a numeric of \(count) groups") }
         var groups: [Int16] = []
-        for _ in 0..<Int(count) { groups.append(try body.integer(Int16.self)) }
-        func group(_ index: Int) -> Int16 { groups.indices.contains(index) ? groups[index] : 0 }
-        func padded(_ value: Int16) -> String {
-            let digits = String(value)
-            return String(repeating: "0", count: 4 - digits.count) + digits
+        for _ in 0..<count {
+            let group = try body.integer(Int16.self)
+            guard 0..<10_000 ~= group else { throw .malformed("a numeric group of \(group)") }
+            groups.append(group)
         }
+        func group(_ index: Int) -> Int16 { index >= 0 && index < groups.count ? groups[index] : 0 }
+        func padded(_ value: Int16) -> Substring { String(10_000 + Int(value)).dropFirst() }
         func text() -> String {
             var text = weight < 0 ? "0" : String(group(0))
             var whole = 1
@@ -267,16 +282,16 @@ extension PostgreSQL.Wire.Value {
         _ = try body.integer(Int32.self)
         _ = try body.integer(UInt32.self)
         guard dimensions >= 0, dimensions <= 6 else { throw .malformed("an array of \(dimensions) dimensions") }
-        var sizes: [Int] = []
+        var sizes: [UInt32] = []
         for _ in 0..<Int(dimensions) {
             let size = try body.integer(Int32.self)
             guard size >= 0 else { throw .malformed("an array dimension of \(size)") }
-            sizes.append(Int(size))
+            sizes.append(UInt32(size))
             _ = try body.integer(Int32.self)
         }
         let kind = Self.kind(of: element)
-        func values(_ dimension: Int) throws(PostgreSQL.Wire.Error) -> ISO.`9075`.`2`.Value {
-            guard dimension < sizes.count else {
+        func values(_ sizes: ArraySlice<UInt32>) throws(PostgreSQL.Wire.Error) -> ISO.`9075`.`2`.Value {
+            guard let size = sizes.first else {
                 guard let bytes = try body.value() else { return .null }
                 do throws(ISO.`9075`.`2`.Value.Failure) {
                     return try binary(bytes, kind: element)
@@ -285,10 +300,10 @@ extension PostgreSQL.Wire.Value {
                 }
             }
             var parts: [ISO.`9075`.`2`.Value] = []
-            for _ in 0..<sizes[dimension] { parts.append(try values(dimension + 1)) }
+            for _ in 0..<size { parts.append(try values(sizes.dropFirst())) }
             return .array(parts, of: kind)
         }
-        return sizes.isEmpty ? .array([], of: kind) : try values(0)
+        return sizes.isEmpty ? .array([], of: kind) : try values(sizes[...])
     }
 
     private static func kind(of element: PostgreSQL.Wire.Kind) -> ISO.`9075`.`2`.Value.Kind {
@@ -388,6 +403,14 @@ extension PostgreSQL.Wire.Value {
     }
 
     private static func quoted(lexeme: String) -> String {
-        "'" + lexeme.replacing("\\", with: "\\\\").replacing("'", with: "''") + "'"
+        var text: [UInt8] = []
+        text.reserveCapacity(lexeme.utf8.count + 2)
+        text.append(UInt8(ascii: "'"))
+        for byte in lexeme.utf8 {
+            if byte == UInt8(ascii: "\\") || byte == UInt8(ascii: "'") { text.append(byte) }
+            text.append(byte)
+        }
+        text.append(UInt8(ascii: "'"))
+        return String(decoding: text, as: UTF8.self)
     }
 }

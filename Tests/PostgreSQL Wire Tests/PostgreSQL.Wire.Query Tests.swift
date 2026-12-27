@@ -94,4 +94,36 @@ struct `PostgreSQL.Wire.Query Tests` {
         _ = try query.simple("SELECT 1")
         #expect(throws: PostgreSQL.Wire.Query.Failure.busy(.running)) { try query.simple("SELECT 2") }
     }
+
+    @Test
+    func `no query and no copy starts out of its turn`() throws {
+        var query = PostgreSQL.Wire.Query()
+        #expect(throws: PostgreSQL.Wire.Query.Failure.busy(.ready)) { try query.finish() }
+        #expect(throws: PostgreSQL.Wire.Query.Failure.busy(.ready)) { try query.copy([]) }
+        _ = try query.simple("SELECT 1")
+        #expect(throws: PostgreSQL.Wire.Query.Failure.busy(.running)) { try query.extended("SELECT 2", values: []) }
+    }
+
+    @Test
+    func `each answer to a running query is its event`() throws {
+        var query = PostgreSQL.Wire.Query()
+        _ = try query.simple("")
+        #expect(try query.receive(.closeComplete) == .closed)
+        #expect(try query.receive(.parameters([.int8])) == .parameters([.int8]))
+        #expect(try query.receive(.emptyQuery) == .empty)
+        #expect(try query.receive(.portalSuspended) == .suspended)
+        #expect(try query.receive(.functionResult(nil)) == .result(nil))
+        #expect(throws: PostgreSQL.Wire.Query.Failure.unexpected(.copyDone)) { try query.receive(.copyDone) }
+        #expect(query.state == .running)
+    }
+
+    @Test
+    func `a message out of its turn is refused`() throws {
+        var query = PostgreSQL.Wire.Query()
+        #expect(throws: PostgreSQL.Wire.Query.Failure.unexpected(.bindComplete)) { try query.receive(.bindComplete) }
+        _ = try query.simple("COPY a FROM STDIN")
+        #expect(try query.receive(.copyIn(format: .text, columns: [])) == .copyIn(format: .text, columns: []))
+        #expect(throws: PostgreSQL.Wire.Query.Failure.unexpected(.bindComplete)) { try query.receive(.bindComplete) }
+        #expect(query.state == .copyIn)
+    }
 }

@@ -21,7 +21,7 @@
 
         public func execute(_ statement: ISO.`9075`.`2`.Rendering) throws(ISO.`9075`.`3`.Error) -> Cardinal {
             guard !statement.sql.isEmpty, let count = try core.result(statement).count else { return .zero }
-            return Cardinal(UInt(count))
+            return Cardinal(count)
         }
 
         public func fetchAll<Value>(
@@ -67,7 +67,7 @@
         public func savepoint<Value>(
             _ body: (borrowing PostgreSQL.Connection) throws(ISO.`9075`.`3`.Error) -> Value
         ) throws(ISO.`9075`.`3`.Error) -> Value {
-            try savepoint("savepoint_\(PostgreSQL.Connection.names.add(1, ordering: .relaxed).newValue)", body)
+            try savepoint("savepoint_\(PostgreSQL.Connection.names.wrappingAdd(1, ordering: .relaxed).newValue)", body)
         }
 
         static let names = Atomic<Int>(0)
@@ -80,7 +80,8 @@
             batch: Cardinal,
             decoding: @escaping (inout SQL.Query.Decoding.Row<PostgreSQL.Row>) throws(SQL.Query.Decoding.Error) -> Value
         ) throws(ISO.`9075`.`3`.Error) -> PostgreSQL.Cursor<Value> {
-            try PostgreSQL.Cursor(statement, on: self, batch: Int(clamping: batch), decode: decoding)
+            guard batch > .zero else { throw .execution("a cursor fetches at least one row per batch") }
+            return try PostgreSQL.Cursor(statement, on: self, batch: Int(clamping: batch), decode: decoding)
         }
     }
 #endif

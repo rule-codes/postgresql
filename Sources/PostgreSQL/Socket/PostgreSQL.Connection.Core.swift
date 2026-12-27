@@ -53,7 +53,7 @@
             return try observers.measure(statement.sql) { () throws(ISO.`9075`.`3`.Error) in
                 try answer(statement)
             } rows: {
-                Cardinal(UInt(clamping: $0.count ?? 0))
+                Cardinal($0.count ?? 0)
             }
         }
 
@@ -113,10 +113,14 @@
                     statement: sql
                 )
             }
-            let outcome = try box.take().get()
-            answered.store(true, ordering: .releasing)
-            if let failure = outcome.failure { throw failure }
-            return outcome
+            switch box.take() {
+            case .failure(let error): throw error
+
+            case .success(let outcome):
+                answered.store(true, ordering: .releasing)
+                if let failure = outcome.failure { throw failure }
+                return outcome
+            }
         }
 
         private static func exchange(
@@ -129,11 +133,8 @@
             }
             do throws(PostgreSQL.Error) {
                 let outcome = try await link.run(sql, values: values)
-                if session.isBroken {
-                    await link.close()
-                } else if let refused = session.slot.store(link) {
-                    await refused.close()
-                }
+                session.slot.store(__unchecked: link)
+                if session.isBroken { await session.close() }
                 return .success(outcome)
             } catch {
                 session.breaks()

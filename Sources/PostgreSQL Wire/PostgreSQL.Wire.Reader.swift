@@ -5,32 +5,29 @@ extension PostgreSQL.Wire {
     public struct Reader: Sendable {
         public var phase: Phase
         public let limit: Int
-        var buffer: [Byte]
-        var start: Int
+        private var buffer: ArraySlice<Byte>
 
         public init(limit: Cardinal, phase: Phase = .startup) {
             self.phase = phase
-            self.limit = Int(bitPattern: limit)
+            self.limit = Int(clamping: limit)
             self.buffer = []
-            self.start = 0
         }
     }
 }
 
 extension PostgreSQL.Wire.Reader {
-    public var buffered: Int { buffer.count - start }
+    public var buffered: Int { buffer.count }
 
     public mutating func append(_ bytes: some Swift.Sequence<Byte>) {
-        if start > 0, start == buffer.count {
-            buffer.removeAll(keepingCapacity: true)
-            start = 0
-        }
         buffer.append(contentsOf: bytes)
     }
 
     public func size(of input: Span<Byte>) throws(PostgreSQL.Wire.Error) -> Cardinal? {
         if case .encryption = phase, !input.isEmpty, input[0].bitPattern != 0x45 { return .one }
-        return try size(typed: true, available: input.count) { input[$0].bitPattern }.map { Cardinal(UInt($0)) }
+        guard input.count >= 5 else { return nil }
+        var bits: UInt32 = 0
+        for offset in 1..<5 { bits = bits << 8 | UInt32(input[offset].bitPattern) }
+        return Cardinal(UInt(try length(bits)) + 1)
     }
 
     public mutating func frontend() throws(PostgreSQL.Wire.Error) -> PostgreSQL.Wire.Frontend? {
@@ -47,8 +44,7 @@ extension PostgreSQL.Wire.Reader {
 
     public mutating func backend() throws(PostgreSQL.Wire.Error) -> PostgreSQL.Wire.Backend? {
         if case .encryption(let encryption) = phase {
-            guard buffered >= 1 else { return nil }
-            let byte = buffer[start].bitPattern
+            guard let byte = buffer.first?.bitPattern else { return nil }
             let message: PostgreSQL.Wire.Backend
             switch (encryption, byte) {
             case (.ssl, 0x53): message = .ssl(accepted: true)
@@ -58,7 +54,7 @@ extension PostgreSQL.Wire.Reader {
             case (_, 0x45): return try typed()
             default: throw .type(byte)
             }
-            start += 1
+            buffer = buffer.dropFirst()
             observe(message)
             return message
         }
@@ -91,27 +87,21 @@ extension PostgreSQL.Wire.Reader {
         }
     }
 
-    private func size(typed: Bool, available: Int, byte: (Int) -> UInt8) throws(PostgreSQL.Wire.Error) -> Int? {
-        let header = typed ? 5 : 4
-        guard available >= header else { return nil }
-        var length = 0
-        for offset in (header - 4)..<header {
-            length = length << 8 | Int(byte(offset))
-        }
-        if length >= 0x8000_0000 { length -= 0x1_0000_0000 }
+    private func length(_ bits: UInt32) throws(PostgreSQL.Wire.Error) -> UInt32 {
+        let length = Int(Int32(bitPattern: bits))
         guard length >= 4, length <= limit else { throw .length(length) }
-        return header - 4 + length
+        return bits
     }
 
     private mutating func frame(typed: Bool) throws(PostgreSQL.Wire.Error) -> (UInt8?, [Byte])? {
-        guard let size = try size(typed: typed, available: buffered, byte: { buffer[start + $0].bitPattern }), buffered >= size else {
-            return nil
-        }
-        let type: UInt8? = typed ? buffer[start].bitPattern : nil
-        let end = start + size
-        let body = Swift.Array(buffer[(start + (typed ? 5 : 4))..<end])
-        start = end
-        return (type, body)
+        var message = buffer
+        let type = typed ? message.popFirst()?.bitPattern : nil
+        let header = message.prefix(4)
+        guard header.count == 4 else { return nil }
+        let length = Int(try length(header.reduce(0) { $0 << 8 | UInt32($1.bitPattern) }))
+        guard message.count >= length else { return nil }
+        buffer = message.dropFirst(length)
+        return (type, Swift.Array(message.prefix(length).dropFirst(4)))
     }
 }
 
@@ -173,18 +163,18 @@ extension PostgreSQL.Wire.Frontend {
         case 0x50:
             let statement = try body.string()
             let query = try body.string()
-            let count = try body.integer(Int16.self)
+            let count = try body.integer(UInt16.self)
             var kinds: [PostgreSQL.Wire.Kind] = []
-            for _ in 0..<max(0, Int(count)) { kinds.append(PostgreSQL.Wire.Kind(try body.integer(UInt32.self))) }
+            for _ in 0..<count { kinds.append(PostgreSQL.Wire.Kind(try body.integer(UInt32.self))) }
             message = .parse(statement: statement, query: query, kinds: kinds)
 
         case 0x42:
             let portal = try body.string()
             let statement = try body.string()
             let formats = try body.formats()
-            let count = try body.integer(Int16.self)
+            let count = try body.integer(UInt16.self)
             var values: [[Byte]?] = []
-            for _ in 0..<max(0, Int(count)) { values.append(try body.value()) }
+            for _ in 0..<count { values.append(try body.value()) }
             message = .bind(portal: portal, statement: statement, formats: formats, values: values, results: try body.formats())
 
         case 0x44: message = .describe(try body.handle())
@@ -200,9 +190,9 @@ extension PostgreSQL.Wire.Frontend {
         case 0x46:
             let function = try body.integer(UInt32.self)
             let formats = try body.formats()
-            let count = try body.integer(Int16.self)
+            let count = try body.integer(UInt16.self)
             var arguments: [[Byte]?] = []
-            for _ in 0..<max(0, Int(count)) { arguments.append(try body.value()) }
+            for _ in 0..<count { arguments.append(try body.value()) }
             message = .functionCall(function: function, formats: formats, arguments: arguments, result: try body.format())
 
         case 0x64: message = .copyData(body.rest())
@@ -251,9 +241,9 @@ extension PostgreSQL.Wire.Backend {
         case 0x63: message = .copyDone
 
         case 0x44:
-            let count = try body.integer(Int16.self)
+            let count = try body.integer(UInt16.self)
             var values: [[Byte]?] = []
-            for _ in 0..<max(0, Int(count)) { values.append(try body.value()) }
+            for _ in 0..<count { values.append(try body.value()) }
             message = .row(values)
 
         case 0x49: message = .emptyQuery
@@ -263,9 +253,9 @@ extension PostgreSQL.Wire.Backend {
 
         case 0x76:
             let version = PostgreSQL.Wire.Version(code: try body.integer(Int32.self))
-            let count = try body.integer(Int32.self)
+            let count = try body.integer(UInt32.self)
             var unrecognized: [String] = []
-            for _ in 0..<max(0, Int(count)) { unrecognized.append(try body.string()) }
+            for _ in 0..<count { unrecognized.append(try body.string()) }
             message = .negotiate(version: version, unrecognized: unrecognized)
 
         case 0x6E: message = .noData
@@ -276,9 +266,9 @@ extension PostgreSQL.Wire.Backend {
             message = .notification(process: process, channel: channel, payload: try body.string())
 
         case 0x74:
-            let count = try body.integer(Int16.self)
+            let count = try body.integer(UInt16.self)
             var kinds: [PostgreSQL.Wire.Kind] = []
-            for _ in 0..<max(0, Int(count)) { kinds.append(PostgreSQL.Wire.Kind(try body.integer(UInt32.self))) }
+            for _ in 0..<count { kinds.append(PostgreSQL.Wire.Kind(try body.integer(UInt32.self))) }
             message = .parameters(kinds)
 
         case 0x53:
@@ -296,9 +286,9 @@ extension PostgreSQL.Wire.Backend {
             message = .ready(transaction)
 
         case 0x54:
-            let count = try body.integer(Int16.self)
+            let count = try body.integer(UInt16.self)
             var columns: [PostgreSQL.Wire.Column] = []
-            for _ in 0..<max(0, Int(count)) {
+            for _ in 0..<count {
                 let name = try body.string()
                 let table = try body.integer(UInt32.self)
                 let attribute = try body.integer(Int16.self)
@@ -340,9 +330,9 @@ extension PostgreSQL.Wire.Body {
     }
 
     fileprivate mutating func formats() throws(PostgreSQL.Wire.Error) -> [PostgreSQL.Wire.Format] {
-        let count = try integer(Int16.self)
+        let count = try integer(UInt16.self)
         var formats: [PostgreSQL.Wire.Format] = []
-        for _ in 0..<max(0, Int(count)) { formats.append(try format()) }
+        for _ in 0..<count { formats.append(try format()) }
         return formats
     }
 

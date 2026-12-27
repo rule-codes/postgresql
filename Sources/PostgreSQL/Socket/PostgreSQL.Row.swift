@@ -21,7 +21,7 @@
             } catch {
                 throw .decoding("no column \(position)")
             }
-            guard fields.indices.contains(index), values.indices.contains(index) else { throw .decoding("no column \(index)") }
+            guard index >= 0, index < fields.count, index < values.count else { throw .decoding("no column \(index)") }
             let field = fields[index]
             guard let bytes = values[index] else { return .null }
             guard Self.isReadable(field.kind) else {

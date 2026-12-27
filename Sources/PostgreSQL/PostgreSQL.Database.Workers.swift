@@ -6,27 +6,19 @@
 
     extension PostgreSQL.Database {
         final class Workers: Sendable {
-            private let workers: [Worker]
-            // SAFETY: leased and released on synchronous statement paths, the release in a defer; no await inside.
-            private let idle: Mutex<[Int]>
-            private let next = Atomic<Int>(0)
-
-            init(count: Int) {
-                self.workers = (0..<count).map { _ in Worker() }
-                self.idle = Mutex(Array(0..<count))
-            }
+            // SAFETY: leased and released on synchronous statement paths; no await inside.
+            private let idle = Mutex<[Worker]>([])
         }
     }
 
     extension PostgreSQL.Database.Workers {
 
-        func lease() -> Lease {
-            if let index = idle.withLock({ $0.popLast() }) { return Lease(worker: workers[index], index: index) }
-            return Lease(worker: workers[next.add(1, ordering: .relaxed).oldValue % workers.count], index: nil)
+        func lease() -> PostgreSQL.Database.Worker {
+            idle.withLock { $0.popLast() } ?? PostgreSQL.Database.Worker()
         }
 
-        func release(_ lease: Lease) {
-            if let index = lease.index { idle.withLock { $0.append(index) } }
+        func release(_ worker: PostgreSQL.Database.Worker) {
+            idle.withLock { $0.append(worker) }
         }
     }
 #endif

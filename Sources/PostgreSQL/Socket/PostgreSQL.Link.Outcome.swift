@@ -13,13 +13,13 @@
     }
 
     extension PostgreSQL.Link.Outcome {
-        var count: Int? {
+        var count: UInt? {
             guard let tag else { return nil }
             let words: [Substring] = tag.split(separator: " ")
             guard let verb = words.first, let last = words.last, words.count > 1,
                 ["INSERT", "DELETE", "UPDATE", "SELECT", "MOVE", "FETCH", "COPY", "MERGE"].contains(verb)
             else { return nil }
-            return Int(last)
+            return UInt(last)
         }
     }
 #endif

@@ -7,8 +7,8 @@ extension PostgreSQL.Wire {
     }
 }
 
-extension PostgreSQL.Wire.Error {
-    var text: String {
+extension PostgreSQL.Wire.Error: CustomStringConvertible {
+    public var description: String {
         switch self {
         case .length(let length): "a length of \(length)"
         case .type(let type): "the type \(type)"

@@ -1,6 +1,8 @@
 #if Socket && !os(Windows)
     import Byte
     import Cardinal
+    import ISO_9075_2
+    import ISO_9075_3
     import Ownership
     @testable import PostgreSQL
     @testable import PostgreSQL_Proxy
@@ -54,7 +56,11 @@
                 }
             }
 
-            static func answer(with replies: [[UInt8]], on connection: consuming Socket.Connection) async {
+            static func answer(
+                with replies: [[UInt8]],
+                on connection: consuming Socket.Connection,
+                stalled: (() -> Void)? = nil
+            ) async {
                 let reading = Ownership.Slot(connection.reader)
                 let writing = Ownership.Slot(connection.writer)
                 guard let reader = reading.take(), var writer = writing.take() else { return }
@@ -67,6 +73,13 @@
                     } catch {
                         break
                     }
+                }
+                if let stalled {
+                    do {
+                        _ = try await messages.next()
+                        stalled()
+                        while try await messages.next() != nil {}
+                    } catch {}
                 }
                 await writer.close()
                 await messages.surrender().close()
@@ -158,6 +171,165 @@
                 #expect(failure?.kind == .tls)
                 #expect(failure?.message.contains("handshake") == true, "\(String(describing: failure))")
             }
+        }
+    }
+
+    extension `Failure Tests`.`A server that answers as a script says` {
+        struct Refusal: Swift.Error, Equatable {}
+
+        struct Server: ~Copyable {
+            let listener: Socket.Listener
+            var configuration: PostgreSQL.Configuration
+
+            init() async throws {
+                let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: IO<Socket.Capabilities>.platform())
+                guard case .ipv4(let bound)? = try listener.address else { throw Refusal() }
+                var configuration = PostgreSQL.Configuration(
+                    host: try .init("127.0.0.1"),
+                    port: .init(bound.port.rawValue),
+                    user: "u",
+                    database: "d",
+                    tls: .disabled
+                )
+                configuration.poolSize = 1
+                self.listener = listener
+                self.configuration = configuration
+            }
+
+            consuming func close() async { await listener.close() }
+        }
+
+        static let opened = Self.message("R", [0, 0, 0, 0]) + Self.message("Z", [UInt8(ascii: "I")])
+        static let began = Self.complete("BEGIN", status: "T")
+        static let refused = Self.failure + Self.message("Z", [UInt8(ascii: "E")])
+        static let rolledBack = Self.complete("ROLLBACK", status: "I")
+
+        static func result<Value: Sendable>(
+            of work: @escaping @Sendable (PostgreSQL.Database) async throws -> Value,
+            answering replies: [[UInt8]]
+        ) async throws -> Result<Value, any Swift.Error> {
+            let server = try await Server()
+            let database = try PostgreSQL.Database(configuration: server.configuration)
+            let client = Task { try await work(database) }
+            let accepted = try await server.listener.accept()
+            await Self.answer(with: [opened] + replies, on: accepted.connection)
+            let result = await client.result
+            await database.close()
+            await server.close()
+            return result
+        }
+
+        enum Form: CaseIterable {
+            case write, isolation, transaction, isolationOfAnyError, transactionOfAnyError, rollback
+
+            func run(on database: PostgreSQL.Database) async throws {
+                switch self {
+                case .write: try await database.write { _ throws(Refusal) in }
+                case .isolation: try await database.write(isolation: .serializable) { _ throws(ISO.`9075`.`3`.Error) in }
+                case .transaction: try await database.write(transaction: .opened) { _ throws(ISO.`9075`.`3`.Error) in }
+                case .isolationOfAnyError: try await database.write(isolation: .serializable) { _ throws(Refusal) in }
+                case .transactionOfAnyError: try await database.write(transaction: .opened) { _ throws(Refusal) in }
+                case .rollback: try await database.withRollback { _ throws(Refusal) in }
+                }
+            }
+        }
+
+        @Test(arguments: Form.allCases)
+        func `an end that the server refuses is rolled back, and its error comes out of each form of a write`(form: Form) async throws {
+            let result = try await Self.result(
+                of: { database in try await form.run(on: database) },
+                answering: [Self.began, Self.refused, Self.rolledBack]
+            )
+            let error = #expect(throws: (any Swift.Error).self) { try result.get() }
+            #expect("\(String(describing: error))".contains("canceling statement"), "\(String(describing: error))")
+        }
+
+        @Test func `a count of rows below zero is no count`() async throws {
+            let result = try await Self.result(
+                of: { database in
+                    try await database.write { connection throws(ISO.`9075`.`3`.Error) in try connection.execute("UPDATE a SET b = 1") }
+                },
+                answering: [Self.began, Self.complete("UPDATE -1", status: "T"), Self.complete("COMMIT", status: "I")]
+            )
+            #expect(try result.get() == .zero)
+        }
+
+        @Test func `a savepoint that does not roll back names itself, the error before it and the refusal`() async throws {
+            let result = try await Self.result(
+                of: { database in
+                    try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+                        try connection.savepoint("a") { _ throws(ISO.`9075`.`3`.Error) in throw .execution("before") }
+                    }
+                },
+                answering: [Self.began, Self.complete("SAVEPOINT", status: "T"), Self.refused, Self.rolledBack]
+            )
+            let error = #expect(throws: (any Swift.Error).self) { try result.get() }
+            let text = String(describing: error)
+            #expect(text.contains("before"), "\(text)")
+            #expect(text.contains("rolling back to savepoint a failed"), "\(text)")
+            #expect(text.contains("canceling statement"), "\(text)")
+        }
+
+        @Test func `a catalogue whose columns are no text is refused`() async throws {
+            let column = Self.message("T", [0, 1, UInt8(ascii: "a"), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 0, 4, 255, 255, 255, 255, 0, 1])
+            let row = Self.message("D", [0, 1, 0, 0, 0, 4, 0, 0, 0, 7])
+            let answer =
+                Self.message("1", []) + Self.message("2", []) + column + row + Self.message("C", Array("SELECT 1\0".utf8))
+                + Self.message("Z", [UInt8(ascii: "T")])
+            let result = try await Self.result(of: { try await $0.schema() }, answering: [Self.began, answer, Self.rolledBack])
+            #expect(throws: ISO.`9075`.`3`.Error.decoding("an information_schema.columns row")) { try result.get() }
+        }
+
+        @Test func `a cancelled statement that the server neither ends nor answers is given up with its connection`() async throws {
+            let server = try await Server()
+            let database = try PostgreSQL.Database(configuration: server.configuration)
+            let client = Task {
+                try await database.write { connection throws(PostgreSQL.Error) in
+                    do throws(ISO.`9075`.`3`.Error) {
+                        _ = try connection.execute("SELECT 1")
+                    } catch {
+                        throw connection.failure(of: error)
+                    }
+                }
+            }
+            let accepted = try await server.listener.accept()
+            await Self.answer(with: [Self.opened, Self.began], on: accepted.connection) { client.cancel() }
+            let error = await #expect(throws: PostgreSQL.Error.self) { try await client.value }
+            #expect(error?.kind == .closed)
+            await database.close()
+            await server.close()
+        }
+
+        @Test func `a server that takes the connection and says nothing is given up after the time to connect`() async throws {
+            var server = try await Server()
+            server.configuration.timeout.connect = .milliseconds(50)
+            let database = try PostgreSQL.Database(configuration: server.configuration)
+            let error = await #expect(throws: PostgreSQL.Error.self) { try await database.read { _ throws(PostgreSQL.Error) in } }
+            #expect(error?.kind == .timeout)
+            #expect(error?.message == "connecting took longer than \(Duration.milliseconds(50))")
+            await database.close()
+            await server.close()
+        }
+
+        @Test(arguments: [0, 262_144] as [Cardinal])
+        func `a pool of no connections, or of more than a server can take, is refused`(size: Cardinal) async throws {
+            var server = try await Server()
+            server.configuration.poolSize = size
+            let configuration = server.configuration
+            let error = #expect(throws: PostgreSQL.Error.self) { try PostgreSQL.Database(configuration: configuration) }
+            #expect(error?.message == "a pool holds 1 to 262143 connections, not \(size)")
+            await server.close()
+        }
+
+        @Test func `roots that hold no certificate are refused before any connection is made`() throws {
+            let configuration = PostgreSQL.Configuration(
+                host: try .init("db.example.com"),
+                user: "u",
+                database: "d",
+                tls: .verified(rootCertificates: [.pem("no certificate")])
+            )
+            let error = #expect(throws: PostgreSQL.Error.self) { try PostgreSQL.Database(configuration: configuration) }
+            #expect(error?.kind == .tls)
         }
     }
 #endif

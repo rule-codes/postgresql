@@ -1,0 +1,145 @@
+#if Socket && !os(Windows)
+    import Cardinal
+    import ISO_9075_2
+    import ISO_9075_3
+    @testable import PostgreSQL
+    import PostgreSQL_Proxy
+    import PostgreSQL_SQL
+    import PostgreSQL_Test_Support
+    import SQL
+    import Testing
+
+    extension `Live Tests` {
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        struct `Live connections` {
+            typealias Score = Fixtures.Score
+
+            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+
+            @Test func `a cursor of no rows per batch is refused`() async throws {
+                await #expect(throws: ISO.`9075`.`3`.Error.execution("a cursor fetches at least one row per batch")) {
+                    try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                        var cursor = try Score.cursor(connection, batch: 0)
+                        _ = try cursor.next()
+                    }
+                }
+            }
+
+            @Test func `a cursor that is closed twice gives nothing more`() async throws {
+                _ = try await database.execute(#"INSERT INTO "scores" ("player", "points") VALUES ('a', 1), ('b', 2), ('c', 3)"#)
+                let read = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                    var cursor = try Score.order(by: \.points).select(\.points).cursor(connection, batch: 2)
+                    let first = try cursor.next()
+                    try cursor.close()
+                    try cursor.close()
+                    return [first, try cursor.next()]
+                }
+                #expect(read == [1, nil])
+                _ = try await database.execute(#"DELETE FROM "scores""#)
+            }
+
+            @Test func `a row that a cursor cannot decode names the cursor`() async throws {
+                let error = await #expect(throws: ISO.`9075`.`3`.Error.self) {
+                    try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                        var cursor = try connection.cursor("SELECT 'a'", batch: 1) { row throws(SQL.Query.Decoding.Error) in try Int(decoder: &row) }
+                        _ = try cursor.next()
+                    }
+                }
+                #expect("\(String(describing: error))".contains("in cursor cursor_"), "\(String(describing: error))")
+            }
+
+            @Test func `an empty statement has no rows and changes none`() async throws {
+                let answer = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                    (try connection.fetchAll("") { row throws(ISO.`9075`.`3`.Error) in row.columns }, try connection.execute(""))
+                }
+                #expect(answer.0.isEmpty)
+                #expect(answer.1 == .zero)
+            }
+
+            @Test func `an error that is not of the connection keeps its reason`() async throws {
+                let error = try await database.read { connection throws(ISO.`9075`.`3`.Error) in connection.failure(of: .decoding("mine")) }
+                #expect(error == PostgreSQL.Error(.decoding("mine")))
+            }
+
+            @Test func `a statement after one that ran out of time is refused at once`() async throws {
+                var configuration = database.configuration
+                configuration.timeout.statement = .milliseconds(200)
+                let impatient = try PostgreSQL.Database(configuration: configuration)
+                let error = await #expect(throws: PostgreSQL.Error.self) {
+                    try await impatient.read { connection throws(PostgreSQL.Error) in
+                        do throws(ISO.`9075`.`3`.Error) {
+                            _ = try connection.execute("SELECT pg_sleep(5)")
+                        } catch {
+                            #expect(connection.failure(of: error).kind == .timeout)
+                        }
+                        do throws(ISO.`9075`.`3`.Error) {
+                            _ = try connection.execute("SELECT 1")
+                        } catch {
+                            throw connection.failure(of: error)
+                        }
+                    }
+                }
+                #expect(error?.kind == .closed)
+                #expect(error?.statement == "SELECT 1")
+                await impatient.close()
+            }
+
+            @Test func `a task that is already cancelled gets no connection`() async throws {
+                let database = database
+                let asking = Task {
+                    unsafe withUnsafeCurrentTask { unsafe $0?.cancel() }
+                    try await database.read { _ throws(PostgreSQL.Error) in }
+                }
+                let error = await #expect(throws: PostgreSQL.Error.self) { try await asking.value }
+                #expect(error?.kind == .cancelled)
+            }
+
+            @Test func `a database that is closed twice refuses the work after it`() async throws {
+                let closing = try PostgreSQL.Database(configuration: database.configuration)
+                await closing.close()
+                await closing.close()
+                let error = await #expect(throws: PostgreSQL.Error.self) { try await closing.read { _ throws(PostgreSQL.Error) in } }
+                #expect(error?.kind == .closed)
+            }
+
+            @Test func `a lease that is given back twice gives its connection back once`() async throws {
+                var configuration = database.configuration
+                configuration.poolSize = 1
+                let single = try PostgreSQL.Database(configuration: configuration)
+                var lease = try await single.engine.lease()
+                let session = lease.session
+                #expect(await single.engine.stop(lease.core()), "nothing is asked, so nothing needs a cancel request")
+                await lease.release()
+                await lease.release()
+                var next = try await single.engine.lease()
+                let (isSame, isIdle) = (next.session === session, next.idle)
+                await next.release()
+                #expect(isSame)
+                #expect(isIdle)
+                await single.close()
+            }
+
+            @Test func `a read on an idle connection that broke fails when the server takes no new one`() async throws {
+                let proxy = try await PostgreSQL.Proxy(to: database.configuration)
+                var configuration = proxy.configuration
+                configuration.poolSize = 1
+                let single = try PostgreSQL.Database(configuration: configuration)
+                try await single.read { _ throws(PostgreSQL.Error) in }
+                await proxy.close()
+                await #expect(throws: PostgreSQL.Error.self) { try await single.read { _ throws(PostgreSQL.Error) in } }
+                await single.close()
+            }
+
+            @Test func `the tag of a statement gives its count of rows, where it has one`() {
+                var outcome = PostgreSQL.Link.Outcome()
+                #expect(outcome.count == nil)
+                outcome.tag = "INSERT 0 3"
+                #expect(outcome.count == 3)
+                outcome.tag = "UPDATE -1"
+                #expect(outcome.count == nil)
+                outcome.tag = "CREATE TABLE"
+                #expect(outcome.count == nil)
+            }
+        }
+    }
+#endif

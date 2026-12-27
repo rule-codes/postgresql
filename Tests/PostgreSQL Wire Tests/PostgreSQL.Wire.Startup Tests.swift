@@ -65,4 +65,38 @@ struct `PostgreSQL.Wire.Startup Tests` {
         var startup = PostgreSQL.Wire.Startup(user: "wire")
         #expect(throws: PostgreSQL.Wire.Startup.Failure.answer) { try startup.password("secret") }
     }
+
+    @Test
+    func `a notice and a negotiation change nothing in the start-up`() throws {
+        var startup = PostgreSQL.Wire.Startup(user: "wire")
+        let fields = [PostgreSQL.Wire.Field.Value(.message, "m")]
+        #expect(try startup.receive(.notice(fields)) == .notice(fields))
+        #expect(try startup.receive(.negotiate(version: .three, unrecognized: ["o"])) == .negotiated(version: .three, unrecognized: ["o"]))
+        #expect(startup.state == .authenticating)
+    }
+
+    @Test
+    func `a message out of its turn fails the start-up, and nothing follows it`() {
+        var startup = PostgreSQL.Wire.Startup(user: "wire")
+        #expect(throws: PostgreSQL.Wire.Startup.Failure.unexpected(.bindComplete)) { try startup.receive(.bindComplete) }
+        #expect(startup.state == .failed)
+        #expect(throws: PostgreSQL.Wire.Startup.Failure.unexpected(.authentication(.ok))) { try startup.receive(.authentication(.ok)) }
+    }
+
+    @Test
+    func `nothing follows the end of the start-up`() throws {
+        var startup = PostgreSQL.Wire.Startup(user: "wire")
+        #expect(try startup.receive(.authentication(.ok)) == .authenticated)
+        #expect(try startup.receive(.ready(.idle)) == .ready(.idle))
+        #expect(throws: PostgreSQL.Wire.Startup.Failure.unexpected(.ready(.idle))) { try startup.receive(.ready(.idle)) }
+        #expect(startup.state == .ready)
+    }
+
+    @Test
+    func `a SASL answer the backend did not ask for is refused`() {
+        var startup = PostgreSQL.Wire.Startup(user: "wire")
+        #expect(throws: PostgreSQL.Wire.Startup.Failure.answer) { try startup.sasl(mechanism: "S", data: []) }
+        #expect(throws: PostgreSQL.Wire.Startup.Failure.answer) { try startup.sasl([]) }
+        #expect(startup.state == .authenticating)
+    }
 }
