@@ -31,12 +31,7 @@
                 } else {
                     try await Self.secure(configuration, connection, addresses: addresses)
                 }
-            do throws(PostgreSQL.Error) {
-                try await link.start(configuration)
-            } catch {
-                await link.close()
-                throw error
-            }
+            try await link.start(configuration)
             return link
         }
 
@@ -49,17 +44,13 @@
             let connection = try await Self.connect(try await Self.addresses(configuration), io: io)
             var writer = connection.writer
             var answers = Stream.Messages(connection.reader, Decoder(phase: .messages), limit: 65_536, piece: 1)
-            var failure: PostgreSQL.Error?
+            let answer: PostgreSQL.Wire.Backend?
             do throws(PostgreSQL.Error) {
-                if let answer = try await Self.ask(.cancel(process: process, key: key), of: &answers, through: &writer) {
-                    failure = PostgreSQL.Error(kind: .server, message: "the server answered the cancel request with \(answer)")
-                }
+                answer = try await Self.ask(.cancel(process: process, key: key), of: &answers, through: &writer)
             } catch {
-                failure = PostgreSQL.Error(kind: .closed, message: "the server did not take the cancel request: \(error.message)")
+                throw PostgreSQL.Error(kind: .closed, message: "the server did not take the cancel request: \(error.message)")
             }
-            await writer.close()
-            await answers.surrender().close()
-            if let failure { throw failure }
+            if let answer { throw PostgreSQL.Error(kind: .server, message: "the server answered the cancel request with \(answer)") }
         }
 
         private static func ask(
@@ -145,33 +136,17 @@
             do throws(PostgreSQL.Error) {
                 answer = try await Self.ask(.sslRequest, of: &answers, through: &writer)
             } catch {
-                await writer.close()
-                await answers.surrender().close()
                 throw PostgreSQL.Error(kind: .tls, message: "asking the server for TLS failed: \(error.message)")
             }
-            let refusal: PostgreSQL.Error? =
-                switch answer {
-                // SAFETY: answers reads one byte at a time, so what a server sends after this one is read by the handshake, never as an answer.
-                case .ssl(accepted: true): nil
-                case .ssl(accepted: false): PostgreSQL.Error(kind: .tls, message: "the server does not accept TLS")
-                case .error(let fields): PostgreSQL.Error(fields: fields)
-                default: PostgreSQL.Error(kind: .tls, message: "the server closed the connection when it was asked for TLS")
-                }
-            if let refusal {
-                await writer.close()
-                await answers.surrender().close()
-                throw refusal
+            switch answer {
+            // SAFETY: answers reads one byte at a time, so what a server sends after this one is read by the handshake, never as an answer.
+            case .ssl(accepted: true): break
+            case .ssl(accepted: false): throw PostgreSQL.Error(kind: .tls, message: "the server does not accept TLS")
+            case .error(let fields): throw PostgreSQL.Error(fields: fields)
+            default: throw PostgreSQL.Error(kind: .tls, message: "the server closed the connection when it was asked for TLS")
             }
-            let client: TLS.Client
-            let reference: IETF.RFC.`9525`.Reference
-            do throws(PostgreSQL.Error) {
-                client = TLS.Client(verification: try configuration.tls.verification(), protocols: [])
-                reference = try Self.reference(configuration, addresses: addresses)
-            } catch {
-                await writer.close()
-                await answers.surrender().close()
-                throw error
-            }
+            let client = TLS.Client(verification: try configuration.tls.verification(), protocols: [])
+            let reference = try Self.reference(configuration, addresses: addresses)
             let secured: TLS.Connection<Stream.Prefixed<Socket.Reader>, Socket.Writer>
             do throws(TLS.Failure<Socket.Failure>) {
                 secured = try await client.connect(Stream.Duplex(reader: answers.surrender(), writer: writer), to: reference)
@@ -186,9 +161,6 @@
             _ configuration: PostgreSQL.Configuration,
             addresses: [Socket.Address]
         ) throws(PostgreSQL.Error) -> IETF.RFC.`9525`.Reference {
-            if configuration.tls.mode == .verified {
-                try configuration.requireNamedHostForVerifiedTLS()
-            }
             let literal: IP.Address?
             switch configuration.host {
             case .network(.ipv4(let address)): literal = .v4(address)

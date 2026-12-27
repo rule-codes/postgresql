@@ -123,8 +123,13 @@
             values: [PostgreSQL.Wire.Value],
             on session: PostgreSQL.Session
         ) async -> Result<PostgreSQL.Link.Outcome, PostgreSQL.Error> {
-            guard !session.isBroken, var link = session.slot.take() else {
-                return .failure(PostgreSQL.Error(kind: .closed, message: "the connection closed before the server answered", statement: sql))
+            var link: PostgreSQL.Link
+            do throws(PostgreSQL.Error) {
+                link = try session.take()
+            } catch {
+                var error = error
+                error.statement = sql
+                return .failure(error)
             }
             do throws(PostgreSQL.Error) {
                 let outcome = try await link.run(sql, values: values)

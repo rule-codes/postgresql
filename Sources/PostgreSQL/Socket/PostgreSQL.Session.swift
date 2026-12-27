@@ -26,8 +26,14 @@
             broken.store(true, ordering: .releasing)
         }
 
+        func take() throws(PostgreSQL.Error) -> PostgreSQL.Link {
+            guard !isBroken, let link = slot.take() else {
+                throw PostgreSQL.Error(kind: .closed, message: "the connection closed before the server answered")
+            }
+            return link
+        }
+
         func close() async {
-            breaks()
             if let link = slot.take() { await link.close() }
         }
     }

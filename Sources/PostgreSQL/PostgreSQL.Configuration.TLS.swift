@@ -49,7 +49,6 @@ extension PostgreSQL.Configuration.TLS {
                 var text: [UInt8] = []
                 for root in rootCertificates {
                     text += try root.pem()
-                    text.append(0x0A)
                 }
                 let trust: TLS.Trust
                 do {

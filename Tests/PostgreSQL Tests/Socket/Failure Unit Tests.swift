@@ -111,6 +111,18 @@
             }
         }
 
+        @Suite struct `A connection that a cancelled task asks for` {
+            @Test(.timeLimit(.minutes(1))) func `is a cancelled error, not a connect error`() async throws {
+                let io: IO<Socket.Capabilities> = try IO.platform()
+                let connecting = Task {
+                    unsafe withUnsafeCurrentTask { unsafe $0?.cancel() }
+                    _ = try await PostgreSQL.Link.connect([], io: io)
+                }
+                let error = await #expect(throws: PostgreSQL.Error.self) { try await connecting.value }
+                #expect(error?.kind == .cancelled)
+            }
+        }
+
         @Suite struct `A cancel request too large for a server that is gone` {
             @Test(.timeLimit(.minutes(1))) func `is an error`() async throws {
                 let io: IO<Socket.Capabilities> = try IO.platform()

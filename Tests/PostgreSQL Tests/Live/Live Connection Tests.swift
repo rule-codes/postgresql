@@ -217,6 +217,17 @@
                 try await single().read { _ throws(PostgreSQL.Error) in }
             }
 
+            @Test func `a connection that listened is not lent again`() async throws {
+                let single = try single()
+                let channel = PostgreSQL.Notification.Channel(try PostgreSQL.Identifier("listened"))
+                try await single.listen(on: channel) { _ throws(ISO.`9075`.`3`.Error) in }
+                var lease = try await single.engine.lease()
+                let isIdle = lease.idle
+                #expect(!isIdle)
+                await lease.release()
+                await single.close()
+            }
+
             @Test func `a pause that is cancelled says that its time did not pass`() async {
                 let pausing = Task { await PostgreSQL.Database.Engine.pauses(for: .seconds(60)) }
                 pausing.cancel()

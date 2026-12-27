@@ -43,22 +43,12 @@
             } catch {
                 throw .connection("\(error) while listening on \(channel.name)")
             }
-            let session = lease.session
-            session.breaks()
             defer { await lease.release() }
-            guard var link = session.slot.take() else {
-                throw .connection("the connection closed while listening on \(channel.name)")
-            }
-            let listening: PostgreSQL.Link.Outcome
+            let link: PostgreSQL.Link
             do throws(PostgreSQL.Error) {
-                listening = try await link.run("LISTEN \(ISO.`9075`.`2`.Identifier(channel.name).delimited)", values: [])
+                link = try await Self.link(listeningOn: channel.name, taking: lease.session)
             } catch {
-                await link.close()
                 throw .connection("\(error) while listening on \(channel.name)")
-            }
-            if let failure = listening.failure {
-                await link.close()
-                throw .connection("\(failure) while listening on \(channel.name)")
             }
             let heartbeat = Heartbeat(limit: configuration.timeout.statement)
             let (payloads, continuation) = AsyncStream<Result<Swift.String, PostgreSQL.Error>>.makeStream()
@@ -69,7 +59,6 @@
                 if var messages = reader.take() {
                     continuation.yield(.failure(await Self.read(&messages, of: name, into: continuation, heartbeat)))
                     continuation.finish()
-                    await messages.surrender().close()
                 }
             }
             let beating = Task {
@@ -78,17 +67,13 @@
                     PostgreSQL.Wire.Frontend.serialize(.query("SELECT 1"), into: &question)
                     while await Engine.pauses(for: heartbeat.limit) {
                         heartbeat.asked()
-                        do throws(PostgreSQL.Error) {
-                            try await PostgreSQL.Link.write(question, to: &writer)
-                        } catch {}
-                        guard await Engine.pauses(for: heartbeat.limit) else { break }
-                        if heartbeat.isWaiting {
+                        let failure = await PostgreSQL.Link.failure(writing: question, to: &writer)
+                        if failure == nil, await Engine.pauses(for: heartbeat.limit), heartbeat.isWaiting {
                             heartbeat.silenced()
                             reading.cancel()
                             break
                         }
                     }
-                    await writer.close()
                 }
             }
             let result: Result<Value, ISO.`9075`.`3`.Error>
@@ -105,6 +90,13 @@
             case .success(let value): return value
             case .failure(let error): throw error
             }
+        }
+
+        private static func link(listeningOn name: Swift.String, taking session: PostgreSQL.Session) async throws(PostgreSQL.Error) -> PostgreSQL.Link {
+            var link = try session.take()
+            session.breaks()
+            if let failure = try await link.run("LISTEN \(ISO.`9075`.`2`.Identifier(name).delimited)", values: []).failure { throw failure }
+            return link
         }
 
         private static func read(

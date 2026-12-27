@@ -90,6 +90,7 @@
                     (.query("abc"), 3),
                     (.copyFail("abc"), 3),
                     (.saslInitial(mechanism: "SCRAM-SHA-256", data: three), 3),
+                    (.saslInitial(mechanism: "SCRAM-SHA-256", data: nil), 0),
                     (.saslResponse(three), 3),
                     (.gssResponse(three), 3),
                     (.copyData(three), 3),

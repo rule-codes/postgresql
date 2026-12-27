@@ -56,19 +56,31 @@
                 }
             }
 
+            @discardableResult
             static func answer(
                 with replies: [[UInt8]],
                 on connection: consuming Socket.Connection,
                 stalled: (() async -> [[UInt8]])? = nil
-            ) async {
+            ) async -> [UInt8] {
+                await answer(with: replies.map { reply in { _ in reply } }, on: connection, stalled: stalled)
+            }
+
+            @discardableResult
+            static func answer(
+                with replies: [([UInt8]) -> [UInt8]],
+                on connection: consuming Socket.Connection,
+                stalled: (() async -> [[UInt8]])? = nil
+            ) async -> [UInt8] {
+                var received: [UInt8] = []
                 let reading = Ownership.Slot(connection.reader)
                 let writing = Ownership.Slot(connection.writer)
-                guard let reader = reading.take(), var writer = writing.take() else { return }
+                guard let reader = reading.take(), var writer = writing.take() else { return received }
                 var messages = Stream.Messages(reader, PostgreSQL.Proxy.Chunk(), limit: Cardinal(UInt(1 << 16)))
                 for reply in replies {
-                    let bytes = reply.map(Byte.init(bitPattern:))
                     do {
-                        _ = try await messages.next()
+                        let message = try await messages.next().map { $0.map(\.bitPattern) } ?? []
+                        received += message
+                        let bytes = reply(message).map(Byte.init(bitPattern:))
                         try await writer.write(bytes.span)
                     } catch {
                         break
@@ -76,7 +88,7 @@
                 }
                 if let stalled {
                     do {
-                        _ = try await messages.next()
+                        received += try await messages.next().map { $0.map(\.bitPattern) } ?? []
                         for reply in await stalled() {
                             let bytes = reply.map(Byte.init(bitPattern:))
                             try await writer.write(bytes.span)
@@ -87,6 +99,7 @@
                 }
                 await writer.close()
                 await messages.surrender().close()
+                return received
             }
 
             @Test func `a password asked for in clear text is sent, and the connection is ready`() async throws {
@@ -342,6 +355,58 @@
             #expect(error?.message == "the server did not prove that it knows the password")
         }
 
+        @Test func `a server whose proof is not the password's is refused`() async throws {
+            let server = try await Server()
+            var configuration = server.configuration
+            configuration.password = "p"
+            let client = Task { [configuration] in await Self.open(configuration) }
+            let accepted = try await server.listener.accept()
+            let replies: [([UInt8]) -> [UInt8]] = [
+                { _ in Self.sasl("SCRAM-SHA-256") },
+                { first in
+                    let nonce = String(decoding: first, as: UTF8.self).split(separator: ",r=").last ?? ""
+                    return Self.message("R", [0, 0, 0, 11] + Array("r=\(nonce)server,s=c2FsdHNhbHRzYWx0c2FsdA==,i=4096".utf8))
+                },
+                { _ in Self.message("R", [0, 0, 0, 12] + Array("v=\(String(repeating: "A", count: 43))=".utf8)) + Self.opened },
+            ]
+            await Self.answer(with: replies, on: accepted.connection)
+            let error = await client.value
+            #expect(error?.kind == .authentication)
+            #expect(error?.message == "the server did not prove that it knows the password")
+            await server.close()
+        }
+
+        @Test func `a start whose task is cancelled while the server is silent ends as cancelled`() async throws {
+            let server = try await Server()
+            let configuration = server.configuration
+            let client = Task { await Self.open(configuration) }
+            let accepted = try await server.listener.accept()
+            await Self.answer(with: [[UInt8]](), on: accepted.connection) {
+                client.cancel()
+                _ = await client.value
+                return []
+            }
+            let error = await client.value
+            #expect(error?.kind == .cancelled)
+            #expect(error?.message == "the task was cancelled")
+            await server.close()
+        }
+
+        @Test func `a connection that is closed says so to its server`() async throws {
+            let server = try await Server()
+            let database = try PostgreSQL.Database(configuration: server.configuration)
+            let client = Task {
+                let result = await Task { try await database.write { _ throws(Refusal) in } }.result
+                await database.close()
+                return try result.get()
+            }
+            let accepted = try await server.listener.accept()
+            let received = await Self.answer(with: [Self.opened, Self.began, Self.complete("COMMIT", status: "I")], on: accepted.connection) { [] }
+            try await client.value
+            #expect(received.suffix(5) == [UInt8(ascii: "X"), 0, 0, 0, 4])
+            await server.close()
+        }
+
         @Test func `a refusal at the start comes out with the server's code`() async throws {
             let refusal = Self.message("E", Array("SFATAL\0C28P01\0Mno\0\0".utf8))
             for error in try await [connecting([refusal]), connecting([refusal], tls: .required)] {
@@ -442,6 +507,31 @@
             await database.close()
             await server.close()
             return result
+        }
+
+        @Test(arguments: [false, true])
+        func `a listener ends though its server keeps the connection open and says nothing`(isWaiting: Bool) async throws {
+            var server = try await Server()
+            server.configuration.timeout.statement = isWaiting ? .milliseconds(50) : .seconds(30)
+            let database = try PostgreSQL.Database(configuration: server.configuration)
+            let mine = PostgreSQL.Notification.Channel(try PostgreSQL.Identifier("mine"))
+            let client = Task {
+                try await database.listen(on: mine) { stream throws(ISO.`9075`.`3`.Error) in isWaiting ? try await Self.all(stream) : [] }
+            }
+            let accepted = try await server.listener.accept()
+            await Self.answer(with: [Self.opened, Self.listening], on: accepted.connection) {
+                _ = await client.result
+                return []
+            }
+            let result = await client.result
+            if isWaiting {
+                let error = #expect(throws: ISO.`9075`.`3`.Error.self) { try result.get() }
+                #expect("\(String(describing: error))".contains("the server did not answer in 0.05 seconds while listening on mine"), "\(String(describing: error))")
+            } else {
+                #expect(try result.get().isEmpty)
+            }
+            await database.close()
+            await server.close()
         }
 
         @Sendable static func all(_ stream: PostgreSQL.Notification.Stream<String>) async throws(ISO.`9075`.`3`.Error) -> [String] {
