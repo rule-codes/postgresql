@@ -147,7 +147,7 @@ struct `PostgreSQL.Wire.Value Tests` {
         (.numeric, "0002000000000000 0001ffff", "a numeric group of -1"),
         (.numeric, "ffff000000000000", "a numeric of -1 groups"),
         (.numeric, "0000000011110000", "the numeric sign 4369"),
-        (.uuid, "0011", "a UUID of 2 bytes"),
+        (.uuid, "0011", "a UUID"),
         (.jsonb, "027b7d", "a jsonb version other than 1"),
         (.bool, "0101", "1 bytes after the end of the message"),
         (Kind.Array.int4, "ffffffff 00000000 00000017", "an array of -1 dimensions"),

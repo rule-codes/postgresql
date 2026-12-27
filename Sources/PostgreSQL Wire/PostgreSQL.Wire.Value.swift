@@ -207,7 +207,7 @@ extension PostgreSQL.Wire.Value {
                 do throws(IETF.RFC.`9562`.UUID.Error) {
                     value = .uuid(try IETF.RFC.`9562`.UUID(raw))
                 } catch {
-                    throw .malformed("a UUID of \(raw.count) bytes")
+                    throw .malformed("a UUID")
                 }
 
             case .json: value = .json(body.rest())
@@ -247,26 +247,33 @@ extension PostgreSQL.Wire.Value {
             groups.append(group)
         }
         func group(_ index: Int) -> Int16 { index >= 0 && index < groups.count ? groups[index] : 0 }
-        func padded(_ value: Int16) -> Substring { String(10_000 + Int(value)).dropFirst() }
-        func text() -> String {
-            var text = weight < 0 ? "0" : String(group(0))
-            var whole = 1
-            while whole <= weight {
-                text += padded(group(whole))
-                whole += 1
+        func text(after sign: String) -> String {
+            var digits = Swift.Array(sign.utf8)
+            digits.append(contentsOf: String(weight < 0 ? 0 : group(0)).utf8)
+            func append(_ group: Int16) {
+                digits.append(UInt8(truncatingIfNeeded: 0x30 + group / 1_000))
+                digits.append(UInt8(truncatingIfNeeded: 0x30 + group / 100 % 10))
+                digits.append(UInt8(truncatingIfNeeded: 0x30 + group / 10 % 10))
+                digits.append(UInt8(truncatingIfNeeded: 0x30 + group % 10))
             }
-            guard scale > 0 else { return text }
-            var fraction = ""
-            var index = weight + 1
-            while fraction.count < scale {
-                fraction += padded(group(index))
+            var index = 1
+            while index <= weight {
+                append(group(index))
                 index += 1
             }
-            return text + "." + fraction.prefix(scale)
+            guard scale > 0 else { return String(decoding: digits, as: UTF8.self) }
+            digits.append(UInt8(ascii: "."))
+            let end = digits.count + scale
+            index = weight + 1
+            while digits.count < end {
+                append(group(index))
+                index += 1
+            }
+            return String(decoding: digits.prefix(end), as: UTF8.self)
         }
         switch sign {
-        case 0x0000: return text()
-        case 0x4000: return "-" + text()
+        case 0x0000: return text(after: "")
+        case 0x4000: return text(after: "-")
         case 0xC000: return "NaN"
         case 0xD000: return "Infinity"
         case 0xF000: return "-Infinity"
