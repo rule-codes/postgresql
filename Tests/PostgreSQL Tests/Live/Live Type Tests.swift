@@ -159,7 +159,7 @@
             @Test func `a search index serves the search the engine runs`() async throws {
                 let engine = SQL.Search.Engine.postgresql(.english)
                 let column = SQL.Search.Column(\Article.Definition.body)
-                let query = Article.where { _ in engine.matches(column, SQL.Search.Query.Group(words: ["fat"])) }.select(\.id)
+                let query = Article.where { _ in engine.matches(column, SQL.Search.Query.Group("fat")) }.select(\.id)
                 let plan = try await plan(
                     [Article.index(name: "articles_search", searching: \.body, configuration: .english).fragment],
                     explaining: query.fragment
