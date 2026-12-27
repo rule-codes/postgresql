@@ -64,6 +64,45 @@
                 #expect(configuration.parameters.contains { $0.name == "statement_timeout" && $0.value == "31000" })
             }
 
+            @Test(arguments: [
+                (Duration.zero, "1000"), (.seconds(-5), "1000"), (.milliseconds(1_500), "2500"),
+                (.milliseconds(Int32.max) - .milliseconds(1_001), "2147483646"),
+                (.milliseconds(Int32.max) - .seconds(1), "0"), (.seconds(Int64.max), "0"),
+            ])
+            func `asks the server for no limit where it can hold none so long`(limit: Duration, written: String) throws {
+                var configuration = try PostgreSQL.Configuration(host: PostgreSQL.Configuration.Host("localhost"), user: "postgres", database: "postgres")
+                configuration.timeout.statement = limit
+                #expect(configuration.parameters.first { $0.name == "statement_timeout" }?.value == written)
+            }
+
+            @Test(.timeLimit(.minutes(1)), arguments: [Duration.seconds(Int64.max), .seconds(1 << 32), .seconds((1 << 32) + 1)])
+            func `waits for a time of any length, and ends with its task`(time: Duration) async {
+                let waiting = Task { await PostgreSQL.Database.Engine.pauses(for: time) }
+                waiting.cancel()
+                #expect(await !waiting.value)
+            }
+
+            @Test func `a message fits up to its limit and not one byte over it`() {
+                let three = [1, 2, 3].map(Byte.init(bitPattern:))
+                let messages: [(PostgreSQL.Wire.Frontend, Int)] = [
+                    (.startup(user: "ab", database: "cd"), 16),
+                    (.password("abc"), 3),
+                    (.query("abc"), 3),
+                    (.copyFail("abc"), 3),
+                    (.saslInitial(mechanism: "SCRAM-SHA-256", data: three), 3),
+                    (.saslResponse(three), 3),
+                    (.gssResponse(three), 3),
+                    (.copyData(three), 3),
+                    (.parse(statement: "", query: "abc", kinds: []), 3),
+                    (.bind(portal: "", statement: "", formats: [], values: [three, nil, three], results: []), 30),
+                    (.sync, 0),
+                ]
+                for (message, size) in messages {
+                    #expect(message.fits(in: size), "\(message)")
+                    #expect(size == 0 || !message.fits(in: size - 1), "\(message)")
+                }
+            }
+
             @Test func `refuses MD5 authentication with an error that names it`() {
                 let error = PostgreSQL.Link.failure(.unsupported(.md5(salt: [0, 0, 0, 0].map(Byte.init(bitPattern:)))))
                 #expect(error.kind == .authentication)

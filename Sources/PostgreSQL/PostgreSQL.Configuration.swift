@@ -244,8 +244,6 @@ extension PostgreSQL.Configuration {
 #if Socket && !os(Windows)
     extension PostgreSQL.Configuration {
         var parameters: [PostgreSQL.Wire.Parameter] {
-            let limit = timeout.statement + .seconds(1)
-            let milliseconds = limit.components.seconds * 1_000 + limit.components.attoseconds / 1_000_000_000_000_000
             var parameters = [
                 PostgreSQL.Wire.Parameter(name: "statement_timeout", value: "\(milliseconds)"),
                 PostgreSQL.Wire.Parameter(name: "TimeZone", value: "UTC"),
@@ -255,6 +253,14 @@ extension PostgreSQL.Configuration {
                 parameters.append(PostgreSQL.Wire.Parameter(name: "search_path", value: searched))
             }
             return parameters
+        }
+
+        // The server takes at most Int32.max milliseconds, and reads 0 as no limit of its own.
+        private var milliseconds: Int32 {
+            let second = Duration.seconds(1)
+            guard timeout.statement > .zero else { return 1_000 }
+            guard timeout.statement < .milliseconds(Int32.max) - second else { return 0 }
+            return Int32(truncatingIfNeeded: (timeout.statement + second).attoseconds / 1_000_000_000_000_000)
         }
 
         func requireNamedHostForVerifiedTLS() throws(PostgreSQL.Error) {

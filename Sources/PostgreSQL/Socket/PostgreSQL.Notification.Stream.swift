@@ -98,14 +98,14 @@
                 var question: [Byte] = []
                 PostgreSQL.Wire.Frontend.serialize(.query("SELECT 1"), into: &question)
                 while !Task.isCancelled {
-                    do { try await ContinuousClock().sleep(for: heartbeat.limit) } catch { break }
+                    guard await Engine.pauses(for: heartbeat.limit) else { break }
                     heartbeat.asked()
                     do throws(PostgreSQL.Error) {
                         try await PostgreSQL.Link.write(question, to: &writer)
                     } catch {
                         break
                     }
-                    do { try await ContinuousClock().sleep(for: heartbeat.limit) } catch { break }
+                    guard await Engine.pauses(for: heartbeat.limit) else { break }
                     if heartbeat.isWaiting {
                         heartbeat.silenced()
                         reading.cancel()

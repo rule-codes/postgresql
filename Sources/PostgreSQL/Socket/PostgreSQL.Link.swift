@@ -40,6 +40,9 @@
         static let limit = Cardinal(UInt(bytes))
 
         mutating func send(_ messages: [PostgreSQL.Wire.Frontend]) async throws(PostgreSQL.Error) {
+            guard messages.allSatisfy({ $0.fits(in: Self.bytes) }) else {
+                throw PostgreSQL.Error(kind: .value, message: "a message to the server holds at most \(Self.bytes) bytes")
+            }
             var bytes: [Byte] = []
             for message in messages { PostgreSQL.Wire.Frontend.serialize(message, into: &bytes) }
             try await Self.write(bytes, to: &writer)
@@ -101,8 +104,15 @@
             } catch {
                 throw PostgreSQL.Error(kind: .server, message: "\(error)", statement: sql)
             }
-            try await send(messages)
             var outcome = Outcome()
+            do throws(PostgreSQL.Error) {
+                try await send(messages)
+            } catch {
+                guard error.kind == .value else { throw error }
+                outcome.failure = error
+                outcome.failure?.statement = sql
+                return outcome
+            }
             var failure: PostgreSQL.Error?
             while true {
                 let message = try await receive()

@@ -301,6 +301,33 @@
             #expect(try result.get() == .zero)
         }
 
+        @Test func `a statement larger than a message may be is refused before it is sent, and its connection stays`() async throws {
+            let part = ISO.`9075`.`2`.Value.blob([Byte](repeating: Byte(bitPattern: 0), count: 1 << 20))
+            let result = try await Self.result(
+                of: { database in
+                    var error: PostgreSQL.Error?
+                    do throws(PostgreSQL.Error) {
+                        try await database.write { connection throws(PostgreSQL.Error) in
+                            do throws(ISO.`9075`.`3`.Error) {
+                                _ = try connection.execute("SELECT \([ISO.`9075`.`2`.Fragment](repeating: "\(part)", count: 1_024).joined(separator: ", "))")
+                            } catch {
+                                throw connection.failure(of: error)
+                            }
+                        }
+                    } catch let thrown {
+                        error = thrown
+                    }
+                    return (error, try await Self.isIdle(database))
+                },
+                answering: [Self.began, Self.rolledBack]
+            )
+            let (error, isIdle) = try result.get()
+            #expect(error?.kind == .value)
+            #expect(error?.message == "a message to the server holds at most 1073741824 bytes")
+            #expect(error?.statement?.hasPrefix("SELECT $1, $2") == true)
+            #expect(isIdle)
+        }
+
         @Test func `a savepoint that does not roll back names itself, the error before it and the refusal`() async throws {
             let result = try await Self.result(
                 of: { database in

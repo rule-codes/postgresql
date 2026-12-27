@@ -18,9 +18,9 @@
         static let mechanism = IETF.RFC.`7677`.Mechanism.sha256
 
         init(user: Swift.String, password: Swift.String) throws(PostgreSQL.Error) {
-            let letters = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")
             var generator = SystemRandomNumberGenerator()
-            let nonce = Swift.String((0..<24).map { _ in letters[Int(generator.next(upperBound: UInt(letters.count)))] })
+            let letters = (0..<24).map { _ in UInt8.random(in: UInt8(ascii: "-")...UInt8(ascii: "~"), using: &generator) }
+            let nonce = Swift.String(decoding: letters, as: UTF8.self)
             do {
                 self.first = IETF.RFC.`5802`.Message.Client.First(
                     binding: .unsupported,
