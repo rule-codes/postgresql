@@ -65,12 +65,12 @@
 
             @Test func `a statement after one that ran out of time is refused at once`() async throws {
                 var configuration = database.configuration
-                configuration.timeout.statement = .milliseconds(200)
+                configuration.timeout.statement = .seconds(2)
                 let impatient = try PostgreSQL.Database(configuration: configuration)
                 let error = await #expect(throws: PostgreSQL.Error.self) {
                     try await impatient.read { connection throws(PostgreSQL.Error) in
                         do throws(ISO.`9075`.`3`.Error) {
-                            _ = try connection.execute("SELECT pg_sleep(5)")
+                            _ = try connection.execute("SELECT pg_sleep(30)")
                         } catch {
                             #expect(connection.failure(of: error).kind == .timeout)
                         }
