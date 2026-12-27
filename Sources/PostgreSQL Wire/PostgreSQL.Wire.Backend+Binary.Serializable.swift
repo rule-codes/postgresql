@@ -82,7 +82,7 @@ extension PostgreSQL.Wire.Backend: Binary.Serializable {
         case .negotiate(let version, let unrecognized):
             type = 0x76
             body.appendWire(version.code)
-            body.appendWire(length: unrecognized.count)
+            body.appendWire(Int32(truncatingIfNeeded: unrecognized.count))
             for option in unrecognized { body.appendWire(option) }
 
         case .noData: type = 0x6E

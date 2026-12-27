@@ -23,7 +23,8 @@ extension RangeReplaceableCollection where Element == Byte {
             appendWire(Int32(-1))
             return
         }
-        appendWire(length: value.count)
+        // SAFETY: appendWire(type:body:) refuses a message of 2^31 bytes or more, so a count that wraps here is never sent.
+        appendWire(Int32(truncatingIfNeeded: value.count))
         append(contentsOf: value)
     }
 
