@@ -15,6 +15,8 @@ extension PostgreSQL.Wire {
 extension PostgreSQL.Wire.Body {
     private var remaining: Int { bytes.count - position }
 
+    private var unread: ArraySlice<Byte> { bytes[position...] }
+
     private mutating func next(_ count: Int) -> Range<Int>? {
         guard count >= 0, count <= remaining else { return nil }
         let start = position
@@ -23,9 +25,8 @@ extension PostgreSQL.Wire.Body {
     }
 
     mutating func byte() throws(PostgreSQL.Wire.Error) -> UInt8 {
-        guard position < bytes.count else { throw .malformed("a byte past the end of the message") }
-        defer { position += 1 }
-        return bytes[position].bitPattern
+        guard let range = next(1) else { throw .malformed("a byte past the end of the message") }
+        return bytes[range.lowerBound].bitPattern
     }
 
     mutating func integer<Integer: FixedWidthInteger>(_: Integer.Type) throws(PostgreSQL.Wire.Error) -> Integer {
@@ -50,11 +51,11 @@ extension PostgreSQL.Wire.Body {
 
     mutating func rest() -> [Byte] {
         defer { position = bytes.count }
-        return Swift.Array(bytes[position...])
+        return Swift.Array(unread)
     }
 
     mutating func string() throws(PostgreSQL.Wire.Error) -> String {
-        let text = bytes[position...].prefix { $0.bitPattern != 0 }
+        let text = unread.prefix { $0.bitPattern != 0 }
         guard text.endIndex < bytes.count else { throw .malformed("a string with no zero byte") }
         position = text.endIndex + 1
         return String(decoding: text, as: UTF8.self)
