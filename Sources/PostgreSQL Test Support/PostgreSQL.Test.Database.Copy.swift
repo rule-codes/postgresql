@@ -8,10 +8,16 @@
             let administration: Administration
             let name: ISO.`9075`.`2`.Identifier
             let database: PostgreSQL.Database
+            let held: Int
 
-            init(of template: ISO.`9075`.`2`.Identifier, on configuration: PostgreSQL.Configuration) async throws(PostgreSQL.Error) {
+            init(
+                of template: ISO.`9075`.`2`.Identifier,
+                alone: Bool,
+                on configuration: PostgreSQL.Configuration
+            ) async throws(PostgreSQL.Error) {
+                let held = alone ? PostgreSQL.Scratch.limit : 1
                 do throws(Async.Semaphore.Error) {
-                    try await PostgreSQL.Scratch.slots.wait()
+                    try await PostgreSQL.Scratch.take(held)
                 } catch {
                     throw PostgreSQL.Error(slot: error)
                 }
@@ -20,7 +26,7 @@
                 do throws(PostgreSQL.Error) {
                     administration = try await Administration(configuration: configuration)
                 } catch {
-                    PostgreSQL.Scratch.slots.signal()
+                    PostgreSQL.Scratch.give(held)
                     throw error
                 }
                 do throws(PostgreSQL.Error) {
@@ -28,18 +34,19 @@
                     self.database = try administration.opened(name, poolSize: 4)
                 } catch {
                     await administration.discard(name)
-                    PostgreSQL.Scratch.slots.signal()
+                    PostgreSQL.Scratch.give(held)
                     throw error
                 }
                 self.administration = administration
                 self.name = name
+                self.held = held
             }
         }
     }
 
     extension PostgreSQL.Test.Database.Copy {
         func release() async throws(PostgreSQL.Error) {
-            defer { PostgreSQL.Scratch.slots.signal() }
+            defer { PostgreSQL.Scratch.give(held) }
             await database.close()
             do throws(PostgreSQL.Error) {
                 try await administration.drop(name)
@@ -53,7 +60,7 @@
         func discard() async {
             await database.close()
             await administration.discard(name)
-            PostgreSQL.Scratch.slots.signal()
+            PostgreSQL.Scratch.give(held)
         }
     }
 

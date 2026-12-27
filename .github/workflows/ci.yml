@@ -87,9 +87,14 @@ jobs:
                -c "SELECT pg_reload_conf()"
           sleep 1
           psql -Atc "SHOW ssl" | grep -qx on
-          if docker exec "$id" psql "host=127.0.0.1 user=swift password=swift dbname=swift_postgresql_test sslmode=disable" -c 'SELECT 1'; then
+          # The refusal is wanted here, so its line, which reads as a fault, is not printed.
+          if plain="$(docker exec "$id" psql "host=127.0.0.1 user=swift password=swift dbname=swift_postgresql_test sslmode=disable" -c 'SELECT 1' 2>&1)"; then
             echo "the server still accepts a connection without TLS"; exit 1
           fi
+          case "$plain" in
+            *"pg_hba.conf rejects connection"*) echo "the server refuses a connection without TLS, as it must" ;;
+            *) printf '%s\n' "$plain"; exit 1 ;;
+          esac
           echo "POSTGRES_SSLMODE=verify-full" >> "$GITHUB_ENV"
           echo "POSTGRES_SSLROOTCERT=/package/tls/ca.pem" >> "$GITHUB_ENV"
           echo "POSTGRES_TLS_MISMATCHED_HOST=mismatched.test" >> "$GITHUB_ENV"

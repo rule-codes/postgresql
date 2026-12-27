@@ -46,6 +46,14 @@
     }
 
     extension `Live Tests`.`Live test databases` {
+        @Test(.alone, .timeLimit(.minutes(1)))
+        func `a test that runs alone leaves no test database slot for another`() async {
+            await #expect(throws: Async.Semaphore.Error.timeout) {
+                try await PostgreSQL.Scratch.slots.wait(timeout: .milliseconds(10))
+                PostgreSQL.Scratch.give(1)
+            }
+        }
+
         @Suite(.timeLimit(.minutes(1))) struct `Each test` {
             @Test(arguments: 0..<4)
             func `gets the seeded rows in a database of its own`(_ index: Int) async throws {

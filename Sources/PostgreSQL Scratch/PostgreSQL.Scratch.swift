@@ -15,6 +15,28 @@
 
         package static let slots = Async.Semaphore(capacity: Cardinal(UInt(limit)))
 
+        private static let turnstile = Async.Semaphore(capacity: .one)
+
+        private static let whole = Async.Semaphore(capacity: .one)
+
+        package static func take(_ count: Int) async throws(Async.Semaphore.Error) {
+            let gate = count == 1 ? turnstile : whole
+            try await gate.wait()
+            defer { gate.signal() }
+            for taken in 0..<count {
+                do throws(Async.Semaphore.Error) {
+                    try await slots.wait()
+                } catch {
+                    give(taken)
+                    throw error
+                }
+            }
+        }
+
+        package static func give(_ count: Int) {
+            for _ in 0..<count { slots.signal() }
+        }
+
         static let prefix = "scratch_h"
 
         package static let machine: Swift.String = {

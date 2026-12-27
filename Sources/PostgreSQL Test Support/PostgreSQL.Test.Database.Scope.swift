@@ -69,7 +69,11 @@
                 try await PostgreSQL.Test.Database.$server.withValue(server) {
                     try await PostgreSQL.Test.Database.$template.withValue(template) {
                         guard !test.isSuite else { return try await function() }
-                        let copy = try await PostgreSQL.Test.Database.Copy(of: template, on: configuration)
+                        let copy = try await PostgreSQL.Test.Database.Copy(
+                            of: template,
+                            alone: test.traits.contains { $0 is PostgreSQL.Test.Database.Alone },
+                            on: configuration
+                        )
                         do throws(any Swift.Error) {
                             try await PostgreSQL.Test.Database.$current.withValue(copy.database) {
                                 try await function()
