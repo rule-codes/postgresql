@@ -562,9 +562,10 @@
             return isIdle
         }
 
-        @Test func `a cancelled statement that the server ends keeps its connection`() async throws {
+        @Test(arguments: [Duration.seconds(30), Duration(attoseconds: .max)])
+        func `a cancelled statement that the server ends keeps its connection`(patience: Duration) async throws {
             var server = try await Server()
-            server.configuration.timeout.cancel = .seconds(30)
+            server.configuration.timeout.cancel = patience
             let database = try PostgreSQL.Database(configuration: server.configuration)
             let client = Task {
                 var error: PostgreSQL.Error?

@@ -19,7 +19,7 @@
 
         init(user: Swift.String, password: Swift.String) throws(PostgreSQL.Error) {
             var generator = SystemRandomNumberGenerator()
-            let letters = (0..<24).map { _ in UInt8.random(in: UInt8(ascii: "-")...UInt8(ascii: "~"), using: &generator) }
+            let letters = (0..<24).map { _ in UInt8.random(in: 0x2D...0x7E, using: &generator) }
             let nonce = Swift.String(decoding: letters, as: UTF8.self)
             do {
                 self.first = IETF.RFC.`5802`.Message.Client.First(

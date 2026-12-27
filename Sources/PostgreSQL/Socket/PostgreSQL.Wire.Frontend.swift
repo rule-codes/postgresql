@@ -8,7 +8,7 @@
             var room = limit
             func takes(_ count: Int) -> Bool {
                 guard count <= room else { return false }
-                room -= count
+                room &-= count
                 return true
             }
             switch self {

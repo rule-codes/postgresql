@@ -23,16 +23,11 @@
     }
 
     extension PostgreSQL.Database.Engine {
+        private static var longest: Duration { .seconds(4_294_967_296) }
+
         static func pauses(for duration: Duration) async -> Bool {
-            let clock = ContinuousClock()
-            let longest = Duration.seconds(1 << 32)
-            var left = duration
             do {
-                repeat {
-                    let step = min(left, longest)
-                    try await clock.sleep(for: step)
-                    left -= step
-                } while left > .zero
+                try await ContinuousClock().sleep(for: min(duration, longest))
                 return true
             } catch {
                 return false
@@ -57,7 +52,7 @@
             }
             let isProcessed = await asking.value
             limit.cancel()
-            let deadline = clock.now + patience
+            let deadline = clock.now + min(patience, Self.longest)
             while core.isAsking, clock.now < deadline, await Self.pauses(for: .milliseconds(10)) {}
             if core.isAsking { core.abandon() }
             return isProcessed
