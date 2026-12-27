@@ -7,16 +7,16 @@
 
     extension Allocations {
         @Test
-        func `PostgreSQL Function create builds its statement`() {
-            let function = PostgreSQL.Function("a")
+        func `PostgreSQL Function create builds its statement`() throws {
+            let function = PostgreSQL.Function(try PostgreSQL.Identifier("a"))
             Self.record("PostgreSQL.Function.create(_:body:)", expected: 10) {
                 Benchmark.consume(function.create(body: "a"))
             }
         }
 
         @Test
-        func `PostgreSQL Function drop builds its statement`() {
-            let function = PostgreSQL.Function("a")
+        func `PostgreSQL Function drop builds its statement`() throws {
+            let function = PostgreSQL.Function(try PostgreSQL.Identifier("a"))
             Self.record("PostgreSQL.Function.drop(missing:_:)", expected: 5) {
                 Benchmark.consume(function.drop())
             }
@@ -31,23 +31,24 @@
         }
 
         @Test
-        func `PostgreSQL Notification Channel decode parses its JSON payload`() {
-            let channel = PostgreSQL.Notification.Channel<Int>(json: "a")
+        func `PostgreSQL Notification Channel decode parses its JSON payload`() throws {
+            let channel = PostgreSQL.Notification.Channel<Int>(json: try PostgreSQL.Identifier("a"))
             Self.record("PostgreSQL.Notification.Channel.decode(_:)", expected: 18) {
                 Benchmark.consume(Result { () throws(ISO.`9075`.`3`.Error) in try channel.decode("a") })
             }
         }
 
         @Test
-        func `PostgreSQL Notification Channel init keeps a decoder that holds its name`() {
+        func `PostgreSQL Notification Channel init keeps a decoder that holds its name`() throws {
+            let name = try PostgreSQL.Identifier("a")
             Self.record("PostgreSQL.Notification.Channel.init(json:)", expected: 2) {
-                Benchmark.consume(PostgreSQL.Notification.Channel<Int>(json: "a"))
+                Benchmark.consume(PostgreSQL.Notification.Channel<Int>(json: name))
             }
         }
 
         @Test
-        func `PostgreSQL Notification Channel notify builds its statement`() {
-            let channel = PostgreSQL.Notification.Channel<Int>(json: "a")
+        func `PostgreSQL Notification Channel notify builds its statement`() throws {
+            let channel = PostgreSQL.Notification.Channel<Int>(json: try PostgreSQL.Identifier("a"))
             Self.record("PostgreSQL.Notification.Channel.notify(_:)", expected: 8) {
                 Benchmark.consume(channel.notify(1))
             }

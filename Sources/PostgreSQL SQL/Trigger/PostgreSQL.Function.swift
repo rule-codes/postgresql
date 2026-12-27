@@ -3,13 +3,11 @@ public import SQL
 
 extension PostgreSQL {
     public struct Function {
-        public let name: String
+        let identifier: PostgreSQL.Identifier
         public let schema: String?
 
-        public init(_ name: String, schema: String? = nil) {
-            precondition(!name.isEmpty, "a function needs a name")
-            precondition(name.utf8.count <= 63, "PostgreSQL truncates function names beyond 63 bytes: \(name)")
-            self.name = name
+        public init(_ name: PostgreSQL.Identifier, schema: String? = nil) {
+            self.identifier = name
             self.schema = schema
         }
     }
@@ -20,6 +18,8 @@ extension PostgreSQL.Function: Sendable {}
 extension PostgreSQL.Function: Hashable {}
 
 extension PostgreSQL.Function {
+    public var name: String { identifier.text }
+
     var reference: ISO.`9075`.`2`.Fragment {
         schema.map { schema -> ISO.`9075`.`2`.Fragment in "\(quote: schema).\(quote: name)" } ?? "\(quote: name)"
     }
@@ -35,7 +35,7 @@ extension PostgreSQL.Function {
         var tag = "$function$"
         var number = 0
         while body.contains(tag) {
-            number += 1
+            number &+= 1
             tag = "$function_\(number)$"
         }
         return tag

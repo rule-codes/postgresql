@@ -43,7 +43,7 @@
 
             @Test func `a listener that the server keeps answering stays open past its heartbeat`() async throws {
                 let database = try Self.database(connections: 2, statement: .seconds(1))
-                let channel = PostgreSQL.Notification.Channel("beats")
+                let channel = PostgreSQL.Notification.Channel(try PostgreSQL.Identifier("beats"))
                 let received = try await database.listen(on: channel) { stream throws(ISO.`9075`.`3`.Error) in
                     do {
                         try await Task.sleep(for: .milliseconds(2_500))

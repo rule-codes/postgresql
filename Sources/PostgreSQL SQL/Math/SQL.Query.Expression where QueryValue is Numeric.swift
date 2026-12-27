@@ -88,7 +88,6 @@ extension SQL.Query.Expression where QueryValue: Numeric & SQL.Query.Bindable {
         to high: some SQL.Query.Expression<QueryValue>,
         of buckets: Cardinal
     ) -> some SQL.Query.Expression<Int> {
-        precondition(buckets > .zero, "width_bucket needs at least one bucket, got \(buckets)")
         return SQL.Expression("width_bucket(\(self), \(low), \(high), \(raw: buckets.description))", as: Int.self)
     }
 

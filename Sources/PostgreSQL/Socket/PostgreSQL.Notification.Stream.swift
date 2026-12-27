@@ -2,6 +2,7 @@
     public import PostgreSQL_SQL
     public import ISO_9075_3
     internal import Byte
+    internal import ISO_9075_2
     internal import Ownership
     internal import PostgreSQL_Wire
     internal import Stream
@@ -50,7 +51,7 @@
             }
             let listening: PostgreSQL.Link.Outcome
             do throws(PostgreSQL.Error) {
-                listening = try await link.run("LISTEN \"\(channel.name)\"", values: [])
+                listening = try await link.run("LISTEN \(ISO.`9075`.`2`.Identifier(channel.name).delimited)", values: [])
             } catch {
                 await link.close()
                 throw .connection("\(error) while listening on \(channel.name)")

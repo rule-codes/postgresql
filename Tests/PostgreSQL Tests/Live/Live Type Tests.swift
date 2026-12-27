@@ -120,7 +120,7 @@
             }
 
             @Test func `a change payload decodes array, bytea, JSONB and timestamp columns`() async throws {
-                let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<Sample>>(changes: "sample_changes")
+                let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<Sample>>(changes: try PostgreSQL.Identifier("sample_changes"))
                 let database = database
                 try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     for statement in channel.install(on: Sample.self) {

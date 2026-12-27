@@ -34,14 +34,14 @@ extension PostgreSQL.Trigger.Event {
 
     public static var truncate: Self { Self("TRUNCATE") }
 
-    public static func update<each Value: SQL.Query.Representable & SQL.Query.Bindable>(
-        of columns: repeat KeyPath<On.Definition, SQL.Columns.Stored<On, each Value>>
+    public static func update<First: SQL.Query.Representable & SQL.Query.Bindable, each Value: SQL.Query.Representable & SQL.Query.Bindable>(
+        of first: KeyPath<On.Definition, SQL.Columns.Stored<On, First>>,
+        _ others: repeat KeyPath<On.Definition, SQL.Columns.Stored<On, each Value>>
     ) -> Self {
-        var names: [String] = []
-        for column in repeat each columns {
+        var names = [On.columns[keyPath: first].name]
+        for column in repeat each others {
             names.append(On.columns[keyPath: column].name)
         }
-        precondition(!names.isEmpty, "UPDATE OF names at least one column")
         return Self("UPDATE", columns: names)
     }
 }

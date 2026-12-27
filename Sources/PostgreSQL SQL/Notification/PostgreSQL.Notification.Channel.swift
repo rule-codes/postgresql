@@ -4,19 +4,16 @@ public import SQL
 
 extension PostgreSQL.Notification {
     public struct Channel<Payload> {
-        public let name: String
+        let identifier: PostgreSQL.Identifier
         let encoding: @Sendable (Payload) -> ISO.`9075`.`2`.Fragment
         let decoding: @Sendable (String) throws(ISO.`9075`.`3`.Error) -> Payload
 
         init(
-            name: String,
+            _ identifier: PostgreSQL.Identifier,
             encode: @escaping @Sendable (Payload) -> ISO.`9075`.`2`.Fragment,
             decode: @escaping @Sendable (String) throws(ISO.`9075`.`3`.Error) -> Payload
         ) {
-            precondition(!name.isEmpty, "a notification channel needs a name")
-            precondition(name.utf8.count <= 63, "PostgreSQL truncates channel names beyond 63 bytes: \(name)")
-            precondition(!name.contains("\"") && !name.contains("\u{0}"), "a channel name cannot hold a double quote or NUL: \(name)")
-            self.name = name
+            self.identifier = identifier
             self.encoding = encode
             self.decoding = decode
         }
@@ -25,22 +22,26 @@ extension PostgreSQL.Notification {
 
 extension PostgreSQL.Notification.Channel: Sendable {}
 
+extension PostgreSQL.Notification.Channel {
+    public var name: String { identifier.text }
+}
+
 extension PostgreSQL.Notification.Channel where Payload == String {
-    public init(_ name: String) {
-        self.init(name: name, encode: { "\(ISO.`9075`.`2`.Value.text($0))" }, decode: { $0 })
+    public init(_ name: PostgreSQL.Identifier) {
+        self.init(name, encode: { "\(ISO.`9075`.`2`.Value.text($0))" }, decode: { $0 })
     }
 }
 
 extension PostgreSQL.Notification.Channel where Payload: Codable & SendableMetatype {
-    public init(json name: String) {
+    public init(json name: PostgreSQL.Identifier) {
         self.init(
-            name: name,
+            name,
             encode: { "\(PostgreSQL.JSONB($0).textBinding)" },
             decode: { payload throws(ISO.`9075`.`3`.Error) in
                 do throws(SQL.Query.Decoding.Error) {
                     return try PostgreSQL.JSONB<Payload>(text: payload).document
                 } catch {
-                    throw .decoding("\(error) in a notification on \(name)")
+                    throw .decoding("\(error) in a notification on \(name.text)")
                 }
             }
         )
@@ -58,9 +59,9 @@ extension PostgreSQL.Notification.Channel {
 }
 
 extension PostgreSQL.Notification.Channel {
-    public init<On: SQL.Table>(changes name: String) where Payload == PostgreSQL.Notification.Change<On>, On.QueryOutput == On {
+    public init<On: SQL.Table>(changes name: PostgreSQL.Identifier) where Payload == PostgreSQL.Notification.Change<On>, On.QueryOutput == On {
         self.init(
-            name: name,
+            name,
             encode: { change in
                 "json_build_object('operation', \(bind: change.operation.rawValue), 'new', \(PostgreSQL.Notification.Change<On>.json(change.new)), 'old', \(PostgreSQL.Notification.Change<On>.json(change.old)))::text"
             },
@@ -68,7 +69,7 @@ extension PostgreSQL.Notification.Channel {
                 do throws(SQL.Query.Decoding.Error) {
                     return try PostgreSQL.Notification.Change<On>(json: payload)
                 } catch {
-                    throw .decoding("\(error) in a notification on \(name)")
+                    throw .decoding("\(error) in a notification on \(name.text)")
                 }
             }
         )
@@ -78,7 +79,7 @@ extension PostgreSQL.Notification.Channel {
 extension PostgreSQL.Notification.Channel {
     public func function<On: SQL.Table>(on table: On.Type) -> PostgreSQL.Function
     where Payload == PostgreSQL.Notification.Change<On> {
-        PostgreSQL.Function(Self.bounded("\(On.primary.name)_\(name)_notify"), schema: On.primary.schema)
+        PostgreSQL.Function(PostgreSQL.Identifier(fitting: "\(On.primary.name)_\(name)_notify"), schema: On.primary.schema)
     }
 
     public func trigger<On: SQL.Table>(
@@ -87,7 +88,7 @@ extension PostgreSQL.Notification.Channel {
         timing: PostgreSQL.Trigger<On>.Timing = .after
     ) -> PostgreSQL.Trigger<On>
     where Payload == PostgreSQL.Notification.Change<On> {
-        PostgreSQL.Trigger(Self.bounded("\(On.primary.name)_\(name)_trigger"), timing, events, executing: function(on: table))
+        PostgreSQL.Trigger(PostgreSQL.Identifier(fitting: "\(On.primary.name)_\(name)_trigger"), timing, events, executing: function(on: table))
     }
 
     public func install<On: SQL.Table>(
@@ -113,21 +114,6 @@ extension PostgreSQL.Notification.Channel {
         ]
     }
 
-    static func bounded(_ name: String) -> String {
-        guard name.utf8.count > 63 else { return name }
-        var hash: UInt32 = 2_166_136_261
-        for byte in name.utf8 {
-            hash = (hash ^ UInt32(byte)) &* 16_777_619
-        }
-        var end = 54
-        let bytes = Swift.Array(name.utf8)
-        while bytes[end] & 0b1100_0000 == 0b1000_0000 {
-            end -= 1
-        }
-        let digits = String(hash, radix: 16)
-        return String(decoding: bytes[..<end], as: UTF8.self) + "_" + String(repeating: "0", count: 8 - digits.count) + digits
-    }
-
     private func body(rows: PostgreSQL.Notification.Rows) -> String {
         let old = rows == .both ? ", 'old', CASE WHEN TG_OP <> 'INSERT' THEN row_to_json(OLD) END" : ""
         return """
@@ -137,7 +123,7 @@ extension PostgreSQL.Notification.Channel {
               IF octet_length(payload) >= 8000 THEN
                 payload := json_build_object('operation', TG_OP)::text;
               END IF;
-              PERFORM pg_notify('\(name.replacing("'", with: "''"))', payload);
+              PERFORM pg_notify(\(ISO.`9075`.`2`.Literal.character(name)), payload);
               RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
             END;
             """

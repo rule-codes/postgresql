@@ -71,6 +71,13 @@ extension `JSONB Tests` {
             )
         }
 
+        @Test func `an index path literal escapes a quote before an accent`() throws {
+            #expect(
+                try PostgreSQL().render(Fixtures.User.index(name: "idx_accent", on: \.settings, path: ["a\"\u{301}"]).fragment).sql
+                    == #"CREATE INDEX "idx_accent" ON "users" USING GIN (("settings" #> '{"a\""# + "\u{301}" + #""}'::text[]))"#
+            )
+        }
+
         @Test func `an empty index path stays a typed empty array`() throws {
             #expect(
                 try PostgreSQL().render(

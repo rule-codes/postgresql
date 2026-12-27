@@ -41,6 +41,6 @@ extension PostgreSQL.Search.Headline {
     }
 
     private static func quoted(_ value: String) -> String {
-        "\"" + value.replacing("\"", with: "\"\"") + "\""
+        "\"" + value.escaped([0x22], by: 0x22) + "\""
     }
 }

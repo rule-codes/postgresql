@@ -27,7 +27,7 @@ extension PostgreSQL.Array.Field.Decoder: SQL.Query.Decoder {
         try value { value throws(SQL.Query.Decoding.Error) in
             switch value {
             case .blob(let bytes), .json(let bytes): return bytes
-            case .text(let text): return try Self.bytea(text)
+            case .text(let text): return try [Byte](bytea: text)
             default: return nil
             }
         }
@@ -124,17 +124,6 @@ extension PostgreSQL.Array.Field.Decoder {
         case "-Infinity": -.infinity
         case "NaN": .nan
         default: Double(text)
-        }
-    }
-
-    static func bytea(_ text: String) throws(SQL.Query.Decoding.Error) -> [Byte] {
-        guard text.hasPrefix("\\x"), text.count % 2 == 0 else { throw .dataCorrupted("\(text) as bytea") }
-        let digits = Swift.Array(text.utf8.dropFirst(2))
-        return try stride(from: 0, to: digits.count, by: 2).map { offset throws(SQL.Query.Decoding.Error) in
-            guard let value = UInt8(String(decoding: digits[offset..<offset + 2], as: UTF8.self), radix: 16) else {
-                throw .dataCorrupted("\(text) as bytea")
-            }
-            return Byte(value)
         }
     }
 }

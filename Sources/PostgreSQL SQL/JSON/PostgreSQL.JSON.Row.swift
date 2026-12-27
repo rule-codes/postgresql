@@ -45,14 +45,7 @@ extension PostgreSQL.JSON.Row {
 extension PostgreSQL.JSON.Row: SQL.Query.Decoder {
     public mutating func decode(_ columnType: [Byte].Type) throws(SQL.Query.Decoding.Error) -> [Byte]? {
         guard let text = try next({ $0.string }) else { return nil }
-        let digits = Array(text.utf8.dropFirst(2))
-        guard text.hasPrefix("\\x"), digits.count % 2 == 0 else { throw .dataCorrupted("\(text) as bytea") }
-        return try stride(from: 0, to: digits.count, by: 2).map { offset throws(SQL.Query.Decoding.Error) in
-            guard let value = UInt8(String(decoding: digits[offset..<offset + 2], as: UTF8.self), radix: 16) else {
-                throw .dataCorrupted("\(text) as bytea")
-            }
-            return Byte(bitPattern: value)
-        }
+        return try [Byte](bytea: text)
     }
 
     public mutating func decode(_ columnType: Double.Type) throws(SQL.Query.Decoding.Error) -> Double? {

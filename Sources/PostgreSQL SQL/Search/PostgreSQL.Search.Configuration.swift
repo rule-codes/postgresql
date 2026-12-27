@@ -5,7 +5,6 @@ extension PostgreSQL.Search {
         public let name: String
 
         public init(_ name: String) {
-            precondition(!name.isEmpty, "a text search configuration needs a name")
             self.name = name
         }
     }

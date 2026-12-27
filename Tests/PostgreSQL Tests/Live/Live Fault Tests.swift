@@ -144,7 +144,7 @@
                 configuration.timeout.statement = .seconds(1)
                 let listening = try PostgreSQL.Database(configuration: configuration)
                 let direct = PostgreSQL.Test.Database.database
-                let channel = PostgreSQL.Notification.Channel("faults")
+                let channel = PostgreSQL.Notification.Channel(try PostgreSQL.Identifier("faults"))
                 let start = ContinuousClock.now
                 let error = await #expect(throws: ISO.`9075`.`3`.Error.self) {
                     try await listening.listen(on: channel) { stream throws(ISO.`9075`.`3`.Error) in

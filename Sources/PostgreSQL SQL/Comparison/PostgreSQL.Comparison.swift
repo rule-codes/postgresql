@@ -58,7 +58,7 @@ extension PostgreSQL.Comparison {
         nulls values: repeat each Value
     ) -> some SQL.Query.Expression<Int> {
         SQL.Expression(
-            "num_nulls(\(arguments(repeat each values).joined(separator: ", ")))",
+            "num_nulls(\([ISO.`9075`.`2`.Fragment](of: repeat each values).joined(separator: ", ")))",
             as: Int.self
         )
     }
@@ -67,18 +67,8 @@ extension PostgreSQL.Comparison {
         values: repeat each Value
     ) -> some SQL.Query.Expression<Int> {
         SQL.Expression(
-            "num_nonnulls(\(arguments(repeat each values).joined(separator: ", ")))",
+            "num_nonnulls(\([ISO.`9075`.`2`.Fragment](of: repeat each values).joined(separator: ", ")))",
             as: Int.self
         )
-    }
-
-    private static func arguments<each Argument: SQL.Query.Expression>(
-        _ arguments: repeat each Argument
-    ) -> [ISO.`9075`.`2`.Fragment] {
-        var fragments: [ISO.`9075`.`2`.Fragment] = []
-        for argument in repeat each arguments {
-            fragments.append(argument.fragment)
-        }
-        return fragments
     }
 }

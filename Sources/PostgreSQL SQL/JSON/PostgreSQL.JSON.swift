@@ -14,7 +14,7 @@ extension PostgreSQL.JSON {
         format: Format = .jsonb
     ) -> some SQL.Query.Expression<PostgreSQL.JSON.Text> {
         SQL.Expression(
-            "\(raw: format.rawValue)_build_array(\(fragments(repeat each values).joined(separator: ", ")))",
+            "\(raw: format.rawValue)_build_array(\([ISO.`9075`.`2`.Fragment](of: repeat each values).joined(separator: ", ")))",
             as: PostgreSQL.JSON.Text.self
         )
     }
@@ -34,7 +34,6 @@ extension PostgreSQL.JSON {
         values: [String],
         format: Format = .jsonb
     ) -> some SQL.Query.Expression<PostgreSQL.JSON.Text> {
-        precondition(keys.count == values.count, "\(format.rawValue)_object needs exactly one value per key")
         return SQL.Expression(
             "\(raw: format.rawValue)_object(\(textArray(keys)), \(textArray(values)))",
             as: PostgreSQL.JSON.Text.self
@@ -56,7 +55,7 @@ extension PostgreSQL.JSON {
     }
 
     private static func quotedArrayElement(_ element: String) -> String {
-        "\"" + element.replacing("\\", with: "\\\\").replacing("\"", with: "\\\"") + "\""
+        "\"" + element.escaped([0x22, 0x5C], by: 0x5C) + "\""
     }
 
     static func document(_ value: some Codable) -> ISO.`9075`.`2`.Fragment {
@@ -75,44 +74,37 @@ extension PostgreSQL.JSON {
     }
 
     static func instant(_ text: String) throws(ISO.`9075`.`2`.Value.Failure) -> Time.Instant {
-        let time = text.firstIndex { $0 == "T" || $0 == " " }.map { text[$0...] } ?? text[text.endIndex...]
-        let sign = time.lastIndex { $0 == "+" || $0 == "-" }
-        let local = sign.map { text[..<$0] } ?? Substring(text)
-        let offset = try sign.map { index throws(ISO.`9075`.`2`.Value.Failure) in try offsetSeconds(text[index...]) } ?? 0
-        let instant = try ISO.`9075`.`2`.Literal.instant(time.isEmpty ? local + "T00:00:00" : String(local))
-        return Time.Instant(
-            _unchecked: (),
-            secondsSinceUnixEpoch: instant.seconds - offset,
-            nanosecondFraction: instant.nanoseconds
-        )
+        let time = text.utf8.drop { $0 != 0x54 && $0 != 0x20 }
+        let offset = time.drop { $0 != 0x2B && $0 != 0x2D }
+        let local = Substring(text.utf8.dropLast(offset.count))
+        let instant = try ISO.`9075`.`2`.Literal.instant(time.isEmpty ? local + "T00:00:00" : local)
+        guard !offset.isEmpty else { return instant }
+        let seconds = try offsetSeconds(Substring(offset))
+        do throws(Time.Instant.Error) {
+            return try instant.advanced(exactly: .seconds(0 &- seconds))
+        } catch {
+            throw ISO.`9075`.`2`.Value.Failure("\(text) is not a timestamp: \(error)")
+        }
     }
 
     private static func offsetSeconds(_ offset: Substring) throws(ISO.`9075`.`2`.Value.Failure) -> Int64 {
-        let fields: [Int?] = offset.dropFirst().split(separator: ":").map { Int($0) }
-        guard (1...2).contains(fields.count), let hours = fields[0], let minutes = fields.count == 2 ? fields[1] : 0 else {
+        let parts = offset.dropFirst().split(separator: ":", omittingEmptySubsequences: false)
+        let fields = parts.compactMap { UInt8($0) }
+        guard fields.count == parts.count, fields.count <= 3 else {
             throw ISO.`9075`.`2`.Value.Failure("\(offset) is not a time zone offset")
         }
-        let seconds = Int64(hours) * 3_600 + Int64(minutes) * 60
-        return offset.first == "-" ? -seconds : seconds
-    }
-
-    static func fragments<each Value: SQL.Query.Expression>(
-        _ values: repeat each Value
-    ) -> [ISO.`9075`.`2`.Fragment] {
-        var fragments: [ISO.`9075`.`2`.Fragment] = []
-        for value in repeat each values {
-            fragments.append(value.fragment)
+        var seconds: Int64 = 0
+        for (field, unit) in zip(fields, [3_600, 60, 1] as [Int64]) {
+            seconds &+= Int64(field) &* unit
         }
-        return fragments
+        return offset.first == "-" ? 0 &- seconds : seconds
     }
 
     static func members<each Value: SQL.Query.Expression>(
         _ pairs: repeat (String, each Value)
     ) -> [ISO.`9075`.`2`.Fragment] {
         var members: [ISO.`9075`.`2`.Fragment] = []
-        for pair in repeat each pairs {
-            members.append("\(bind: pair.0), \(pair.1)")
-        }
+        repeat members.append("\(bind: (each pairs).0), \((each pairs).1)")
         return members
     }
 }

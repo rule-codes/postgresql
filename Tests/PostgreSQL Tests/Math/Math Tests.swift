@@ -114,6 +114,10 @@ extension `Math Tests` {
                     == #"mod(CAST("measurements"."value" AS NUMERIC), CAST("measurements"."angle" AS NUMERIC))"#
             )
             #expect(
+                try PostgreSQL().render(measurement.value.scale().fragment).sql
+                    == #"scale(CAST("measurements"."value" AS NUMERIC))"#
+            )
+            #expect(
                 try PostgreSQL().render(measurement.value.scale(.minimum).fragment).sql
                     == #"min_scale(CAST("measurements"."value" AS NUMERIC))"#
             )

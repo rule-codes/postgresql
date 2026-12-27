@@ -126,6 +126,25 @@ extension `Search Tests` {
             )
         }
 
+        @Test func `a headline writes every option it has, and doubles each quote in a text`() throws {
+            let options = PostgreSQL.Search.Headline(
+                selection: .init(start: #"<b class="a">"#, stop: "\"\u{301}"),
+                words: .init(minimum: 2, maximum: 9, short: 1),
+                highlightAll: false,
+                fragments: .init(maximum: 3, delimiter: " … ")
+            )
+            let rendering = try PostgreSQL().render(
+                document.title.headline(PostgreSQL.Search.query("swift", configuration: .english), options: options, configuration: .english).fragment
+            )
+            #expect(
+                rendering.values.last
+                    == .text(
+                        #"StartSel="<b class=""a"">", StopSel=""""# + "\u{301}"
+                            + #"", MaxWords=9, MinWords=2, ShortWord=1, HighlightAll=false, MaxFragments=3, FragmentDelimiter=" … ""#
+                    )
+            )
+        }
+
         @Test func `a headline without options passes none`() throws {
             let rendering = try PostgreSQL().render(
                 document.title.headline(PostgreSQL.Search.query("swift", configuration: .english), configuration: .english).fragment
@@ -153,6 +172,14 @@ extension `Search Tests` {
                             #"ALTER TABLE "documents" ADD COLUMN "search" TSVECTOR GENERATED ALWAYS AS (setweight(to_tsvector('english'::regconfig, coalesce("title", '')), 'A') || setweight(to_tsvector('english'::regconfig, coalesce("body", '')), 'B')) STORED"#,
                         values: []
                     )
+            )
+        }
+
+        @Test func `a search vector is added only where it is absent on request`() throws {
+            let statement = Fixtures.Document.vector("search", sources: [.init(\.title, weight: .d)], existing: .ignored, configuration: .simple)
+            #expect(
+                try PostgreSQL().render(statement.query).sql
+                    == #"ALTER TABLE "documents" ADD COLUMN IF NOT EXISTS "search" TSVECTOR GENERATED ALWAYS AS (setweight(to_tsvector('simple'::regconfig, coalesce("title", '')), 'D')) STORED"#
             )
         }
 

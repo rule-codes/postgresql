@@ -153,6 +153,6 @@ extension SQL.Query.Expression where QueryValue == String {
         _ options: [ISO.`9075`.`2`.Fragment?],
         defaults: [ISO.`9075`.`2`.Fragment]
     ) -> [ISO.`9075`.`2`.Fragment] {
-        zip(options, defaults).prefix((options.lastIndex { $0 != nil } ?? -1) + 1).map { $0 ?? $1 }
+        zip(options, defaults).reversed().drop { $0.0 == nil }.reversed().map { $0 ?? $1 }
     }
 }

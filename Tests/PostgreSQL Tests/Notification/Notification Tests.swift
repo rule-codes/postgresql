@@ -14,7 +14,7 @@ import Time
 extension `Notification Tests` {
     @Suite struct `Notification channels` {
         @Test func `notify binds the channel and the payload`() throws {
-            let rendering = try PostgreSQL().render(PostgreSQL.Notification.Channel("events").notify("hello").query)
+            let rendering = try PostgreSQL().render(PostgreSQL.Notification.Channel(try PostgreSQL.Identifier("events")).notify("hello").query)
             #expect(
                 rendering
                     == ISO.`9075`.`2`.Rendering(
@@ -25,7 +25,7 @@ extension `Notification Tests` {
         }
 
         @Test func `a JSON channel encodes its payload as text`() throws {
-            let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<`Trigger Tests`.Fixtures.Order>>(json: "orders")
+            let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<`Trigger Tests`.Fixtures.Order>>(json: try PostgreSQL.Identifier("orders"))
             let change = PostgreSQL.Notification.Change(
                 operation: .insert,
                 new: `Trigger Tests`.Fixtures.Order(id: 1, status: "open", total: 2),
@@ -43,7 +43,11 @@ extension `Notification Tests` {
 
 extension `Notification Tests` {
     @Suite struct `Notification triggers` {
-        let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<`Trigger Tests`.Fixtures.Order>>(json: "order_changes")
+        let channel: PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<`Trigger Tests`.Fixtures.Order>>
+
+        init() throws {
+            channel = PostgreSQL.Notification.Channel(json: try PostgreSQL.Identifier("order_changes"))
+        }
 
         @Test func `setting up creates the function and replaces the trigger`() throws {
             let statements = try channel.install(on: `Trigger Tests`.Fixtures.Order.self).map { try PostgreSQL().render($0.query).sql }
@@ -64,11 +68,11 @@ extension `Notification Tests` {
             #expect(statements[2].contains("AFTER UPDATE ON"))
         }
 
-        @Test func `generated names stay within 63 bytes and keep long channels apart`() {
+        @Test func `generated names stay within 63 bytes and keep long channels apart`() throws {
             typealias Change = PostgreSQL.Notification.Change<`Trigger Tests`.Fixtures.Order>
             let long = String(repeating: "c", count: 56)
-            let first = PostgreSQL.Notification.Channel<Change>(changes: long + "_one")
-            let second = PostgreSQL.Notification.Channel<Change>(changes: long + "_two")
+            let first = PostgreSQL.Notification.Channel<Change>(changes: try PostgreSQL.Identifier(long + "_one"))
+            let second = PostgreSQL.Notification.Channel<Change>(changes: try PostgreSQL.Identifier(long + "_two"))
             let names = [first, second].flatMap { channel in
                 [
                     channel.trigger(on: `Trigger Tests`.Fixtures.Order.self).name,
@@ -96,7 +100,11 @@ extension `Notification Tests` {
     @Suite struct `Notification change payloads` {
         typealias Event = Fixtures.Event
 
-        let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<Event>>(changes: "events")
+        let channel: PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<Event>>
+
+        init() throws {
+            channel = PostgreSQL.Notification.Channel(changes: try PostgreSQL.Identifier("events"))
+        }
 
         @Test func `a change decodes a row_to_json row with a zoned timestamp`() throws {
             let change = try channel.decode(

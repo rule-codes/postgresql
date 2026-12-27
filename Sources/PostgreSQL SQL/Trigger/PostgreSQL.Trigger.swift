@@ -3,7 +3,7 @@ public import SQL
 
 extension PostgreSQL {
     public struct Trigger<On: SQL.Table> {
-        public let name: String
+        let identifier: PostgreSQL.Identifier
         public let timing: Timing
         public let events: [Event]
         public let level: Level
@@ -11,19 +11,14 @@ extension PostgreSQL {
         public let function: PostgreSQL.Function
 
         public init(
-            _ name: String,
+            _ name: PostgreSQL.Identifier,
             _ timing: Timing,
             _ events: [Event],
             level: Level = .row,
             when condition: ISO.`9075`.`2`.Fragment? = nil,
             executing function: PostgreSQL.Function
         ) {
-            precondition(!name.isEmpty, "a trigger needs a name")
-            precondition(name.utf8.count <= 63, "PostgreSQL truncates trigger names beyond 63 bytes: \(name)")
-            precondition(!events.isEmpty, "a trigger fires on at least one event")
-            precondition(level == .statement || !events.contains(.truncate), "TRUNCATE fires only FOR EACH STATEMENT")
-            precondition(condition == nil || timing != .insteadOf, "an INSTEAD OF trigger takes no WHEN")
-            self.name = name
+            self.identifier = name
             self.timing = timing
             self.events = events
             self.level = level
@@ -38,6 +33,8 @@ extension PostgreSQL.Trigger: Sendable {}
 extension PostgreSQL.Trigger: Hashable {}
 
 extension PostgreSQL.Trigger {
+    public var name: String { identifier.text }
+
     public func create(_ creation: PostgreSQL.Creation = .create) -> SQL.Expression<()> {
         let when: ISO.`9075`.`2`.Fragment = condition.map { " WHEN (\($0))" } ?? ""
         return SQL.Expression(

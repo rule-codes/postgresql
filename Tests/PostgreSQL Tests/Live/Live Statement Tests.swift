@@ -30,8 +30,9 @@
 
             @Test func `a trigger function whose body contains $function$ is created as written`() async throws {
                 let body = "BEGIN RAISE NOTICE '$function$'; RETURN NEW; END;"
+                let function = PostgreSQL.Function(try PostgreSQL.Identifier("quoted"))
                 let source = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
-                    try PostgreSQL.Function("quoted").create(body: body).execute(connection)
+                    try function.create(body: body).execute(connection)
                     return try connection.fetchAll("SELECT prosrc FROM pg_proc WHERE proname = 'quoted'") {
                         row throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value in try row.value(at: 0)
                     }

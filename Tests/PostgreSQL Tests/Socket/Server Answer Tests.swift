@@ -434,7 +434,8 @@
         ) async throws -> Result<[String], any Swift.Error> {
             let server = try await Server()
             let database = try PostgreSQL.Database(configuration: server.configuration)
-            let client = Task { try await database.listen(on: PostgreSQL.Notification.Channel("mine"), consume: consume) }
+            let mine = PostgreSQL.Notification.Channel(try PostgreSQL.Identifier("mine"))
+            let client = Task { try await database.listen(on: mine, consume: consume) }
             let accepted = try await server.listener.accept()
             await Self.answer(with: [opened] + replies, on: accepted.connection)
             let result = await client.result
@@ -497,8 +498,9 @@
             let server = try await Server()
             let database = try PostgreSQL.Database(configuration: server.configuration)
             await database.close()
+            let mine = PostgreSQL.Notification.Channel(try PostgreSQL.Identifier("mine"))
             await #expect(throws: ISO.`9075`.`3`.Error.connection("PostgreSQL closed error: the database is closed while listening on mine")) {
-                try await database.listen(on: PostgreSQL.Notification.Channel("mine"), consume: Self.all)
+                try await database.listen(on: mine, consume: Self.all)
             }
             await server.close()
         }

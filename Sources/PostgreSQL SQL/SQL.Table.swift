@@ -93,7 +93,6 @@ extension SQL.Table {
         existing: PostgreSQL.Handling = .rejected,
         configuration: PostgreSQL.Search.Configuration
     ) -> SQL.Expression<()> {
-        precondition(!sources.isEmpty, "a search vector needs at least one source column")
         let vector = sources.map { source -> ISO.`9075`.`2`.Fragment in
             "setweight(to_tsvector(\(configuration.fragment), coalesce(\(quote: source.column), '')), \(text: source.weight.rawValue))"
         }

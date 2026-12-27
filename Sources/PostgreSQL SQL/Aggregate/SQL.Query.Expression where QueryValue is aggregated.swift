@@ -84,7 +84,6 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
         continuous fraction: Double,
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> SQL.Query.Aggregate<Double?> {
-        precondition((0...1).contains(fraction), "percentile_cont takes a fraction between 0 and 1, got \(fraction)")
         return SQL.Query.Aggregate<Double?>(
             "percentile_cont",
             ["\(bind: fraction)"],
@@ -125,7 +124,6 @@ extension SQL.Query.Expression where QueryValue: SQL.Query.Bindable & _OptionalP
         discrete fraction: Double,
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> SQL.Query.Aggregate<QueryValue._Optionalized> {
-        precondition((0...1).contains(fraction), "percentile_disc takes a fraction between 0 and 1, got \(fraction)")
         return SQL.Query.Aggregate<QueryValue._Optionalized>(
             "percentile_disc",
             ["\(bind: fraction)"],

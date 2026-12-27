@@ -58,10 +58,10 @@
 
             @Test func `a conditional trigger with a long generated name installs`() async throws {
                 let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<Account>>(
-                    changes: String(repeating: "l", count: 60)
+                    changes: try PostgreSQL.Identifier(String(repeating: "l", count: 60))
                 )
                 let trigger = PostgreSQL.Trigger<Account>(
-                    "accounts_large",
+                    try PostgreSQL.Identifier("accounts_large"),
                     .after,
                     [.update],
                     when: #"NEW."balance" > 100"#,
