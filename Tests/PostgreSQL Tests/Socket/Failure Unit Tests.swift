@@ -123,7 +123,7 @@
             }
         }
 
-        @Suite struct `A cancel request too large for a server that is gone` {
+        @Suite struct `A cancel request that its server stops reading` {
             @Test(.timeLimit(.minutes(1))) func `is an error`() async throws {
                 let io: IO<Socket.Capabilities> = try IO.platform()
                 let server = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
@@ -143,7 +143,11 @@
                     try await PostgreSQL.Link.cancel(configuration, process: 1, key: [Byte](repeating: Byte(bitPattern: 0), count: 1 << 24), io: io)
                 }
                 let accepted = try await server.accept()
-                await accepted.connection.close()
+                await `A server that answers as a script says`.answer(with: [[UInt8]](), on: accepted.connection) {
+                    asked.cancel()
+                    _ = await asked.result
+                    return []
+                }
                 await server.close()
                 let error = await #expect(throws: PostgreSQL.Error.self) { try await asked.value }
                 #expect(error?.kind == .closed)

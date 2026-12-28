@@ -1,6 +1,7 @@
 #if Socket && !os(Windows)
     import Byte
     import Cardinal
+    import Dispatch
     import ISO_9075_2
     import ISO_9075_3
     import Ownership
@@ -223,13 +224,15 @@
 
         static func result<Value: Sendable>(
             of work: @escaping @Sendable (PostgreSQL.Database) async throws -> Value,
-            answering replies: [[UInt8]]
+            answering replies: [[UInt8]],
+            closed: DispatchSemaphore? = nil
         ) async throws -> Result<Value, any Swift.Error> {
             let server = try await Server()
             let database = try PostgreSQL.Database(configuration: server.configuration)
             let client = Task { try await work(database) }
             let accepted = try await server.listener.accept()
             await Self.answer(with: [opened] + replies, on: accepted.connection)
+            closed?.signal()
             let result = await client.result
             await database.close()
             await server.close()
@@ -435,7 +438,11 @@
             #expect(error?.message == "the root certificates hold no certificate")
         }
 
-        static func failure(answering replies: [[UInt8]], to statement: @escaping @Sendable () -> ISO.`9075`.`2`.Fragment) async throws -> PostgreSQL.Error? {
+        static func failure(
+            answering replies: [[UInt8]],
+            closed: DispatchSemaphore? = nil,
+            to statement: @escaping @Sendable () -> ISO.`9075`.`2`.Fragment
+        ) async throws -> PostgreSQL.Error? {
             let result = try await Self.result(
                 of: { database in
                     try await database.write { connection throws(PostgreSQL.Error) in
@@ -446,7 +453,8 @@
                         }
                     }
                 },
-                answering: [Self.began] + replies
+                answering: [Self.began] + replies,
+                closed: closed
             )
             return #expect(throws: PostgreSQL.Error.self) { try result.get() }
         }
@@ -463,8 +471,10 @@
                 #expect(error?.kind == .closed)
                 #expect(error?.message.contains(message) == true, "\(String(describing: error))")
             }
-            let unsent = try await Self.failure(answering: []) {
-                "SELECT \(ISO.`9075`.`2`.Value.blob([Byte](repeating: Byte(bitPattern: 0), count: 1 << 24)))"
+            let closed = DispatchSemaphore(value: 0)
+            let unsent = try await Self.failure(answering: [], closed: closed) {
+                closed.wait()
+                return "SELECT \(ISO.`9075`.`2`.Value.blob([Byte](repeating: Byte(bitPattern: 0), count: 1 << 24)))"
             }
             #expect(unsent?.message.contains("writing to the server failed: ") == true, "\(String(describing: unsent?.message))")
         }
