@@ -31,7 +31,7 @@ extension PostgreSQL.Configuration.TLS {
 
 #if Socket && !os(Windows)
     extension PostgreSQL.Configuration.TLS {
-        func verification(store: TLS.Trust.Store = .system) throws(PostgreSQL.Error) -> TLS.Client.Verification {
+        func verification(store: @autoclosure () -> TLS.Trust.Store = .system) throws(PostgreSQL.Error) -> TLS.Client.Verification {
             switch mode {
             case .disabled, .required: return .unverified
 
@@ -39,7 +39,7 @@ extension PostgreSQL.Configuration.TLS {
                 guard !rootCertificates.isEmpty else {
                     let trust: TLS.Trust?
                     do {
-                        trust = try TLS.Trust.platform(store: store)
+                        trust = try TLS.Trust.platform(store: store())
                     } catch {
                         throw PostgreSQL.Error(kind: .tls, message: "the platform's trusted roots are unreadable: \(error)")
                     }

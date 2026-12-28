@@ -140,7 +140,7 @@
                     tls: .disabled
                 )
                 let asked = Task {
-                    try await PostgreSQL.Link.cancel(configuration, process: 1, key: [Byte](repeating: Byte(bitPattern: 0), count: 1 << 26), io: io)
+                    try await PostgreSQL.Link.cancel(configuration, process: 1, key: [Byte](repeating: Byte(bitPattern: 0), count: 1 << 24), io: io)
                 }
                 let accepted = try await server.accept()
                 await accepted.connection.close()

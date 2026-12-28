@@ -134,11 +134,9 @@
             do throws(PostgreSQL.Error) {
                 let outcome = try await link.run(sql, values: values)
                 session.slot.store(__unchecked: link)
-                if session.isBroken { await session.close() }
                 return .success(outcome)
             } catch {
                 session.breaks()
-                await link.close()
                 var error = error
                 if error.kind == .cancelled {
                     error = PostgreSQL.Error(kind: .closed, message: "the connection was closed while the server answered")

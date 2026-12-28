@@ -464,7 +464,7 @@
                 #expect(error?.message.contains(message) == true, "\(String(describing: error))")
             }
             let unsent = try await Self.failure(answering: []) {
-                "SELECT \(ISO.`9075`.`2`.Value.blob([Byte](repeating: Byte(bitPattern: 0), count: 1 << 26)))"
+                "SELECT \(ISO.`9075`.`2`.Value.blob([Byte](repeating: Byte(bitPattern: 0), count: 1 << 24)))"
             }
             #expect(unsent?.message.contains("writing to the server failed: ") == true, "\(String(describing: unsent?.message))")
         }
