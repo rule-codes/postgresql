@@ -80,7 +80,10 @@
                 #expect(!configuration.parameters.contains { $0.name == "idle_in_transaction_session_timeout" })
             }
 
-            @Test(arguments: [(Duration.seconds(60), "60000"), (.zero, "1"), (.seconds(-5), "1"), (.milliseconds(1_500), "1500"), (.seconds(Int64.max), "0")])
+            @Test(arguments: [
+                (Duration.seconds(60), "60000"), (.zero, "1"), (.seconds(-5), "1"), (.milliseconds(1_500), "1500"),
+                (.milliseconds(Int32.max - 1), "2147483646"), (.milliseconds(Int32.max), "0"), (.seconds(Int64.max), "0"),
+            ])
             func `asks the server to end a transaction that sits idle past its limit`(limit: Duration, written: String) throws {
                 var configuration = try PostgreSQL.Configuration(host: PostgreSQL.Configuration.Host("localhost"), user: "postgres", database: "postgres")
                 configuration.timeout.idle = limit
