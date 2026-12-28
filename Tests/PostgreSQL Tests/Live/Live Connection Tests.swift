@@ -1,5 +1,6 @@
 #if Socket && !os(Windows)
     import Cardinal
+    import Foundation
     import ISO_9075_2
     import ISO_9075_3
     @testable import PostgreSQL
@@ -83,6 +84,26 @@
                 }
                 #expect(error?.kind == .closed)
                 #expect(error?.statement == "SELECT 1")
+                await impatient.close()
+            }
+
+            @Test func `the server ends a transaction that sits idle past its limit`() async throws {
+                var configuration = database.configuration
+                configuration.timeout.idle = .seconds(1)
+                configuration.poolSize = 1
+                let impatient = try PostgreSQL.Database(configuration: configuration)
+                await #expect(throws: PostgreSQL.Error.self) {
+                    try await impatient.write { connection throws(PostgreSQL.Error) in
+                        do throws(ISO.`9075`.`3`.Error) {
+                            _ = try connection.execute("SELECT 1")
+                            Thread.sleep(forTimeInterval: 3)
+                            _ = try connection.execute("SELECT 1")
+                        } catch {
+                            throw connection.failure(of: error)
+                        }
+                    }
+                }
+                _ = try await impatient.read { _ throws(PostgreSQL.Error) in }
                 await impatient.close()
             }
 

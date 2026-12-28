@@ -258,6 +258,9 @@ extension PostgreSQL.Configuration {
                 let searched = schemas.map(\.delimited).joined(separator: ",")
                 parameters.append(PostgreSQL.Wire.Parameter(name: "search_path", value: searched))
             }
+            if let idle = timeout.idle {
+                parameters.append(PostgreSQL.Wire.Parameter(name: "idle_in_transaction_session_timeout", value: "\(Self.milliseconds(idle: idle))"))
+            }
             return parameters
         }
 
@@ -268,6 +271,13 @@ extension PostgreSQL.Configuration {
             let unlimited: Int32 = 0
             guard timeout.statement < longest - second else { return unlimited }
             return Int32(truncatingIfNeeded: (timeout.statement + second).attoseconds / 1_000_000_000_000_000)
+        }
+
+        private static func milliseconds(idle: Duration) -> Int32 {
+            let unlimited: Int32 = 0
+            guard idle > .milliseconds(1) else { return 1 }
+            guard idle < .milliseconds(Int32.max) else { return unlimited }
+            return Int32(truncatingIfNeeded: idle.attoseconds / 1_000_000_000_000_000)
         }
 
         func requireNamedHostForVerifiedTLS() throws(PostgreSQL.Error) {

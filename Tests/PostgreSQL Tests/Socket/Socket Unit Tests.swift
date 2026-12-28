@@ -75,6 +75,18 @@
                 #expect(configuration.parameters.first { $0.name == "statement_timeout" }?.value == written)
             }
 
+            @Test func `says nothing of an idle transaction unless it is given a limit`() throws {
+                let configuration = try PostgreSQL.Configuration(host: PostgreSQL.Configuration.Host("localhost"), user: "postgres", database: "postgres")
+                #expect(!configuration.parameters.contains { $0.name == "idle_in_transaction_session_timeout" })
+            }
+
+            @Test(arguments: [(Duration.seconds(60), "60000"), (.zero, "1"), (.seconds(-5), "1"), (.milliseconds(1_500), "1500"), (.seconds(Int64.max), "0")])
+            func `asks the server to end a transaction that sits idle past its limit`(limit: Duration, written: String) throws {
+                var configuration = try PostgreSQL.Configuration(host: PostgreSQL.Configuration.Host("localhost"), user: "postgres", database: "postgres")
+                configuration.timeout.idle = limit
+                #expect(configuration.parameters.first { $0.name == "idle_in_transaction_session_timeout" }?.value == written)
+            }
+
             @Test(.timeLimit(.minutes(1)), arguments: [Duration.seconds(Int64.max), .seconds(1 << 32), .seconds((1 << 32) + 1)])
             func `waits for a time of any length, and ends with its task`(time: Duration) async {
                 let waiting = Task { await PostgreSQL.Database.Engine.pauses(for: time) }
