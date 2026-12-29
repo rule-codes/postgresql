@@ -13,36 +13,46 @@
         static func tables(on connection: borrowing PostgreSQL.Connection) throws(ISO.`9075`.`3`.Error) -> [String: PostgreSQL.Fill.Table] {
             var tables: [String: PostgreSQL.Fill.Table] = [:]
             let record = SQL.Migrator<PostgreSQL.Database>.defaultTable.name
-            for row in try rows(columns, width: 13, on: connection) {
-                guard row[2] != record else { continue }
-                var table = tables[row[0]] ?? PostgreSQL.Fill.Table(schema: row[1], name: row[2])
-                table.columns.append(
-                    PostgreSQL.Fill.Column(
-                        name: row[3],
-                        declared: row[4],
-                        base: row[5],
-                        category: row[6],
-                        labels: row[7].isEmpty ? [] : row[7].split(separator: "\u{1F}").map(String.init),
-                        length: Int(row[8]),
-                        required: row[9] == "true",
-                        generated: !row[10].isEmpty,
-                        identity: row[11],
-                        defaulted: row[12] == "true"
+            let found = try connection.fetchAll(columns) { row throws(ISO.`9075`.`3`.Error) in
+                let labels = try text(at: 7, of: row)
+                return (
+                    id: try text(at: 0, of: row), schema: try text(at: 1, of: row), table: try text(at: 2, of: row),
+                    column: PostgreSQL.Fill.Column(
+                        name: try text(at: 3, of: row),
+                        declared: try text(at: 4, of: row),
+                        base: try text(at: 5, of: row),
+                        category: try text(at: 6, of: row),
+                        labels: labels.split(separator: "\u{1F}").map(String.init),
+                        length: Int(try text(at: 8, of: row)),
+                        required: try text(at: 9, of: row) == "true",
+                        generated: try !text(at: 10, of: row).isEmpty,
+                        identity: try text(at: 11, of: row),
+                        defaulted: try text(at: 12, of: row) == "true"
                     )
                 )
-                tables[row[0]] = table
+            }
+            for row in found where row.table != record {
+                tables[row.id, default: PostgreSQL.Fill.Table(schema: row.schema, name: row.table)].columns.append(row.column)
             }
             var keys: [String: [String: [String]]] = [:]
-            for row in try rows(uniques, width: 3, on: connection) {
-                keys[row[0], default: [:]][row[1], default: []].append(row[2])
+            let indexed = try connection.fetchAll(uniques) { row throws(ISO.`9075`.`3`.Error) in
+                (table: try text(at: 0, of: row), index: try text(at: 1, of: row), column: try text(at: 2, of: row))
+            }
+            for row in indexed {
+                keys[row.table, default: [:]][row.index, default: []].append(row.column)
             }
             for (table, indexes) in keys {
                 tables[table]?.keys = indexes.sorted { $0.key < $1.key }.map(\.value)
             }
             var references: [String: [String: PostgreSQL.Fill.Reference]] = [:]
-            for row in try rows(foreign, width: 5, on: connection) {
-                references[row[0], default: [:]][row[1], default: .init(parent: row[2], columns: [], targets: [])].columns.append(row[3])
-                references[row[0]]?[row[1]]?.targets.append(row[4])
+            let constrained = try connection.fetchAll(foreign) { row throws(ISO.`9075`.`3`.Error) in
+                (
+                    table: try text(at: 0, of: row), constraint: try text(at: 1, of: row), parent: try text(at: 2, of: row),
+                    pair: (column: try text(at: 3, of: row), target: try text(at: 4, of: row))
+                )
+            }
+            for row in constrained {
+                references[row.table, default: [:]][row.constraint, default: .init(parent: row.parent)].pairs.append(row.pair)
             }
             for (table, constraints) in references {
                 tables[table]?.references = constraints.sorted { $0.key < $1.key }.map(\.value)
@@ -50,23 +60,9 @@
             return tables
         }
 
-        private static func rows(
-            _ statement: ISO.`9075`.`2`.Fragment,
-            width: Int,
-            on connection: borrowing PostgreSQL.Connection
-        ) throws(ISO.`9075`.`3`.Error) -> [[String]] {
-            try connection.fetchAll(statement) { row throws(ISO.`9075`.`3`.Error) -> [String] in
-                var values: [String] = []
-                values.reserveCapacity(width)
-                for index in 0..<width {
-                    switch try row.value(at: Ordinal(UInt(index))) {
-                    case .text(let text): values.append(text)
-                    case .null: values.append("")
-                    case let value: throw .decoding("a text, not \(value)")
-                    }
-                }
-                return values
-            }
+        private static func text(at position: Ordinal, of row: borrowing PostgreSQL.Row) throws(ISO.`9075`.`3`.Error) -> String {
+            guard case .text(let text) = try row.value(at: position) else { return "" }
+            return text
         }
 
         private static var columns: ISO.`9075`.`2`.Fragment {

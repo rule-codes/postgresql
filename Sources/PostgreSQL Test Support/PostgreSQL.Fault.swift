@@ -36,22 +36,32 @@
             close: @Sendable (Store) async -> Void,
             sourceLocation: SourceLocation = #_sourceLocation
         ) async {
+            await check(configuration: configuration, open: open, request: request, close: close, within: .seconds(15), sourceLocation: sourceLocation)
+        }
+
+        func check<Store: Sendable, Opening: Swift.Error, Failure: Swift.Error>(
+            configuration: PostgreSQL.Configuration,
+            open: @Sendable (PostgreSQL.Configuration) async throws(Opening) -> Store,
+            request: @escaping @Sendable (Store) async throws(Failure) -> Void,
+            close: @Sendable (Store) async -> Void,
+            within bound: Duration,
+            sourceLocation: SourceLocation = #_sourceLocation
+        ) async {
             let proxy: PostgreSQL.Proxy
             do throws(PostgreSQL.Error) {
                 proxy = try await PostgreSQL.Proxy(to: configuration)
             } catch {
-                Issue.record("the proxy did not start: \(error)", sourceLocation: sourceLocation)
+                PostgreSQL.Test.record("the proxy did not start: \(error)", at: sourceLocation)
                 return
             }
             var limited = proxy.configuration
             limited.poolSize = 3
             limited.timeout = .init(connect: .seconds(8), acquire: .seconds(2), statement: .seconds(2))
-            let bound = limited.timeout.connect + limited.timeout.acquire + limited.timeout.statement + .seconds(3)
             let store: Store
             do throws(Opening) {
                 store = try await open(limited)
             } catch {
-                Issue.record("the store did not open: \(error)", sourceLocation: sourceLocation)
+                PostgreSQL.Test.record("the store did not open: \(error)", at: sourceLocation)
                 await proxy.close()
                 return
             }
@@ -59,20 +69,19 @@
             await withTaskGroup { group in
                 for _ in 0..<Int(clamping: limited.poolSize) {
                     group.addTask {
-                        do throws(Failure) { try await request(store) } catch {}
+                        _ = await Self.attempt(within: bound) { () throws(Failure) in try await request(store) }
                     }
                 }
             }
             if case let outcome = await Self.attempt(within: bound, { () throws(Failure) in try await request(store) }), !outcome.succeeded {
-                Issue.record("before the fault, a request did not succeed: \(outcome)", sourceLocation: sourceLocation)
+                PostgreSQL.Test.record("before the fault, a request did not succeed: \(outcome)", at: sourceLocation)
             }
             let opened = proxy.forwarded
-            let tries = opened + 1
 
             proxy.silence(then: reception)
             switch self {
             case .silentDrop:
-                await recovers(within: tries, bound: bound, request: { () throws(Failure) in try await request(store) }, sourceLocation: sourceLocation)
+                await recovers(after: opened, bound: bound, request: { () throws(Failure) in try await request(store) }, sourceLocation: sourceLocation)
                 #expect(proxy.forwarded > opened, "the pool opened no new connection", sourceLocation: sourceLocation)
 
             case .frozen, .offline:
@@ -80,17 +89,17 @@
                     let outcome = await Self.attempt(within: bound) { () throws(Failure) in try await request(store) }
                     switch outcome {
                     case .hung:
-                        Issue.record("\(self): a request had no answer in \(bound)", sourceLocation: sourceLocation)
+                        PostgreSQL.Test.record("\(self): a request had no answer in \(bound)", at: sourceLocation)
 
                     case .succeeded:
-                        Issue.record("\(self): a request succeeded with the server out of reach", sourceLocation: sourceLocation)
+                        PostgreSQL.Test.record("\(self): a request succeeded with the server out of reach", at: sourceLocation)
 
                     case .failed:
                         break
                     }
                 }
                 proxy.heal()
-                await recovers(within: tries, bound: bound, request: { () throws(Failure) in try await request(store) }, sourceLocation: sourceLocation)
+                await recovers(after: opened, bound: bound, request: { () throws(Failure) in try await request(store) }, sourceLocation: sourceLocation)
             }
 
             await proxy.close()
@@ -115,22 +124,22 @@
         }
 
         private func recovers<Failure: Swift.Error>(
-            within tries: Int,
+            after lost: Int,
             bound: Duration,
             request: @escaping @Sendable () async throws(Failure) -> Void,
             sourceLocation: SourceLocation
         ) async {
             var outcomes: [Outcome] = []
-            for _ in 0..<tries {
+            while outcomes.count <= lost {
                 let outcome = await Self.attempt(within: bound, request)
                 outcomes.append(outcome)
                 if outcome.succeeded { return }
                 if case .hung = outcome {
-                    Issue.record("\(self): a request had no answer in \(bound)", sourceLocation: sourceLocation)
+                    PostgreSQL.Test.record("\(self): a request had no answer in \(bound)", at: sourceLocation)
                     return
                 }
             }
-            Issue.record("\(self): no request succeeded in \(tries) tries: \(outcomes)", sourceLocation: sourceLocation)
+            PostgreSQL.Test.record("\(self): no request succeeded in \(outcomes.count) tries: \(outcomes)", at: sourceLocation)
         }
     }
 
@@ -139,22 +148,22 @@
             within bound: Duration,
             _ request: @escaping @Sendable () async throws(Failure) -> Void
         ) async -> Outcome {
-            let once = Once()
-            return await withCheckedContinuation { continuation in
-                once.set(continuation)
-                Task {
-                    do throws(Failure) {
-                        try await request()
-                        once.resume(.succeeded)
-                    } catch {
-                        once.resume(.failed("\(error)"))
-                    }
-                }
-                Task {
-                    do { try await ContinuousClock().sleep(for: bound) } catch { return }
-                    once.resume(.hung)
+            let (outcomes, first) = AsyncStream.makeStream(of: Outcome.self)
+            Task {
+                do throws(Failure) {
+                    try await request()
+                    first.yield(.succeeded)
+                } catch {
+                    first.yield(.failed("\(error)"))
                 }
             }
+            let limit = Task {
+                do { try await ContinuousClock().sleep(for: bound) } catch { return }
+                first.yield(.hung)
+            }
+            defer { limit.cancel() }
+            for await outcome in outcomes { return outcome }
+            return .hung
         }
     }
 #endif

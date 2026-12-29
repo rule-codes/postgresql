@@ -7,11 +7,11 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
         struct `Live aggregates` {
             typealias Score = Fixtures.Score
 
-            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+            var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 
             func seed() async throws {
                 _ = try await database.execute(#"INSERT INTO "scores" ("player", "points") VALUES ('a', 1), ('b', 3), ('c', 100)"#)

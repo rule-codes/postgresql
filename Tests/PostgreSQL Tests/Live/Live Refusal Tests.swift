@@ -8,11 +8,11 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
         struct `Live refusals` {
             typealias Account = Fixtures.Account
 
-            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+            var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 
             func refusal(_ statement: ISO.`9075`.`2`.Fragment) async -> String? {
                 let error = await #expect(throws: PostgreSQL.Error.self) {

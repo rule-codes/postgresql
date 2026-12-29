@@ -9,12 +9,12 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
         struct `Live types` {
             typealias Sample = Fixtures.Sample
             typealias Article = Fixtures.Article
 
-            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+            var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 
             func values(_ statement: ISO.`9075`.`2`.Fragment) async throws -> [ISO.`9075`.`2`.Value] {
                 try await database.read { connection throws(ISO.`9075`.`3`.Error) in
@@ -121,7 +121,7 @@
 
             @Test func `a change payload decodes array, bytea, JSONB and timestamp columns`() async throws {
                 let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<Sample>>(changes: try PostgreSQL.Identifier("sample_changes"))
-                let database = database
+                let database = try database
                 try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     for statement in channel.install(on: Sample.self) {
                         try statement.execute(connection)

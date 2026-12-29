@@ -15,50 +15,41 @@
     extension PostgreSQL {
         package final class Proxy: Sendable {
             package let configuration: PostgreSQL.Configuration
-            private let accepting: [Task<Void, Never>]
+            private let accepting: Task<Void, Never>
             private let state: Board
 
-            package init(to target: PostgreSQL.Configuration) async throws(PostgreSQL.Error) {
+            package convenience init(to target: PostgreSQL.Configuration) async throws(PostgreSQL.Error) {
+                try await self.init(to: target, on: .ipv4(.loopback(port: 0)))
+            }
+
+            init(to target: PostgreSQL.Configuration, on address: Socket.Address) async throws(PostgreSQL.Error) {
                 let io: IO<Socket.Capabilities>
-                let first: Socket.Listener
+                let listener: Socket.Listener
                 do {
                     io = try IO.platform()
-                    first = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+                    listener = try await Socket.Listener(on: address, io: io)
                 } catch {
                     throw PostgreSQL.Error(kind: .connect, message: "the proxy cannot listen: \(error)")
                 }
-                let address: Socket.Address?
-                do throws(Socket.Failure) {
-                    address = try first.address
-                } catch {
-                    await first.close()
-                    throw PostgreSQL.Error(kind: .connect, message: "the proxy's listener has no address: \(error)")
-                }
-                guard case .ipv4(let bound)? = address else {
-                    await first.close()
-                    throw PostgreSQL.Error(kind: .connect, message: "the proxy's listener has no IPv4 address")
-                }
-                let port = bound.port
-                let state = Board()
-                let upstream = target
-                var accepting = [Self.accept(Ownership.Slot(first), state: state, io: io, upstream: upstream)]
+                let port: IETF.RFC.`3986`.URI.Port
                 do {
-                    let second = try await Socket.Listener(on: .ipv6(.loopback(port: port)), io: io)
-                    accepting.append(Self.accept(Ownership.Slot(second), state: state, io: io, upstream: upstream))
-                } catch {}
-                self.accepting = accepting
+                    port = try Self.port(of: listener)
+                } catch {
+                    await listener.close()
+                    throw PostgreSQL.Error(kind: .connect, message: "the proxy's listener has no port: \(error)")
+                }
+                let state = Board()
+                self.accepting = Self.accept(Ownership.Slot(listener), state: state, io: io, upstream: target)
                 self.state = state
                 var configuration = target
                 configuration.host = .network(.registeredName("localhost"))
-                configuration.port = IETF.RFC.`3986`.URI.Port(port.rawValue)
+                configuration.port = port
                 self.configuration = configuration
             }
         }
     }
 
     extension PostgreSQL.Proxy {
-        package var reception: Reception { state.lock.withLock { $0.reception } }
-
         package var forwarded: Int { state.lock.withLock { $0.forwarded } }
 
         package func silence(then reception: Reception) {
@@ -94,9 +85,16 @@
                 return state.links
             }
             for link in links { link.close() }
-            for task in accepting { task.cancel() }
-            for task in accepting { await task.value }
+            accepting.cancel()
+            await accepting.value
             for link in links { await link.ended() }
+        }
+
+        private static func port(of listener: borrowing Socket.Listener) throws -> IETF.RFC.`3986`.URI.Port {
+            guard case .ipv4(let bound)? = try listener.address else {
+                throw PostgreSQL.Error(kind: .connect, message: "it listens on no IPv4 address")
+            }
+            return IETF.RFC.`3986`.URI.Port(bound.port.rawValue)
         }
 
         private static func accept(
@@ -106,85 +104,66 @@
             upstream: PostgreSQL.Configuration
         ) -> Task<Void, Never> {
             Task {
-                guard let listener = listener.take() else { return }
-                while !Task.isCancelled {
-                    let accepted: Socket.Accepted
-                    do {
-                        accepted = try await listener.accept()
-                    } catch {
-                        break
-                    }
-                    let reception = state.lock.withLock { $0.reception }
-                    switch reception {
-                    case .refused:
-                        await accepted.connection.close()
-
-                    case .unanswered:
-                        let link = Link()
-                        link.silence()
-                        state.lock.withLock { $0.links.append(link) }
-                        link.relay(accepted.connection, to: nil, on: state)
-
-                    case .forwarded:
-                        let server: Socket.Connection
+                if let listener = listener.take() {
+                    while !Task.isCancelled {
+                        let accepted: Socket.Accepted
                         do {
-                            server = try await Self.connect(upstream, io: io)
+                            accepted = try await listener.accept()
                         } catch {
+                            break
+                        }
+                        let reception = state.lock.withLock { $0.reception }
+                        switch reception {
+                        case .refused:
                             await accepted.connection.close()
-                            continue
+
+                        case .unanswered:
+                            let link = Link()
+                            link.silence()
+                            state.lock.withLock { $0.links.append(link) }
+                            link.relay(accepted.connection, to: nil, on: state)
+
+                        case .forwarded:
+                            guard let server = await Self.connect(upstream, io: io) else {
+                                await accepted.connection.close()
+                                continue
+                            }
+                            let link = Link()
+                            state.lock.withLock { state in
+                                state.links.append(link)
+                                state.forwarded += 1
+                            }
+                            link.relay(accepted.connection, to: server, on: state)
                         }
-                        let link = Link()
-                        state.lock.withLock { state in
-                            state.links.append(link)
-                            state.forwarded += 1
-                        }
-                        link.relay(accepted.connection, to: server, on: state)
                     }
+                    await listener.close()
                 }
-                await listener.close()
             }
         }
 
-        private static func connect(_ upstream: PostgreSQL.Configuration, io: IO<Socket.Capabilities>) async throws(PostgreSQL.Error) -> Socket.Connection {
-            var addresses: [Socket.Address] = []
+        private static func connect(_ upstream: PostgreSQL.Configuration, io: IO<Socket.Capabilities>) async -> Socket.Connection? {
             let port = upstream.port.value
-            switch upstream.host {
-            case .socket:
-                guard let socket = upstream.socket else { throw PostgreSQL.Error(kind: .connect, message: "no socket") }
-                do throws(Kernel.Socket.Address.Unix.Error) {
-                    addresses = [.unix(try Kernel.Socket.Address.Unix(path: .init(Swift.String(socket))))]
-                } catch {
-                    throw PostgreSQL.Error(kind: .connect, message: "\(error)")
-                }
+            do {
+                let addresses: [Socket.Address]
+                switch upstream.host {
+                case .socket(let directory):
+                    addresses = [.unix(try Kernel.Socket.Address.Unix(path: .init(Swift.String(upstream.socket(in: directory)))))]
 
-            case .network(.ipv4(let address)): addresses = [Socket.Address(.v4(address), port: .init(port))]
-            case .network(.ipv6(let address)): addresses = [Socket.Address(.v6(address), port: .init(port))]
+                case .network(.ipv4(let address)): addresses = [Socket.Address(.v4(address), port: .init(port))]
 
-            case .network(.ipvFuture(let literal)):
-                throw PostgreSQL.Error(
-                    kind: .connect,
-                    message: "address mechanism not supported, version \(literal.versionFlag)"
-                )
+                case .network(.ipv6(let address)): addresses = [Socket.Address(.v6(address), port: .init(port))]
 
-            case .network(.registeredName(let name)):
-                let domain: IETF.RFC.`1035`.Domain
-                do throws(IETF.RFC.`1035`.Domain.Error) {
-                    domain = try IETF.RFC.`1035`.Domain(name)
-                } catch {
-                    throw PostgreSQL.Error(kind: .connect, message: "\(error)")
-                }
-                do throws(DNS.Resolver.System.Failure) {
+                case .network(.ipvFuture): return nil
+
+                case .network(.registeredName(let name)):
+                    let domain = try IETF.RFC.`1035`.Domain(name)
                     addresses = try await DNS.Resolver.System().resolve(DNS.Query(name: domain)).map { address in
                         Socket.Address(address, port: .init(port))
                     }
-                } catch {
-                    throw PostgreSQL.Error(kind: .connect, message: "\(error)")
                 }
-            }
-            do throws(Socket.Unreachable) {
                 return try await Socket.connect(toFirstOf: addresses, io: io)
             } catch {
-                throw PostgreSQL.Error(kind: .connect, message: "\(error)")
+                return nil
             }
         }
     }

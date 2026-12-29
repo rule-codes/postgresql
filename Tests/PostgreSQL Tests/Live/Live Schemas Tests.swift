@@ -12,10 +12,10 @@
     import Testing
 
     extension PostgreSQL.Schemas {
-        @Suite(.postgreSQL(configuration: .test, setUp: []), .timeLimit(.minutes(1)))
+        @Suite(.postgreSQL(setUp: []), .timeLimit(.minutes(1)))
         struct Test {
             static func searching(_ schemas: PostgreSQL.Schemas) throws -> PostgreSQL.Database {
-                var configuration = PostgreSQL.Test.Database.database.configuration
+                var configuration = try PostgreSQL.Test.Database.database.configuration
                 configuration.schemas = schemas.path
                 configuration.poolSize = 2
                 return try PostgreSQL.Database(configuration: configuration)
@@ -80,7 +80,7 @@
         }
 
         @Test func `connections that do not search the schemas are refused, and nothing is made`() async throws {
-            let database = PostgreSQL.Test.Database.database
+            let database = try PostgreSQL.Test.Database.database
             let before = try await Self.tables(of: database)
             await #expect(throws: PostgreSQL.Schemas.Failure.self) {
                 try await Self.schemas.install(on: database)
@@ -151,7 +151,7 @@
         }
 
         @Test func `a row that is no text is refused where a name is read`() async throws {
-            let database = PostgreSQL.Test.Database.database
+            let database = try PostgreSQL.Test.Database.database
             await #expect(throws: ISO.`9075`.`3`.Error.self) {
                 try await database.read { connection throws(ISO.`9075`.`3`.Error) in try PostgreSQL.Schemas.texts("SELECT 1", on: connection) }
             }

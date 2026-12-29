@@ -13,11 +13,11 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
         struct `Live connections` {
             typealias Score = Fixtures.Score
 
-            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+            var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 
             @Test func `a cursor of no rows per batch is refused`() async throws {
                 await #expect(throws: ISO.`9075`.`3`.Error.execution("a cursor fetches at least one row per batch")) {
@@ -65,7 +65,7 @@
             }
 
             @Test func `a statement after one that ran out of time is refused at once`() async throws {
-                var configuration = database.configuration
+                var configuration = try database.configuration
                 configuration.timeout.statement = .seconds(2)
                 let impatient = try PostgreSQL.Database(configuration: configuration)
                 let error = await #expect(throws: PostgreSQL.Error.self) {
@@ -88,7 +88,7 @@
             }
 
             @Test func `the server ends a transaction that sits idle past its limit`() async throws {
-                var configuration = database.configuration
+                var configuration = try database.configuration
                 configuration.timeout.idle = .seconds(1)
                 configuration.poolSize = 1
                 let impatient = try PostgreSQL.Database(configuration: configuration)
@@ -108,7 +108,7 @@
             }
 
             @Test func `a task that is already cancelled gets no connection`() async throws {
-                let database = database
+                let database = try database
                 let asking = Task {
                     unsafe withUnsafeCurrentTask { unsafe $0?.cancel() }
                     try await database.read { _ throws(PostgreSQL.Error) in }
@@ -126,7 +126,7 @@
             }
 
             @Test func `a lease that is given back twice gives its connection back once`() async throws {
-                var configuration = database.configuration
+                var configuration = try database.configuration
                 configuration.poolSize = 1
                 let single = try PostgreSQL.Database(configuration: configuration)
                 var lease = try await single.engine.lease()
@@ -154,7 +154,7 @@
             }
 
             func single() throws -> PostgreSQL.Database {
-                var configuration = database.configuration
+                var configuration = try database.configuration
                 configuration.poolSize = 1
                 return try PostgreSQL.Database(configuration: configuration)
             }

@@ -2,8 +2,6 @@
     package import ISO_9075_2
     package import ISO_9945_Kernel_Process
     internal import ISO_9945_Kernel_System
-    package import Async_Semaphore
-    internal import Cardinal
     package import PostgreSQL_SQL
 
     extension PostgreSQL {
@@ -11,42 +9,18 @@
     }
 
     extension PostgreSQL.Scratch {
-        package static let limit = 16
-
-        package static let slots = Async.Semaphore(capacity: Cardinal(UInt(limit)))
-
-        private static let turnstile = Async.Semaphore(capacity: .one)
-
-        private static let whole = Async.Semaphore(capacity: .one)
-
-        package static func take(_ count: Int) async throws(Async.Semaphore.Error) {
-            let gate = count == 1 ? turnstile : whole
-            try await gate.wait()
-            defer { gate.signal() }
-            for taken in 0..<count {
-                do throws(Async.Semaphore.Error) {
-                    try await slots.wait()
-                } catch {
-                    give(taken)
-                    throw error
-                }
-            }
-        }
-
-        package static func give(_ count: Int) {
-            for _ in 0..<count { slots.signal() }
-        }
+        package static let slots = Slots(limit: 16)
 
         static let prefix = "scratch_h"
 
         package static let machine: Swift.String = {
-            let node = ISO.`9945`.Kernel.Name.current?.node ?? ""
             var hash: UInt32 = 2_166_136_261
-            for byte in node.utf8 {
-                hash = (hash ^ UInt32(byte)) &* 16_777_619
+            if let node = ISO.`9945`.Kernel.Name.current?.node {
+                for byte in node.utf8 { hash = (hash ^ UInt32(byte)) &* 16_777_619 }
             }
-            let digits = Swift.String(hash, radix: 16)
-            return Swift.String(repeating: "0", count: 8 - digits.count) + digits
+            var digits = Swift.String(hash, radix: 16)
+            while digits.utf8.count < 8 { digits = "0" + digits }
+            return digits
         }()
 
         package static func fresh() -> ISO.`9075`.`2`.Identifier {

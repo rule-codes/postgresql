@@ -6,11 +6,13 @@
 
     extension PostgreSQL.Test.Database {
         public struct Scope<Failure: Swift.Error>: SuiteTrait, TestTrait {
-            public let configuration: PostgreSQL.Configuration
+            public let configuration: @Sendable () throws(PostgreSQL.Configuration.Error) -> PostgreSQL.Configuration
             public let seed: @Sendable (PostgreSQL.Database) async throws(Failure) -> Void
 
+            var isServerNamed = PostgreSQL.Configuration.environment["POSTGRES_HOST"] != nil
+
             public init(
-                configuration: PostgreSQL.Configuration,
+                configuration: @escaping @Sendable () throws(PostgreSQL.Configuration.Error) -> PostgreSQL.Configuration,
                 seed: @escaping @Sendable (PostgreSQL.Database) async throws(Failure) -> Void
             ) {
                 self.configuration = configuration
@@ -31,6 +33,7 @@
             testCase: Testing.Test.Case?,
             performing function: @concurrent @Sendable () async throws -> Void
         ) async throws {
+            let configuration = try self.configuration()
             let outer = PostgreSQL.Test.Database.template
             var made: PostgreSQL.Test.Database.Administration?
             let template = outer ?? PostgreSQL.Scratch.fresh()
@@ -40,9 +43,9 @@
                     administration = try await PostgreSQL.Test.Database.Administration(configuration: configuration)
                 } catch {
                     let unreachable = [.connect, .timeout].contains(error.kind)
-                    guard unreachable, PostgreSQL.Configuration.environment["POSTGRES_HOST"] == nil else { throw error }
+                    guard unreachable, !isServerNamed else { throw error }
                     try Testing.Test.cancel(
-                        "No PostgreSQL server is reachable at the default address and POSTGRES_HOST is unset: \(error)"
+                        Comment(rawValue: "No PostgreSQL server is reachable at the default address and POSTGRES_HOST is unset: \(error)")
                     )
                 }
                 let database: PostgreSQL.Database
@@ -103,20 +106,20 @@
 
     extension Trait {
         public static func postgreSQL<Failure: Swift.Error>(
-            configuration: PostgreSQL.Configuration = .test,
+            configuration: @autoclosure @escaping @Sendable () throws(PostgreSQL.Configuration.Error) -> PostgreSQL.Configuration = try .test,
             seed: @escaping @Sendable (PostgreSQL.Database) async throws(Failure) -> Void
         ) -> Self where Self == PostgreSQL.Test.Database.Scope<Failure> {
             Self(configuration: configuration, seed: seed)
         }
 
         public static func postgreSQL(
-            configuration: PostgreSQL.Configuration = .test
+            configuration: @autoclosure @escaping @Sendable () throws(PostgreSQL.Configuration.Error) -> PostgreSQL.Configuration = try .test
         ) -> Self where Self == PostgreSQL.Test.Database.Scope<Never> {
             Self(configuration: configuration) { _ in }
         }
 
         public static func postgreSQL(
-            configuration: PostgreSQL.Configuration = .test,
+            configuration: @autoclosure @escaping @Sendable () throws(PostgreSQL.Configuration.Error) -> PostgreSQL.Configuration = try .test,
             setUp: [ISO.`9075`.`2`.Fragment]
         ) -> Self where Self == PostgreSQL.Test.Database.Scope<ISO.`9075`.`3`.Error> {
             Self(configuration: configuration) { database throws(ISO.`9075`.`3`.Error) in

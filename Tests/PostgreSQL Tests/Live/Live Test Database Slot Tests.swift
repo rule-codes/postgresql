@@ -1,0 +1,18 @@
+#if Socket && !os(Windows)
+    import PostgreSQL_SQL
+    import PostgreSQL_Scratch
+    import Testing
+
+    extension `Live Tests` {
+        @Suite(.timeLimit(.minutes(1))) struct `Test database slots` {
+            @Test func `a taker of more slots than there are that is cancelled gives back the ones it had, and its turn`() async throws {
+                let slots = PostgreSQL.Scratch.Slots(limit: 1)
+                let taking = Task { try await slots.take(2) }
+                taking.cancel()
+                await #expect(throws: Async.Semaphore.Error.cancelled) { try await taking.value }
+                try await slots.take(1)
+                await #expect(throws: Async.Semaphore.Error.timeout) { try await slots.permits.wait(timeout: .milliseconds(10)) }
+            }
+        }
+    }
+#endif

@@ -8,15 +8,15 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
         struct `Live notifications` {
             typealias Account = Fixtures.Account
 
-            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+            var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 
             @Test func `a typed stream receives a notification`() async throws {
                 let channel = PostgreSQL.Notification.Channel(try PostgreSQL.Identifier("greetings"))
-                let database = database
+                let database = try database
                 let received = try await database.listen(on: channel) { stream throws(ISO.`9075`.`3`.Error) in
                     try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                         try channel.notify("hello").execute(connection)
@@ -29,7 +29,7 @@
 
             @Test func `a channel whose name holds a quote receives its notifications`() async throws {
                 let channel = PostgreSQL.Notification.Channel(try PostgreSQL.Identifier("the \"loud\" one"))
-                let database = database
+                let database = try database
                 let received = try await database.listen(on: channel) { stream throws(ISO.`9075`.`3`.Error) in
                     try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                         try channel.notify("hello").execute(connection)
@@ -42,7 +42,7 @@
 
             @Test func `a trigger notifies each change with its rows`() async throws {
                 let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<Account>>(changes: try PostgreSQL.Identifier("account_changes"))
-                let database = database
+                let database = try database
                 try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     for statement in channel.install(on: Account.self, rows: .both) {
                         try statement.execute(connection)
@@ -81,7 +81,7 @@
 
             @Test func `a row too large to notify is written, and its change names only the operation`() async throws {
                 let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<Account>>(changes: try PostgreSQL.Identifier("large_changes"))
-                let database = database
+                let database = try database
                 try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     for statement in channel.install(on: Account.self) {
                         try statement.execute(connection)
@@ -109,7 +109,7 @@
 
             @Test func `a client notify of a change decodes like a trigger`() async throws {
                 let channel = PostgreSQL.Notification.Channel<PostgreSQL.Notification.Change<Account>>(changes: try PostgreSQL.Identifier("manual_changes"))
-                let database = database
+                let database = try database
                 let change = PostgreSQL.Notification.Change(operation: .insert, new: Account(id: 9, owner: "zed", balance: 4), old: nil)
                 let received = try await database.listen(on: channel) { stream throws(ISO.`9075`.`3`.Error) in
                     try await database.write { connection throws(ISO.`9075`.`3`.Error) in

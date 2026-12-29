@@ -15,7 +15,7 @@
             var report = Report()
             let last = Int(clamping: size) - 1
             var done: Set<String> = []
-            var later: [(id: String, reference: Reference)] = []
+            var later: [(id: String, table: Table, reference: Reference)] = []
             let known = Set(
                 tables.values.flatMap { table in
                     table.columns.flatMap { ["\(table.name).\($0.name)", "\(table.label).\($0.name)"] }
@@ -24,8 +24,7 @@
             for pin in pins where !known.contains("\(pin.table).\(pin.column)") {
                 report.gaps.append(Gap(table: pin.table, column: pin.column, reason: "a pin names no such column"))
             }
-            for (position, id) in order.enumerated() {
-                guard let table = tables[id] else { continue }
+            for (position, (id, table)) in order.enumerated() {
                 var omitted: Set<String> = []
                 var failure: String?
                 for reference in table.references where reference.parent != id && !done.contains(reference.parent) {
@@ -34,8 +33,8 @@
                         if tables[reference.parent] != nil { failure = "its parent \(parent) has no rows" }
                     } else {
                         omitted.formUnion(reference.columns)
-                        if order.dropFirst(position + 1).contains(reference.parent) {
-                            later.append((id: id, reference: reference))
+                        if order.dropFirst(position + 1).contains(where: { $0.id == reference.parent }) {
+                            later.append((id: id, table: table, reference: reference))
                         } else {
                             report.gaps += reference.columns.map {
                                 Gap(table: table.label, column: $0, reason: "left null: its parent \(parent) has no rows")
@@ -51,7 +50,7 @@
                         names.append("\(quote: column.name)")
                         let roots = own.contains(column.name)
                         values.append(roots && !column.required ? "CASE WHEN g.i = 0 THEN NULL ELSE \(value) END" : value)
-                    } else if column.defaulted || !column.identity.isEmpty {
+                    } else if column.defaulted {
                         report.gaps.append(Gap(table: table.label, column: column.name, reason: "left to its default: no value for the type \(column.declared)"))
                     } else if !column.required {
                         report.gaps.append(Gap(table: table.label, column: column.name, reason: "left null: no value for the type \(column.declared)"))
@@ -83,11 +82,10 @@
                     report.gaps.append(Gap(table: table.label, reason: "\(error)"))
                 }
             }
-            for (id, reference) in later {
-                await link(reference, of: id, plan: plan, last: last, filled: done, on: database, into: &report)
+            for (id, table, reference) in later {
+                await link(reference, of: table, id: id, plan: plan, last: last, filled: done, on: database, into: &report)
             }
-            for id in order where done.contains(id) {
-                guard let table = tables[id] else { continue }
+            for (id, table) in order where done.contains(id) {
                 await settle(table, on: database, into: &report)
             }
             return report
@@ -97,23 +95,19 @@
             of target: ISO.`9075`.`2`.Fragment,
             on connection: borrowing PostgreSQL.Connection
         ) throws(ISO.`9075`.`3`.Error) -> Cardinal {
-            let counts = try connection.fetchAll("SELECT CAST(count(*) AS TEXT) FROM \(target)") { row throws(ISO.`9075`.`3`.Error) -> Cardinal in
-                guard case .text(let text) = try row.value(at: 0), let count = UInt(text) else { throw .decoding("a count") }
-                return Cardinal(count)
-            }
-            return counts.first ?? Cardinal.zero
+            try connection.execute("SELECT FROM \(target)")
         }
 
         private func link(
             _ reference: Reference,
-            of id: String,
+            of table: Table,
+            id: String,
             plan: Plan,
             last: Int,
             filled: Set<String>,
             on database: PostgreSQL.Database,
             into report: inout Report
         ) async {
-            guard let table = plan.tables[id] else { return }
             let gaps = { (reason: String) in reference.columns.map { Gap(table: table.label, column: $0, reason: "left null: \(reason)") } }
             guard filled.contains(id), filled.contains(reference.parent) else {
                 report.gaps += gaps("a table of its cycle of foreign keys has no rows")

@@ -10,7 +10,6 @@
     extension PostgreSQL.Fill {
         @Suite(
             .postgreSQL(
-                configuration: .test,
                 setUp: [
                     #"CREATE TYPE "colour" AS ENUM ('red', 'green')"#,
                     #"CREATE TABLE "owners" ("id" UUID PRIMARY KEY, "email" VARCHAR(12) NOT NULL UNIQUE, "made" TIMESTAMPTZ NOT NULL)"#,
@@ -35,7 +34,7 @@
 
             static func fill(_ size: Cardinal) async throws -> PostgreSQL.Fill.Report {
                 let fill = PostgreSQL.Fill(size: size, pins: [.init(table: "owners", column: "id", value: owner)])
-                return try await fill.run(on: PostgreSQL.Test.Database.database)
+                return try await fill.run(on: try PostgreSQL.Test.Database.database)
             }
 
             static func count(_ condition: ISO.`9075`.`2`.Fragment) async throws -> String {
@@ -71,7 +70,7 @@
             }
 
             @Test func `a cycle of two tables is filled where one key may be null`() async throws {
-                let database = PostgreSQL.Test.Database.database
+                let database = try PostgreSQL.Test.Database.database
                 _ = try await database.execute(#"CREATE TABLE "first" ("id" INTEGER PRIMARY KEY, "second" INTEGER)"#)
                 _ = try await database.execute(#"CREATE TABLE "second" ("id" INTEGER PRIMARY KEY, "first" INTEGER NOT NULL REFERENCES "first")"#)
                 _ = try await database.execute(#"ALTER TABLE "first" ADD FOREIGN KEY ("second") REFERENCES "second""#)
@@ -83,12 +82,12 @@
 
             @Test func `of two pins of one column the last is the value`() async throws {
                 let pins = [PostgreSQL.Fill.Pin(table: "owners", column: "id", value: "nothing"), .init(table: "owners", column: "id", value: Self.owner)]
-                _ = try await PostgreSQL.Fill(size: 2, pins: pins).run(on: PostgreSQL.Test.Database.database)
+                _ = try await PostgreSQL.Fill(size: 2, pins: pins).run(on: try PostgreSQL.Test.Database.database)
                 #expect(try await Self.count(#""lists" WHERE "owner" = '11111111-2222-4333-8444-555555555555'"#) == "2")
             }
 
             @Test func `a key that may be null is left null where its parent has no rows, on a cycle too`() async throws {
-                let database = PostgreSQL.Test.Database.database
+                let database = try PostgreSQL.Test.Database.database
                 _ = try await database.execute(#"CREATE TABLE "beside" ("id" INTEGER PRIMARY KEY, "of" INTEGER REFERENCES "refused")"#)
                 _ = try await database.execute(#"CREATE TABLE "first" ("id" INTEGER PRIMARY KEY, "second" INTEGER)"#)
                 _ = try await database.execute(
@@ -105,7 +104,7 @@
 
             @Test func `a pin that names no column is a gap`() async throws {
                 let fill = PostgreSQL.Fill(size: 2, pins: [.init(table: "owners", column: "nothing", value: "x")])
-                let report = try await fill.run(on: PostgreSQL.Test.Database.database)
+                let report = try await fill.run(on: try PostgreSQL.Test.Database.database)
                 #expect(report.gaps.contains { $0.description == "owners.nothing: a pin names no such column" })
             }
         }

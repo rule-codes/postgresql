@@ -9,11 +9,11 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
         struct `Live statements` {
             typealias Account = Fixtures.Account
 
-            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+            var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 
             @Test func `insert, update and delete return their rows`() async throws {
                 let (inserted, updated, deleted, remaining) = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
@@ -54,11 +54,11 @@
     }
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
         struct `Live transactions` {
             typealias Account = Fixtures.Account
 
-            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+            var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 
             func count() async throws -> Cardinal {
                 try await database.read { connection throws(ISO.`9075`.`3`.Error) in try Account.fetch.count(connection) }
@@ -111,11 +111,11 @@
     }
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
         struct `Live cursors` {
             typealias Score = Fixtures.Score
 
-            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+            var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 
             @Test func `a cursor fetches every row in batches`() async throws {
                 let (batched, closedEarly) = try await database.write { connection throws(ISO.`9075`.`3`.Error) in

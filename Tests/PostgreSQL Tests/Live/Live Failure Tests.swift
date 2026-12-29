@@ -13,11 +13,11 @@
     private struct Refusal: Swift.Error, Equatable {}
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
         struct `Live failures` {
             typealias Score = Fixtures.Score
 
-            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+            var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 
             func code(_ statements: ISO.`9075`.`2`.Fragment...) async -> PostgreSQL.Error.Code? {
                 do throws(PostgreSQL.Error) {
@@ -47,7 +47,7 @@
             }
 
             @Test func `a body's own error comes out of every way to read and write`() async throws {
-                let database = database
+                let database = try database
                 let refused = ISO.`9075`.`3`.Failure<Refusal>.body(Refusal())
                 await #expect(throws: refused) { try await database.read { (_: borrowing PostgreSQL.Connection) throws(Refusal) -> Int in throw Refusal() } }
                 await #expect(throws: refused) { try await database.write { (_: borrowing PostgreSQL.Connection) throws(Refusal) -> Int in throw Refusal() } }
@@ -60,7 +60,7 @@
             }
 
             @Test func `a database error comes out as the error the body's signature names`() async throws {
-                let database = database
+                let database = try database
                 await #expect(throws: PostgreSQL.Error.self) {
                     try await database.write(isolation: .serializable) { (_: borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> Int in
                         throw PostgreSQL.Error(kind: .value, message: "refused")
@@ -80,7 +80,7 @@
             }
 
             @Test func `a task cancelled in its body, and a commit the server refuses, roll back`() async throws {
-                let database = database
+                let database = try database
                 let cancelled = Task {
                     try await database.write { (_: borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) in
                         unsafe withUnsafeCurrentTask { unsafe $0?.cancel() }

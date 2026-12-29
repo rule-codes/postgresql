@@ -26,9 +26,9 @@
     }
 
     extension `Live Tests` {
-        @Suite(.timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: [#"CREATE TABLE "lent_items" ("id" INTEGER PRIMARY KEY)"#]))
+        @Suite(.timeLimit(.minutes(1)), .postgreSQL(setUp: [#"CREATE TABLE "lent_items" ("id" INTEGER PRIMARY KEY)"#]))
         struct `Live Lent Connection Tests` {
-            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+            var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 
             @Test func `a body captures what is not Sendable and returns what is not Sendable`() async throws {
                 let captured = Tally()
@@ -65,7 +65,7 @@
             }
 
             @Test func `a task cancelled while its body runs keeps its connection until the body is over, and rolls back`() async throws {
-                let database = database
+                let database = try database
                 let (entered, signal) = AsyncStream<Void>.makeStream()
                 let release = DispatchSemaphore(value: 0)
                 let task = Task {
@@ -87,7 +87,7 @@
             }
 
             @Test func `more writes at once than the pool has connections all commit`() async throws {
-                let database = database
+                let database = try database
                 try await withThrowingTaskGroup(of: Void.self) { group in
                     for index in inserted {
                         group.addTask {

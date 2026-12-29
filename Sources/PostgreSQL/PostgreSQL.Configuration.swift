@@ -63,7 +63,7 @@ extension PostgreSQL.Configuration {
         return socket(in: directory)
     }
 
-    func socket(in directory: File.Directory) -> File.Path {
+    package func socket(in directory: File.Directory) -> File.Path {
         directory.path / File.Path.Component(unchecked: ".s.PGSQL.\(port.value)")
     }
 

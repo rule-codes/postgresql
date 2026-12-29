@@ -10,7 +10,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        @Suite(.serialized, .postgreSQL(setUp: Fixtures.schema))
         struct `Live observations` {
             typealias Account = Fixtures.Account
 
@@ -18,7 +18,7 @@
                 // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let observed = Mutex<[SQL.Observation]>([])
                 let database = try PostgreSQL.Database(
-                    configuration: PostgreSQL.Test.Database.database.configuration,
+                    configuration: try PostgreSQL.Test.Database.database.configuration,
                     observer: { observation in observed.withLock { $0.append(observation) } }
                 )
                 let accounts = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
@@ -45,7 +45,7 @@
                 // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let observed = Mutex<[SQL.Observation]>([])
                 let database = try PostgreSQL.Database(
-                    configuration: PostgreSQL.Test.Database.database.configuration,
+                    configuration: try PostgreSQL.Test.Database.database.configuration,
                     observer: { observation in observed.withLock { $0.append(observation) } }
                 )
                 await #expect(throws: (any Swift.Error).self) {
@@ -62,7 +62,7 @@
             @Test(.timeLimit(.minutes(1))) func `an observer is told a statement that ran out of time`() async throws {
                 // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let observed = Mutex<[SQL.Observation]>([])
-                var configuration = PostgreSQL.Test.Database.database.configuration
+                var configuration = try PostgreSQL.Test.Database.database.configuration
                 configuration.timeout.statement = .seconds(1)
                 let database = try PostgreSQL.Database(
                     configuration: configuration,
@@ -82,7 +82,7 @@
             @Test(.timeLimit(.minutes(1))) func `a statement over its bound is logged, one within it is not`() async throws {
                 // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let logged = Mutex<[String]>([])
-                let database = try PostgreSQL.Database(configuration: PostgreSQL.Test.Database.database.configuration)
+                let database = try PostgreSQL.Database(configuration: try PostgreSQL.Test.Database.database.configuration)
                 let subscription = database.log(over: .init(rows: 1, duration: .seconds(60))) { line in logged.withLock { $0.append(line) } }
                 try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     try Account.insert {
@@ -105,7 +105,7 @@
             @Test(.timeLimit(.minutes(1))) func `a failed statement and one that ran out of time are each logged once, within the bound or not`() async throws {
                 // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let logged = Mutex<[String]>([])
-                var configuration = PostgreSQL.Test.Database.database.configuration
+                var configuration = try PostgreSQL.Test.Database.database.configuration
                 configuration.timeout.statement = .seconds(1)
                 let database = try PostgreSQL.Database(configuration: configuration)
                 let subscription = database.log(over: .init(rows: 1_000, duration: .seconds(60))) { line in logged.withLock { $0.append(line) } }
@@ -126,7 +126,7 @@
 
             @Test(.timeLimit(.minutes(1))) func `a tally adds up each statement by its text, without its values, and starts again once taken`() async throws {
                 let tally = SQL.Tally()
-                let database = try PostgreSQL.Database(configuration: PostgreSQL.Test.Database.database.configuration, observer: { tally.add($0) })
+                let database = try PostgreSQL.Database(configuration: try PostgreSQL.Test.Database.database.configuration, observer: { tally.add($0) })
                 for owner in ["ada of the tally", "bob of the tally"] {
                     _ = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                         try Account.where { $0.owner.eq(owner) }.fetch.all(connection, maximum: 1)
@@ -146,7 +146,7 @@
             @Test(.timeLimit(.minutes(1))) func `an observer is told how long a read waited for the one connection`() async throws {
                 // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let waited = Mutex<[Duration]>([])
-                var configuration = PostgreSQL.Test.Database.database.configuration
+                var configuration = try PostgreSQL.Test.Database.database.configuration
                 configuration.poolSize = 1
                 let database = try PostgreSQL.Database(configuration: configuration)
                 let subscription = database.observe(waits: { duration in waited.withLock { $0.append(duration) } })

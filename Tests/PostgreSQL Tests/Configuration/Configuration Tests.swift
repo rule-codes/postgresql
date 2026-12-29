@@ -114,18 +114,36 @@ extension `Configuration Tests` {
         }
 
         @Test func `defaults the test configuration to the local test database, as the current user`() throws {
-            let configuration = PostgreSQL.Configuration.test(environment: ["USER": "maker"])
+            let configuration = try PostgreSQL.Configuration.test(environment: ["USER": "maker"])
             #expect(try configuration.host == PostgreSQL.Configuration.Host("localhost"))
             #expect(configuration.port == 5432)
             #expect(configuration.user == "maker")
-            #expect(PostgreSQL.Configuration.test(environment: [:]).user == "postgres")
+            #expect(try PostgreSQL.Configuration.test(environment: [:]).user == "postgres")
             #expect(configuration.password == nil)
             #expect(configuration.database == "swift_postgresql_test")
             #expect(configuration.tls == .disabled)
         }
 
+        @Test func `refuses a test environment it cannot read, in place of a stop`() {
+            let refusals: [(variable: String, value: String, error: PostgreSQL.Configuration.Error)] = [
+                ("POSTGRES_SSLMODE", "prefer", .invalidURL(.sslmode, "prefer")),
+                ("POSTGRES_HOST", "a b", .invalidHost("a b")),
+                ("POSTGRES_PORT", "five", .invalidPort("five")),
+            ]
+            for refusal in refusals {
+                #expect(throws: refusal.error) {
+                    try PostgreSQL.Configuration.test(environment: [refusal.variable: refusal.value])
+                }
+            }
+        }
+
+        @Test func `takes nothing for the test configuration from the variables of an app`() throws {
+            let app = ["DATABASE_URL": "postgres://app@production/orders", "DATABASE_HOST": "production", "DATABASE_NAME": "orders"]
+            #expect(try PostgreSQL.Configuration.test(environment: app) == PostgreSQL.Configuration.test(environment: [:]))
+        }
+
         @Test func `lets the environment override the test configuration`() throws {
-            let configuration = PostgreSQL.Configuration.test(
+            let configuration = try PostgreSQL.Configuration.test(
                 environment: [
                     "POSTGRES_HOST": "ci", "POSTGRES_PORT": "15432", "POSTGRES_USER": "ci", "POSTGRES_PASSWORD": "pw",
                     "POSTGRES_DB": "ci_db", "POSTGRES_SSLMODE": "verify-full", "POSTGRES_SSLROOTCERT": "/ca.pem",

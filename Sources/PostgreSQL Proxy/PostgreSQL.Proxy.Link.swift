@@ -62,35 +62,37 @@
             into target: Ownership.Slot<Socket.Writer>?,
             on board: PostgreSQL.Proxy.Board?
         ) async -> PostgreSQL.Proxy.Hold? {
-            guard let reader = source.take() else { return nil }
-            var messages = Stream.Messages(reader, PostgreSQL.Proxy.Chunk(), limit: Cardinal(UInt(1 << 20)))
-            var writer = target?.take()
             var hold: PostgreSQL.Proxy.Hold?
-            while true {
-                let chunk: [Byte]?
-                do {
-                    chunk = try await messages.next()
-                } catch {
-                    break
+            if let reader = source.take() {
+                var messages = Stream.Messages(reader, PostgreSQL.Proxy.Chunk(), limit: 1_048_576)
+                var writer = target?.take()
+                while true {
+                    let chunk: [Byte]?
+                    do {
+                        chunk = try await messages.next()
+                    } catch {
+                        break
+                    }
+                    guard let chunk else { break }
+                    if isSilenced { continue }
+                    if let held = board?.taking(chunk) {
+                        hold = held
+                        await held.pass()
+                    }
+                    if var open = writer.take() {
+                        do {
+                            try await open.write(chunk.span)
+                            writer = .some(open)
+                        } catch {
+                            await open.close()
+                            break
+                        }
+                    }
                 }
-                guard let chunk else { break }
-                if isSilenced { continue }
-                if let held = board?.taking(chunk) {
-                    hold = held
-                    await held.pass()
-                }
-                guard var open = writer.take() else { continue }
-                do {
-                    try await open.write(chunk.span)
-                    writer = .some(open)
-                } catch {
-                    await open.close()
-                    break
-                }
+                if let open = writer.take() { await open.close() }
+                await messages.surrender().close()
+                if hold == nil, board != nil || !isSilenced { close() }
             }
-            if let open = writer.take() { await open.close() }
-            await messages.surrender().close()
-            if hold == nil, board != nil || !isSilenced { close() }
             return hold
         }
     }

@@ -14,13 +14,13 @@
         @Suite(
             .timeLimit(.minutes(1)),
             .serialized,
-            .postgreSQL(configuration: .test, setUp: [#"CREATE TABLE "writes" ("writer" BIGINT PRIMARY KEY)"#])
+            .postgreSQL(setUp: [#"CREATE TABLE "writes" ("writer" BIGINT PRIMARY KEY)"#])
         )
         struct `Live load` {
-            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+            var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 
             func pool(_ poolSize: Cardinal, acquireTimeout: Duration = .seconds(30)) throws -> PostgreSQL.Database {
-                var configuration = database.configuration
+                var configuration = try database.configuration
                 configuration.poolSize = poolSize
                 configuration.timeout.acquire = acquireTimeout
                 return try PostgreSQL.Database(configuration: configuration)

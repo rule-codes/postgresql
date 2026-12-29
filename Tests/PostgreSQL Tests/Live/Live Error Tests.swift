@@ -8,9 +8,9 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: [#"CREATE TABLE "keys" ("key" TEXT PRIMARY KEY)"#]))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: [#"CREATE TABLE "keys" ("key" TEXT PRIMARY KEY)"#]))
         struct `Live errors` {
-            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+            var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 
             struct Refusal: Swift.Error, Equatable {}
 
@@ -76,7 +76,7 @@
             }
 
             @Test func `a database that does not exist refuses the connection`() async throws {
-                var configuration = PostgreSQL.Configuration.test
+                var configuration = try PostgreSQL.Configuration.test
                 configuration.database = "swift_postgresql_no_such_database"
                 let missing = try PostgreSQL.Database(configuration: configuration)
                 let error = await #expect(throws: PostgreSQL.Error.self) {
@@ -87,9 +87,9 @@
                 await missing.close()
             }
 
-            @Test(.enabled(if: PostgreSQL.Configuration.test.password != nil, "the server checks passwords only when one is set"))
+            @Test(.enabled(if: try PostgreSQL.Configuration.test.password != nil, "the server checks passwords only when one is set"))
             func `a wrong password is an authentication error`() async throws {
-                var configuration = PostgreSQL.Configuration.test
+                var configuration = try PostgreSQL.Configuration.test
                 configuration.password = "not the password"
                 let refused = try PostgreSQL.Database(configuration: configuration)
                 let error = await #expect(throws: PostgreSQL.Error.self) {
@@ -101,7 +101,7 @@
             }
 
             @Test func `nothing listening is a connect error`() async throws {
-                var configuration = PostgreSQL.Configuration.test
+                var configuration = try PostgreSQL.Configuration.test
                 configuration.host = try PostgreSQL.Configuration.Host("127.0.0.1")
                 configuration.port = 1
                 configuration.tls = .disabled

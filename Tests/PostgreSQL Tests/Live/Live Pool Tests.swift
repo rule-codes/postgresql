@@ -9,10 +9,10 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: []))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: []))
         struct `Live pool` {
             static func database(connections: Cardinal = 1, statement: Duration = .seconds(30)) throws -> PostgreSQL.Database {
-                var configuration = PostgreSQL.Configuration.test
+                var configuration = try PostgreSQL.Configuration.test
                 configuration.poolSize = connections
                 configuration.timeout.statement = statement
                 return try PostgreSQL.Database(configuration: configuration)

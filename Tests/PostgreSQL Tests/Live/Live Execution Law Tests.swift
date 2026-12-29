@@ -12,7 +12,7 @@
 
     extension PostgreSQL.Database {
         @Suite struct Test {
-            @Suite(.timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: []))
+            @Suite(.timeLimit(.minutes(1)), .postgreSQL(setUp: []))
             struct Integration {}
         }
     }
@@ -24,7 +24,7 @@
 
     extension PostgreSQL.Database.Test.Integration {
         @Test func `PostgreSQL holds the rows of a held select, and only in a write`() async throws {
-            let database = PostgreSQL.Test.Database.database
+            let database = try PostgreSQL.Test.Database.database
             _ = try await database.execute(#"CREATE TABLE "seats" ("id" INTEGER PRIMARY KEY)"#)
             _ = try await database.execute(#"INSERT INTO "seats" ("id") VALUES (1), (2)"#)
             let holds: ISO.`9075`.`2`.Fragment = #"SELECT count(*) FROM pg_locks WHERE pid = pg_backend_pid() AND mode = 'RowShareLock' AND relation = '"seats"'::regclass"#
@@ -41,7 +41,7 @@
         }
 
         @Test func `swift-sql's statements run on PostgreSQL as the laws expect`() async throws {
-            #expect(try await Laws.violations(of: PostgreSQL.Test.Database.database) == [])
+            #expect(try await Laws.violations(of: try PostgreSQL.Test.Database.database) == [])
         }
 
         @Test func `a migrator installs on PostgreSQL twice as once`() async throws {
@@ -52,7 +52,7 @@
             migrator.register("titles") { connection throws(ISO.`9075`.`3`.Error) in
                 _ = try connection.execute(#"ALTER TABLE "notes" ADD COLUMN "title" TEXT"#)
             }
-            let violations = try await Laws.violations(installing: migrator, on: PostgreSQL.Test.Database.database) { database throws(ISO.`9075`.`3`.Error) in
+            let violations = try await Laws.violations(installing: migrator, on: try PostgreSQL.Test.Database.database) { database throws(ISO.`9075`.`3`.Error) in
                 try await database.schema()
             }
             #expect(violations == [], "\(violations)")
@@ -64,13 +64,13 @@
         }
 
         @Test func `PostgreSQL reads a schema as the Information Schema describes it, as SQLite does`() async throws {
-            let database = PostgreSQL.Test.Database.database
+            let database = try PostgreSQL.Test.Database.database
             for statement in Laws.describing { _ = try await database.execute(statement) }
             #expect(Laws.violations(of: try await database.schema(), snapshot: Laws.described) == [])
         }
 
         @Test func `a citext column reads as text, the kind of the text it holds`() async throws {
-            let database = PostgreSQL.Test.Database.database
+            let database = try PostgreSQL.Test.Database.database
             _ = try await database.execute("CREATE EXTENSION IF NOT EXISTS citext")
             _ = try await database.execute(#"CREATE TABLE "caseless" ("email" citext NOT NULL)"#)
             let table = try await database.schema().tables.first { $0.name == "caseless" }

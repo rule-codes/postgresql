@@ -9,12 +9,12 @@
     import Time
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
         struct `Live functions` {
             typealias Sample = Fixtures.Sample
             typealias Account = Fixtures.Account
 
-            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+            var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 
             @Test func `age reads as the text of an interval`() async throws {
                 let draft = try Fixtures.sample("age")

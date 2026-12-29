@@ -7,7 +7,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: []))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: []))
         struct `Live math` {
             func near(_ expression: some SQL.Query.Expression<Double>, _ expected: Double) async throws {
                 let value = try await Fixtures.value(of: expression)

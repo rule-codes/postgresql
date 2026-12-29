@@ -56,48 +56,45 @@
         }
 
         func sweep() async throws(PostgreSQL.Error) {
-            let names = try await connection.read { connection throws(PostgreSQL.Error) -> [String] in
-                do throws(ISO.`9075`.`3`.Error) {
-                    return try connection.fetchAll("SELECT datname FROM pg_database") {
-                        row throws(ISO.`9075`.`3`.Error) -> String in
-                        guard case .text(let name) = try row.value(at: 0) else { return "" }
-                        return name
-                    }
-                } catch {
-                    throw PostgreSQL.Error(error)
+            let names = try await connection.read { connection throws(PostgreSQL.Error) in
+                try Self.converted { () throws(ISO.`9075`.`3`.Error) in
+                    try connection.fetchAll("SELECT datname FROM pg_database") { row throws(ISO.`9075`.`3`.Error) in try row.value(at: 0) }
                 }
             }
-            for name in names where PostgreSQL.Scratch.isOrphaned(name) {
-                do throws(PostgreSQL.Error) {
-                    try await drop(ISO.`9075`.`2`.Identifier(name))
-                } catch {}
+            for case .text(let name) in names where PostgreSQL.Scratch.isOrphaned(name) {
+                await remove(ISO.`9075`.`2`.Identifier(name))
             }
         }
 
         func discard(_ name: ISO.`9075`.`2`.Identifier) async {
-            do throws(PostgreSQL.Error) {
-                try await drop(name)
-            } catch {}
+            await remove(name)
             await close()
+        }
+
+        // What the server does not drop now, the next sweep finds.
+        private func remove(_ name: ISO.`9075`.`2`.Identifier) async {
+            do throws(PostgreSQL.Error) { try await drop(name) } catch {}
         }
 
         private func run(_ statement: ISO.`9075`.`2`.Fragment) async throws(PostgreSQL.Error) {
             try await connection.write(transaction: .omitted) { connection throws(PostgreSQL.Error) in
-                do throws(ISO.`9075`.`3`.Error) {
-                    _ = try connection.execute(statement)
-                } catch {
-                    throw PostgreSQL.Error(error)
-                }
+                _ = try Self.converted { () throws(ISO.`9075`.`3`.Error) in try connection.execute(statement) }
             }
         }
 
         private static func check(_ connection: PostgreSQL.Database) async throws(PostgreSQL.Error) {
             try await connection.read { connection throws(PostgreSQL.Error) in
-                do throws(ISO.`9075`.`3`.Error) {
-                    _ = try connection.execute("SELECT 1")
-                } catch {
-                    throw PostgreSQL.Error(error)
-                }
+                _ = try converted { () throws(ISO.`9075`.`3`.Error) in try connection.execute("SELECT 1") }
+            }
+        }
+
+        private static func converted<Value>(
+            _ body: () throws(ISO.`9075`.`3`.Error) -> Value
+        ) throws(PostgreSQL.Error) -> Value {
+            do throws(ISO.`9075`.`3`.Error) {
+                return try body()
+            } catch {
+                throw PostgreSQL.Error(error)
             }
         }
     }

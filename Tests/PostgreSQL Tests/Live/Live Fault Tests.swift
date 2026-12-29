@@ -10,16 +10,16 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: []))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: []))
         struct `Live faults` {
             @Test(arguments: PostgreSQL.Fault.allCases)
             func `the database gets through the fault`(_ fault: PostgreSQL.Fault) async throws {
-                await fault.check(configuration: PostgreSQL.Test.Database.database.configuration)
+                try await fault.check(configuration: PostgreSQL.Test.Database.database.configuration)
             }
 
             @Test(.timeLimit(.minutes(1)))
-            func `a cancelled task's statement ends at the server, and its connection serves the next request`() async {
-                await PostgreSQL.Test.Cancellation.check(configuration: PostgreSQL.Test.Database.database.configuration)
+            func `a cancelled task's statement ends at the server, and its connection serves the next request`() async throws {
+                try await PostgreSQL.Test.Cancellation.check(configuration: PostgreSQL.Test.Database.database.configuration)
             }
 
             private static func waits(for lock: PostgreSQL.Database) async throws {
@@ -43,7 +43,7 @@
                 var configuration = proxy.configuration
                 configuration.poolSize = 1
                 let database = try PostgreSQL.Database(configuration: configuration)
-                var direct = PostgreSQL.Test.Database.database.configuration
+                var direct = try PostgreSQL.Test.Database.database.configuration
                 direct.poolSize = 1
                 let lock = try PostgreSQL.Database(configuration: direct)
                 let waiting = { @Sendable () async throws(ISO.`9075`.`3`.Error) in
@@ -72,7 +72,7 @@
             }
 
             @Test func `a statement that outwaits its limit fails with a timeout, and the next read gets a new connection`() async throws {
-                var configuration = PostgreSQL.Test.Database.database.configuration
+                var configuration = try PostgreSQL.Test.Database.database.configuration
                 configuration.poolSize = 1
                 configuration.timeout.statement = .milliseconds(500)
                 let database = try PostgreSQL.Database(configuration: configuration)
@@ -93,7 +93,7 @@
             }
 
             @Test func `the server gives up a statement that outwaited its limit`() async throws {
-                var configuration = PostgreSQL.Test.Database.database.configuration
+                var configuration = try PostgreSQL.Test.Database.database.configuration
                 configuration.poolSize = 2
                 configuration.timeout.statement = .milliseconds(500)
                 let database = try PostgreSQL.Database(configuration: configuration)
@@ -143,7 +143,7 @@
                 var configuration = proxy.configuration
                 configuration.timeout.statement = .seconds(1)
                 let listening = try PostgreSQL.Database(configuration: configuration)
-                let direct = PostgreSQL.Test.Database.database
+                let direct = try PostgreSQL.Test.Database.database
                 let channel = PostgreSQL.Notification.Channel(try PostgreSQL.Identifier("faults"))
                 let start = ContinuousClock.now
                 let error = await #expect(throws: ISO.`9075`.`3`.Error.self) {

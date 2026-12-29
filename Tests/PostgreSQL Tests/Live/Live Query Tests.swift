@@ -10,13 +10,13 @@
     import Time
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test, setUp: Fixtures.schema + Fixtures.seed))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema + Fixtures.seed))
         struct `Live queries` {
             typealias Score = Fixtures.Score
             typealias Article = Fixtures.Article
             typealias Sample = Fixtures.Sample
 
-            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+            var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 
             @Test func `window functions rank within partitions`() async throws {
                 let ranks = try await database.read { connection throws(ISO.`9075`.`3`.Error) in

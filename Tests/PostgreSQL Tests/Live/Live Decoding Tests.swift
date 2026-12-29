@@ -7,9 +7,9 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(configuration: .test))
+        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL())
         struct `Live decoding` {
-            var database: PostgreSQL.Database { PostgreSQL.Test.Database.database }
+            var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 
             @Test func `a type whose binary form is no text is refused, not read as text`() async throws {
                 await #expect(throws: ISO.`9075`.`3`.Error.self) {

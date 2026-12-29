@@ -16,23 +16,23 @@
     }
 
     extension PostgreSQL.Fill.Plan {
-        var order: [String] {
+        var order: [(id: String, table: PostgreSQL.Fill.Table)] {
             var seen: Set<String> = []
-            var order: [String] = []
+            var order: [(id: String, table: PostgreSQL.Fill.Table)] = []
             order.reserveCapacity(tables.count)
-            for id in tables.keys.sorted(by: { (tables[$0]?.label ?? $0) < (tables[$1]?.label ?? $1) }) {
+            for (id, _) in tables.sorted(by: { $0.value.label < $1.value.label }) {
                 place(id, seen: &seen, order: &order)
             }
             return order
         }
 
-        private func place(_ id: String, seen: inout Set<String>, order: inout [String]) {
+        private func place(_ id: String, seen: inout Set<String>, order: inout [(id: String, table: PostgreSQL.Fill.Table)]) {
             guard let table = tables[id], seen.insert(id).inserted else { return }
             for reference in table.references {
                 if optional(reference, of: id), needs(reference.parent, id) { continue }
                 place(reference.parent, seen: &seen, order: &order)
             }
-            order.append(id)
+            order.append((id: id, table: table))
         }
 
         private func needs(_ id: String, _ other: String) -> Bool {
@@ -61,14 +61,14 @@
             for reference in table.references {
                 constant.formUnion(reference.columns)
             }
-            var last: [String: Int] = [:]
+            var last: [String: (position: Int, columns: [String])] = [:]
             for (position, reference) in table.references.enumerated() {
-                for column in reference.columns { last[column] = position }
+                for column in reference.columns { last[column] = (position, reference.columns) }
             }
             for key in table.keys where Set(key).isSubset(of: constant) {
-                guard let position = key.lazy.compactMap({ last[$0] }).max() else { continue }
-                distinct.insert(position)
-                constant.subtract(table.references[position].columns)
+                guard let latest = key.lazy.compactMap({ last[$0] }).max(by: { $0.position < $1.position }) else { continue }
+                distinct.insert(latest.position)
+                constant.subtract(latest.columns)
             }
             return distinct
         }
@@ -81,17 +81,17 @@
         ) -> ISO.`9075`.`2`.Fragment? {
             guard let table = tables[id], let found = table.column(named: column) else { return nil }
             var plain: ISO.`9075`.`2`.Fragment?
-            let position = table.references.firstIndex { $0.columns.contains(column) }
-            if let position, !visited.contains("\(id).\(column)") {
-                let reference = table.references[position]
-                guard let index = reference.columns.firstIndex(of: column) else { return nil }
+            let link = table.references.enumerated().lazy.compactMap { position, reference in
+                reference.target(of: column).map { (position: position, parent: reference.parent, target: $0) }
+            }.first
+            if let link, !visited.contains("\(id).\(column)") {
                 let parent: ISO.`9075`.`2`.Fragment =
-                    switch (distinct(in: table).contains(position), reference.parent == id) {
+                    switch (distinct(in: table).contains(link.position), link.parent == id) {
                     case (true, true): "GREATEST((\(row)) - 1, 0)"
                     case (true, false): row
                     case (false, _): "0"
                     }
-                plain = value(of: reference.targets[index], in: reference.parent, row: parent, visited: visited.union(["\(id).\(column)"]))
+                plain = value(of: link.target, in: link.parent, row: parent, visited: visited.union(["\(id).\(column)"]))
             } else {
                 plain = found.value(of: row)
             }

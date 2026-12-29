@@ -8,25 +8,27 @@
             let administration: Administration
             let name: ISO.`9075`.`2`.Identifier
             let database: PostgreSQL.Database
-            let held: Int
+            let held: Cardinal
+            private let slots: PostgreSQL.Scratch.Slots
 
             init(
                 of template: ISO.`9075`.`2`.Identifier,
                 alone: Bool,
+                slots: PostgreSQL.Scratch.Slots = PostgreSQL.Scratch.slots,
                 on configuration: PostgreSQL.Configuration
             ) async throws(PostgreSQL.Error) {
-                let held = alone ? PostgreSQL.Scratch.limit : 1
+                let held = alone ? slots.limit : .one
                 do throws(Async.Semaphore.Error) {
-                    try await PostgreSQL.Scratch.take(held)
+                    try await slots.take(held)
                 } catch {
-                    throw PostgreSQL.Error(slot: error)
+                    throw PostgreSQL.Error(kind: .cancelled, message: "no slot for a test database: \(error)")
                 }
                 let name = PostgreSQL.Scratch.fresh()
                 let administration: Administration
                 do throws(PostgreSQL.Error) {
                     administration = try await Administration(configuration: configuration)
                 } catch {
-                    PostgreSQL.Scratch.give(held)
+                    slots.give(held)
                     throw error
                 }
                 do throws(PostgreSQL.Error) {
@@ -34,19 +36,20 @@
                     self.database = try administration.opened(name, poolSize: 4)
                 } catch {
                     await administration.discard(name)
-                    PostgreSQL.Scratch.give(held)
+                    slots.give(held)
                     throw error
                 }
                 self.administration = administration
                 self.name = name
                 self.held = held
+                self.slots = slots
             }
         }
     }
 
     extension PostgreSQL.Test.Database.Copy {
         func release() async throws(PostgreSQL.Error) {
-            defer { PostgreSQL.Scratch.give(held) }
+            defer { slots.give(held) }
             await database.close()
             do throws(PostgreSQL.Error) {
                 try await administration.drop(name)
@@ -60,17 +63,7 @@
         func discard() async {
             await database.close()
             await administration.discard(name)
-            PostgreSQL.Scratch.give(held)
-        }
-    }
-
-    extension PostgreSQL.Error {
-        fileprivate init(slot error: Async.Semaphore.Error) {
-            switch error {
-            case .cancelled: self.init(kind: .cancelled, message: "the task was cancelled while it waited for a test database slot")
-            case .timeout: self.init(kind: .timeout, message: "no test database slot came free in time")
-            case .shutdown: self.init(kind: .closed, message: "the test database slots were shut down")
-            }
+            slots.give(held)
         }
     }
 #endif

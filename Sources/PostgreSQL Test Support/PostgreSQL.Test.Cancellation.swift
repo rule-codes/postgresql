@@ -20,15 +20,15 @@
             let database: PostgreSQL.Database
             let observer: PostgreSQL.Database
             do throws(PostgreSQL.Error) {
-                database = try PostgreSQL.Database(configuration: single)
                 observer = try PostgreSQL.Database(configuration: configuration)
+                database = try PostgreSQL.Database(configuration: single)
             } catch {
-                Issue.record("the databases did not open: \(error)", sourceLocation: sourceLocation)
+                PostgreSQL.Test.record("the databases did not open: \(error)", at: sourceLocation)
                 return
             }
             let sleeping = Task {
                 try await database.read { connection throws(ISO.`9075`.`3`.Error) in
-                    let _: Cardinal = try connection.execute(ISO.`9075`.`2`.Fragment(stringLiteral: statement))
+                    try connection.execute(ISO.`9075`.`2`.Fragment(stringLiteral: statement)) as Cardinal
                 }
             }
             let clock = ContinuousClock()
@@ -38,16 +38,14 @@
             sleeping.cancel()
             let result = await sleeping.result
             #expect(clock.now - cancelled < .seconds(2), "the cancelled task waited for its statement", sourceLocation: sourceLocation)
-            if case .success = result {
-                Issue.record("a cancelled statement succeeded", sourceLocation: sourceLocation)
-            }
+            #expect(throws: (any Swift.Error).self, "a cancelled statement succeeded", sourceLocation: sourceLocation) { try result.get() }
             let left = await running(on: observer, within: .seconds(1), until: { $0 == 0 })
             #expect(left == 0, "the server still runs the cancelled statement", sourceLocation: sourceLocation)
             let next = clock.now
             do throws(ISO.`9075`.`3`.Error) {
                 let _: Cardinal = try await database.read { connection throws(ISO.`9075`.`3`.Error) in try connection.execute("SELECT 1") }
             } catch {
-                Issue.record("the next request failed: \(error)", sourceLocation: sourceLocation)
+                PostgreSQL.Test.record("the next request failed: \(error)", at: sourceLocation)
             }
             #expect(clock.now - next < .seconds(2), "the next request waited for the connection", sourceLocation: sourceLocation)
             await database.close()

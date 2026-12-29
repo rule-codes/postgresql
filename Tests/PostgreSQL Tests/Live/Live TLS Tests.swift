@@ -18,11 +18,13 @@
         )
         struct `Live TLS` {
             static var verified: PostgreSQL.Configuration {
-                var configuration = PostgreSQL.Configuration.test
-                precondition(configuration.tls.mode == .verified, "the TLS suite runs with POSTGRES_SSLMODE=verify-full")
-                configuration.poolSize = 1
-                configuration.timeout.acquire = .seconds(15)
-                return configuration
+                get throws {
+                    var configuration = try PostgreSQL.Configuration.test
+                    try #require(configuration.tls.mode == .verified, "the TLS suite runs with POSTGRES_SSLMODE=verify-full")
+                    configuration.poolSize = 1
+                    configuration.timeout.acquire = .seconds(15)
+                    return configuration
+                }
             }
 
             static var mismatched: String { ProcessInfo.processInfo.environment["POSTGRES_TLS_MISMATCHED_HOST"]! }
@@ -49,26 +51,26 @@
             }
 
             @Test func `verified is refused by a server whose certificate is for another name`() async throws {
-                var configuration = Self.verified
+                var configuration = try Self.verified
                 configuration.host = try PostgreSQL.Configuration.Host(Self.mismatched)
                 #expect(await refusal(configuration)?.kind == .tls)
             }
 
             @Test func `verified is refused by a server whose certificate no trusted root signed`() async throws {
-                var configuration = Self.verified
+                var configuration = try Self.verified
                 configuration.tls = .verified
                 #expect(await refusal(configuration)?.kind == .tls)
             }
 
             @Test func `verified trusts a root given as PEM text`() async throws {
-                var configuration = Self.verified
+                var configuration = try Self.verified
                 let file = ProcessInfo.processInfo.environment["POSTGRES_SSLROOTCERT"]!
                 configuration.tls = .verified(rootCertificates: [.pem(try String(contentsOfFile: file, encoding: .utf8))])
                 #expect(try await encrypted(configuration))
             }
 
             @Test func `verified refuses an address, which has no name to check`() throws {
-                var configuration = Self.verified
+                var configuration = try Self.verified
                 configuration.host = try PostgreSQL.Configuration.Host("127.0.0.1")
                 #expect(throws: PostgreSQL.Error.self) { try PostgreSQL.Database(configuration: configuration) }
                 configuration.host = try PostgreSQL.Configuration.Host("::1")
@@ -76,7 +78,7 @@
             }
 
             @Test func `required connects under either name, and by address`() async throws {
-                var configuration = Self.verified
+                var configuration = try Self.verified
                 configuration.tls = .required
                 #expect(try await encrypted(configuration))
                 configuration.host = try PostgreSQL.Configuration.Host(Self.mismatched)
@@ -86,15 +88,15 @@
             }
 
             @Test func `disabled is refused by a server that requires TLS`() async throws {
-                var configuration = Self.verified
+                var configuration = try Self.verified
                 configuration.tls = .disabled
                 let error = await refusal(configuration)
                 #expect(error?.kind == .authentication)
                 #expect(error?.code == .invalid.authorization)
             }
 
-            @Test func `a root certificate that can't be read fails when the database is made`() {
-                var configuration = Self.verified
+            @Test func `a root certificate that can't be read fails when the database is made`() throws {
+                var configuration = try Self.verified
                 configuration.tls = .verified(rootCertificates: [.file("/nonexistent/root.pem")])
                 #expect(throws: PostgreSQL.Error.self) { try PostgreSQL.Database(configuration: configuration) }
                 configuration.tls = .verified(rootCertificates: [.pem("not a certificate")])
