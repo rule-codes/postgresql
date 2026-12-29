@@ -11,7 +11,28 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.timeLimit(.minutes(1))) struct `Live test database failures` {
+        static func isServed() async throws -> Bool {
+            let configuration = try PostgreSQL.Configuration.test
+            if PostgreSQL.Configuration.environment["POSTGRES_HOST"] != nil { return true }
+            do throws(PostgreSQL.Error) {
+                let administration = try await PostgreSQL.Test.Database.Administration(configuration: configuration)
+                await administration.close()
+                return true
+            } catch {
+                guard [.connect, .timeout].contains(error.kind) else { throw error }
+                return false
+            }
+        }
+    }
+
+    extension `Live Tests` {
+        @Suite(
+            .timeLimit(.minutes(1)),
+            .enabled("POSTGRES_HOST is unset and no PostgreSQL server answers at the default address") {
+                try await `Live Tests`.isServed()
+            }
+        )
+        struct `Live test database failures` {
             typealias Scope = PostgreSQL.Test.Database.Scope<any Swift.Error>
 
             struct Refused: Swift.Error {}
