@@ -107,7 +107,7 @@ extension PostgreSQL.Wire.Value {
         return sum.partialValue
     }
 
-    private static func length(_ count: Int) throws(ISO.`9075`.`2`.Value.Failure) -> Int32 {
+    static func length(_ count: Int) throws(ISO.`9075`.`2`.Value.Failure) -> Int32 {
         guard let length = Int32(exactly: count) else {
             throw ISO.`9075`.`2`.Value.Failure("a length of \(count) is more than a PostgreSQL value holds")
         }

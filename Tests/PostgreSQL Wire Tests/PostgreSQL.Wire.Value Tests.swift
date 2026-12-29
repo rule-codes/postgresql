@@ -1,9 +1,10 @@
 import Byte
 import IETF_RFC_9562
 import ISO_9075_2
-import PostgreSQL_Wire
 import Testing
 import Time
+
+@testable import PostgreSQL_Wire
 
 @Suite
 struct `PostgreSQL.Wire.Value Tests` {
@@ -19,6 +20,14 @@ struct `PostgreSQL.Wire.Value Tests` {
             }
         }
         return []
+    }
+
+    @Test
+    func `a length is refused from the first one that 32 signed bits cannot say`() throws {
+        #expect(try PostgreSQL.Wire.Value.length(2_147_483_647) == .max)
+        #expect(throws: ISO.`9075`.`2`.Value.Failure("a length of 2147483648 is more than a PostgreSQL value holds")) {
+            try PostgreSQL.Wire.Value.length(2_147_483_648)
+        }
     }
 
     @Test
