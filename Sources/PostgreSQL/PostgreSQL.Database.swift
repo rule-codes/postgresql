@@ -34,8 +34,8 @@
             self.path = path
         }
 
-        public func confined(to schema: ISO.`9075`.`2`.Identifier) -> Self {
-            Self(engine: engine, path: "SET LOCAL search_path TO \(quote: schema.name)")
+        public func confined(to schema: PostgreSQL.Identifier) -> Self {
+            Self(engine: engine, path: "SET LOCAL search_path TO \(quote: schema.text)")
         }
     }
 

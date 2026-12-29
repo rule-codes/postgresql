@@ -191,8 +191,8 @@
 
         @Test func `two schemas opened over one pool each keep their own rows, at the same time`() async throws {
             let database = try PostgreSQL.Test.Database.database
-            let one = try await database.opening(.init("one"), Self.migrator(making: "books"))
-            let other = try await database.opening(.init("other"), Self.migrator(making: "books"))
+            let one = try await database.opening(PostgreSQL.Identifier("one"), Self.migrator(making: "books"))
+            let other = try await database.opening(PostgreSQL.Identifier("other"), Self.migrator(making: "books"))
             try await withThrowingTaskGroup { group in
                 for number in 1...20 {
                     let (confined, id) = number.isMultiple(of: 2) ? (one, number) : (other, number)
@@ -212,17 +212,26 @@
 
         @Test func `opening a schema again keeps its rows, and a failed migration leaves no schema`() async throws {
             let database = try PostgreSQL.Test.Database.database
-            let first = try await database.opening(.init("one"), Self.migrator(making: "books"))
+            let first = try await database.opening(PostgreSQL.Identifier("one"), Self.migrator(making: "books"))
             _ = try await first.execute(#"INSERT INTO "books" VALUES (1)"#)
-            let again = try await database.opening(.init("one"), Self.migrator(making: "books"))
+            let again = try await database.opening(PostgreSQL.Identifier("one"), Self.migrator(making: "books"))
             let rows: [ISO.`9075`.`2`.Value] = try await again.read { connection in
                 try connection.fetchAll(#"SELECT CAST(count(*) AS TEXT) FROM "books""#) { row throws(ISO.`9075`.`3`.Error) in try row.value(at: 0) }
             }
             #expect(rows == [.text("1")])
             var failing = SQL.Migrator<PostgreSQL.Database>()
             failing.register("fails") { connection throws(ISO.`9075`.`3`.Error) in _ = try connection.execute(#"SELECT * FROM "no such table""#) }
-            await #expect(throws: ISO.`9075`.`3`.Error.self) { _ = try await database.opening(.init("failed"), failing) }
+            await #expect(throws: ISO.`9075`.`3`.Error.self) { _ = try await database.opening(PostgreSQL.Identifier("failed"), failing) }
             #expect(try await Self.tables(of: database) == ["one.books", "one._sql_migrations"])
+        }
+
+        @Test func `a schema name that PostgreSQL would cut is refused, and the longest it keeps is made whole`() async throws {
+            let longest = String(repeating: "a", count: 63)
+            let longer = longest + "b"
+            #expect(throws: PostgreSQL.Identifier.Error.long(longer)) { try PostgreSQL.Identifier(longer) }
+            let database = try PostgreSQL.Test.Database.database
+            _ = try await database.opening(PostgreSQL.Identifier(longest), Self.migrator(making: "books"))
+            #expect(try await Self.tables(of: database) == ["\(longest).books", "\(longest)._sql_migrations"])
         }
     }
 #endif
