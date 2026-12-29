@@ -33,7 +33,7 @@
             let error = await #expect(throws: PostgreSQL.Error.self) {
                 _ = try await PostgreSQL.Proxy(to: Self.configuration(host: "localhost"), on: address)
             }
-            #expect(error?.message.hasPrefix("the proxy's listener has no port: ") == true)
+            #expect(error?.message == "the proxy's listener has no IPv4 address")
             try FileManager.default.removeItem(atPath: path)
         }
 

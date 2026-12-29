@@ -40,7 +40,7 @@
 
             @Test func `a store that does not open is reported, and gets no request`() async throws {
                 let requests = Atomic<Int>(0)
-                let reports = try await Self.reports(of: .offline, open: { _ in throw Refused() }) { requests.add(1, ordering: .relaxed) }
+                let reports = try await Self.reports(of: .offline, open: { _ in throw Refused() }, request: { requests.add(1, ordering: .relaxed) })
                 #expect(reports == ["the store did not open: refused"])
                 #expect(requests.load(ordering: .relaxed) == 0)
             }
@@ -81,7 +81,7 @@
                 defer { end.finish() }
                 let attempt = Task { await PostgreSQL.Fault.attempt(within: .seconds(3600)) { for await _ in never {} } }
                 attempt.cancel()
-                #expect(await attempt.value.description == "no answer")
+                #expect(await attempt.value?.description == "no answer")
             }
 
             @Test func `a configuration that no database takes is reported by the check of a cancelled task`() async throws {
@@ -90,6 +90,13 @@
                 let reports = try await Self.reports { await PostgreSQL.Test.Cancellation.check(configuration: configuration) }
                 #expect(reports.count == 1)
                 #expect(reports.first?.hasPrefix("the databases did not open: ") == true)
+            }
+
+            @Test func `a check whose own task is cancelled ends without waiting for the statement`() async throws {
+                let configuration = try PostgreSQL.Test.Database.database.configuration
+                let check = Task { try await Self.reports { await PostgreSQL.Test.Cancellation.check(configuration: configuration) } }
+                check.cancel()
+                #expect(try await check.value.contains("the statement did not start"))
             }
 
             @Test func `a server out of reach is reported by the check of a cancelled task`() async throws {

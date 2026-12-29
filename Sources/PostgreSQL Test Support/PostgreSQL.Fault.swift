@@ -47,51 +47,59 @@
             within bound: Duration,
             sourceLocation: SourceLocation = #_sourceLocation
         ) async {
-            let proxy: PostgreSQL.Proxy
-            do throws(PostgreSQL.Error) {
-                proxy = try await PostgreSQL.Proxy(to: configuration)
-            } catch {
-                PostgreSQL.Test.record("the proxy did not start: \(error)", at: sourceLocation)
-                return
-            }
-            var limited = proxy.configuration
-            limited.poolSize = 3
-            limited.timeout = .init(connect: .seconds(8), acquire: .seconds(2), statement: .seconds(2))
-            let store: Store
-            do throws(Opening) {
-                store = try await open(limited)
+            do throws(any Swift.Error) {
+                let proxy = try await PostgreSQL.Proxy(to: configuration)
+                var limited = proxy.configuration
+                limited.poolSize = Self.connections
+                limited.timeout = .init(connect: .seconds(8), acquire: .seconds(2), statement: .seconds(2))
+                let store: Store
+                do throws(Opening) {
+                    store = try await open(limited)
+                } catch {
+                    await proxy.close()
+                    throw error
+                }
+                await check(through: proxy, request: { () throws(Failure) in try await request(store) }, within: bound, sourceLocation: sourceLocation)
+                await proxy.close()
+                await close(store)
             } catch {
                 PostgreSQL.Test.record("the store did not open: \(error)", at: sourceLocation)
-                await proxy.close()
-                return
             }
+        }
 
+        private static let connections: Cardinal = 3
+
+        private func check<Failure: Swift.Error>(
+            through proxy: PostgreSQL.Proxy,
+            request: @escaping @Sendable () async throws(Failure) -> Void,
+            within bound: Duration,
+            sourceLocation: SourceLocation
+        ) async {
             await withTaskGroup { group in
-                for _ in 0..<Int(clamping: limited.poolSize) {
+                for _ in 0..<Int(clamping: Self.connections) {
                     group.addTask {
-                        _ = await Self.attempt(within: bound) { () throws(Failure) in try await request(store) }
+                        _ = await Self.attempt(within: bound, request)
                     }
                 }
             }
-            if case let outcome = await Self.attempt(within: bound, { () throws(Failure) in try await request(store) }), !outcome.succeeded {
-                PostgreSQL.Test.record("before the fault, a request did not succeed: \(outcome)", at: sourceLocation)
+            if let miss = await Self.attempt(within: bound, request) {
+                PostgreSQL.Test.record("before the fault, a request did not succeed: \(miss)", at: sourceLocation)
             }
             let opened = proxy.forwarded
 
             proxy.silence(then: reception)
             switch self {
             case .silentDrop:
-                await recovers(after: opened, bound: bound, request: { () throws(Failure) in try await request(store) }, sourceLocation: sourceLocation)
+                await recovers(after: opened, bound: bound, request: request, sourceLocation: sourceLocation)
                 #expect(proxy.forwarded > opened, "the pool opened no new connection", sourceLocation: sourceLocation)
 
             case .frozen, .offline:
                 for _ in 0..<2 {
-                    let outcome = await Self.attempt(within: bound) { () throws(Failure) in try await request(store) }
-                    switch outcome {
+                    switch await Self.attempt(within: bound, request) {
                     case .hung:
                         PostgreSQL.Test.record("\(self): a request had no answer in \(bound)", at: sourceLocation)
 
-                    case .succeeded:
+                    case nil:
                         PostgreSQL.Test.record("\(self): a request succeeded with the server out of reach", at: sourceLocation)
 
                     case .failed:
@@ -99,11 +107,8 @@
                     }
                 }
                 proxy.heal()
-                await recovers(after: opened, bound: bound, request: { () throws(Failure) in try await request(store) }, sourceLocation: sourceLocation)
+                await recovers(after: opened, bound: bound, request: request, sourceLocation: sourceLocation)
             }
-
-            await proxy.close()
-            await close(store)
         }
 
         public func check(
@@ -129,17 +134,16 @@
             request: @escaping @Sendable () async throws(Failure) -> Void,
             sourceLocation: SourceLocation
         ) async {
-            var outcomes: [Outcome] = []
-            while outcomes.count <= lost {
-                let outcome = await Self.attempt(within: bound, request)
-                outcomes.append(outcome)
-                if outcome.succeeded { return }
-                if case .hung = outcome {
+            var misses: [Miss] = []
+            while misses.count <= lost {
+                guard let miss = await Self.attempt(within: bound, request) else { return }
+                misses.append(miss)
+                if case .hung = miss {
                     PostgreSQL.Test.record("\(self): a request had no answer in \(bound)", at: sourceLocation)
                     return
                 }
             }
-            PostgreSQL.Test.record("\(self): no request succeeded in \(outcomes.count) tries: \(outcomes)", at: sourceLocation)
+            PostgreSQL.Test.record("\(self): no request succeeded in \(misses.count) tries: \(misses)", at: sourceLocation)
         }
     }
 
@@ -147,12 +151,12 @@
         static func attempt<Failure: Swift.Error>(
             within bound: Duration,
             _ request: @escaping @Sendable () async throws(Failure) -> Void
-        ) async -> Outcome {
-            let (outcomes, first) = AsyncStream.makeStream(of: Outcome.self)
+        ) async -> Miss? {
+            let (outcomes, first) = AsyncStream.makeStream(of: Miss?.self)
             Task {
                 do throws(Failure) {
                     try await request()
-                    first.yield(.succeeded)
+                    first.yield(nil)
                 } catch {
                     first.yield(.failed("\(error)"))
                 }

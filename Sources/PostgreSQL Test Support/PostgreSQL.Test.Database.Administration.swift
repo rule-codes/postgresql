@@ -71,7 +71,6 @@
             await close()
         }
 
-        // What the server does not drop now, the next sweep finds.
         private func remove(_ name: ISO.`9075`.`2`.Identifier) async {
             do throws(PostgreSQL.Error) { try await drop(name) } catch {}
         }

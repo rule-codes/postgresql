@@ -27,9 +27,8 @@
                 return
             }
             let sleeping = Task {
-                try await database.read { connection throws(ISO.`9075`.`3`.Error) in
-                    try connection.execute(ISO.`9075`.`2`.Fragment(stringLiteral: statement)) as Cardinal
-                }
+                let sleep = ISO.`9075`.`2`.Fragment(stringLiteral: statement)
+                return try await database.execute(sleep)
             }
             let clock = ContinuousClock()
             let started = await running(on: observer, within: .seconds(5), until: { $0 == 1 })

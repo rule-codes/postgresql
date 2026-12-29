@@ -118,6 +118,20 @@
             #expect(try await Self.texts(#"SELECT concat_ws('-', "owner", "id") FROM "held" ORDER BY "id""#) == [.text("1-2"), .text("1-3"), .text("1-4"), .text("1-7")])
         }
 
+        @Test func `a key of two parents pairs one of the first with each of the second`() async throws {
+            let filled = try await Self.fill(
+                #"CREATE TABLE "owners" ("id" INTEGER PRIMARY KEY)"#,
+                #"CREATE TABLE "tags" ("id" INTEGER PRIMARY KEY)"#,
+                """
+                CREATE TABLE "tagged" ("owner" INTEGER REFERENCES "owners", "tag" INTEGER REFERENCES "tags", PRIMARY KEY ("owner", "tag"))
+                """
+            )
+            #expect(filled.gaps == [])
+            #expect(filled.rows["public.tagged"] == 4)
+            let pairs = try await Self.texts(#"SELECT concat_ws('-', "owner", "tag") FROM "tagged" ORDER BY "tag""#)
+            #expect(pairs == [.text("1-1"), .text("1-2"), .text("1-3"), .text("1-4")])
+        }
+
         @Test func `a cycle whose only key is on the cycle is left null`() async throws {
             let filled = try await Self.fill(
                 #"CREATE TABLE "first" ("id" INTEGER PRIMARY KEY, "second" INTEGER)"#,

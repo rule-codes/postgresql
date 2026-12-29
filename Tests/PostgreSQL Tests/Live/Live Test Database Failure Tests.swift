@@ -180,6 +180,15 @@
             try await Self.administering { try await $0.drop(template) }
         }
 
+        @Test func `a test that cannot drop its database gets the server's refusal`() async throws {
+            try await Self.provide(try Self.scope { _ in }) {
+                let name = ISO.`9075`.`2`.Identifier(try PostgreSQL.Test.Database.database.configuration.database)
+                try await Self.keep(name, true)
+                await #expect(throws: PostgreSQL.Error.self) { try await PostgreSQL.Test.Database.drop() }
+                try await Self.keep(name, false)
+            }
+        }
+
         @Test func `a user who may not make a database gets the server's refusal`() async throws {
             let role = PostgreSQL.Scratch.fresh()
             var configuration = try PostgreSQL.Configuration.test

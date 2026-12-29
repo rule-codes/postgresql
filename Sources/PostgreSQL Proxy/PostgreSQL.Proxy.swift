@@ -22,28 +22,28 @@
                 try await self.init(to: target, on: .ipv4(.loopback(port: 0)))
             }
 
-            init(to target: PostgreSQL.Configuration, on address: Socket.Address) async throws(PostgreSQL.Error) {
+            init(to target: PostgreSQL.Configuration, on own: Socket.Address) async throws(PostgreSQL.Error) {
                 let io: IO<Socket.Capabilities>
                 let listener: Socket.Listener
                 do {
                     io = try IO.platform()
-                    listener = try await Socket.Listener(on: address, io: io)
+                    listener = try await Socket.Listener(on: own, io: io)
                 } catch {
                     throw PostgreSQL.Error(kind: .connect, message: "the proxy cannot listen: \(error)")
                 }
-                let port: IETF.RFC.`3986`.URI.Port
-                do {
-                    port = try Self.port(of: listener)
-                } catch {
+                let address: Socket.Address?
+                do throws(Socket.Failure) { address = try listener.address } catch { address = nil }
+                guard case .ipv4(let bound)? = address else {
                     await listener.close()
-                    throw PostgreSQL.Error(kind: .connect, message: "the proxy's listener has no port: \(error)")
+                    throw PostgreSQL.Error(kind: .connect, message: "the proxy's listener has no IPv4 address")
                 }
+                let port = bound.port
                 let state = Board()
                 self.accepting = Self.accept(Ownership.Slot(listener), state: state, io: io, upstream: target)
                 self.state = state
                 var configuration = target
                 configuration.host = .network(.registeredName("localhost"))
-                configuration.port = port
+                configuration.port = IETF.RFC.`3986`.URI.Port(port.rawValue)
                 self.configuration = configuration
             }
         }
@@ -88,13 +88,6 @@
             accepting.cancel()
             await accepting.value
             for link in links { await link.ended() }
-        }
-
-        private static func port(of listener: borrowing Socket.Listener) throws -> IETF.RFC.`3986`.URI.Port {
-            guard case .ipv4(let bound)? = try listener.address else {
-                throw PostgreSQL.Error(kind: .connect, message: "it listens on no IPv4 address")
-            }
-            return IETF.RFC.`3986`.URI.Port(bound.port.rawValue)
         }
 
         private static func accept(

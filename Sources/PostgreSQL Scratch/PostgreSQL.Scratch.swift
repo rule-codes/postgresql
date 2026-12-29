@@ -18,9 +18,7 @@
             if let node = ISO.`9945`.Kernel.Name.current?.node {
                 for byte in node.utf8 { hash = (hash ^ UInt32(byte)) &* 16_777_619 }
             }
-            var digits = Swift.String(hash, radix: 16)
-            while digits.utf8.count < 8 { digits = "0" + digits }
-            return digits
+            return [28, 24, 20, 16, 12, 8, 4, 0].map { Swift.String((hash >> $0) & 0xF, radix: 16) }.joined()
         }()
 
         package static func fresh() -> ISO.`9075`.`2`.Identifier {
