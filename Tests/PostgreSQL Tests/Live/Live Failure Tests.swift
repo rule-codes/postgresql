@@ -128,7 +128,7 @@
             }
 
             @Test func `an install over a search path that is not its own is refused, naming the path`() async throws {
-                let schemas = PostgreSQL.Schemas([.init("members", SQL.Migrator())])
+                let schemas = PostgreSQL.Schemas([.init(try .init("members"), SQL.Migrator())])
                 await #expect(throws: PostgreSQL.Schemas.Failure.self) { try await schemas.install(on: database) }
             }
         }

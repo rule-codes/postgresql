@@ -45,11 +45,13 @@
         }
 
         static var schemas: PostgreSQL.Schemas {
-            .init([.init("shelves", migrator(making: "books")), .init("desk", migrator(making: "loans"))])
+            get throws(PostgreSQL.Identifier.Error) {
+                .init([.init(try .init("shelves"), migrator(making: "books")), .init(try .init("desk"), migrator(making: "loans"))])
+            }
         }
 
         @Test func `a fresh database gets each member's tables in its own schema, and a second install changes nothing`() async throws {
-            let schemas = Self.schemas
+            let schemas = try Self.schemas
             #expect(schemas.path.map(\.name) == ["shelves", "desk", "public"])
             let database = try Self.searching(schemas)
             try await schemas.install(on: database)
@@ -63,11 +65,11 @@
         }
 
         @Test func `a member added later gets its schema, and the others keep their rows`() async throws {
-            let earlier = PostgreSQL.Schemas([.init("shelves", Self.migrator(making: "books"))])
+            let earlier = PostgreSQL.Schemas([.init(try .init("shelves"), Self.migrator(making: "books"))])
             let first = try Self.searching(earlier)
             try await earlier.install(on: first)
             await first.close()
-            let schemas = Self.schemas
+            let schemas = try Self.schemas
             let database = try Self.searching(schemas)
             _ = try await database.execute(#"INSERT INTO "shelves"."books" VALUES (1)"#)
             try await schemas.install(on: database)
@@ -94,7 +96,7 @@
                 _ = try connection.execute(#"CREATE TABLE "made" ("id" INTEGER PRIMARY KEY)"#)
                 _ = try connection.execute(#"SELECT * FROM "no such table""#)
             }
-            let schemas = PostgreSQL.Schemas([.init("shelves", Self.migrator(making: "books")), .init("desk", failing)])
+            let schemas = PostgreSQL.Schemas([.init(try .init("shelves"), Self.migrator(making: "books")), .init(try .init("desk"), failing)])
             let database = try Self.searching(schemas)
             await #expect(throws: PostgreSQL.Schemas.Failure.self) {
                 try await schemas.install(on: database)
@@ -110,7 +112,7 @@
                 guard raised.add(1, ordering: .relaxed).oldValue == 0 else { return }
                 _ = try connection.execute(#"DO $$ BEGIN RAISE EXCEPTION 'deadlock' USING ERRCODE = 'deadlock_detected'; END $$"#)
             }
-            let schemas = PostgreSQL.Schemas([.init("shelves", deadlocking)])
+            let schemas = PostgreSQL.Schemas([.init(try .init("shelves"), deadlocking)])
             let database = try Self.searching(schemas)
             try await schemas.install(on: database)
             #expect(raised.load(ordering: .relaxed) == 2)
@@ -132,7 +134,7 @@
                 tried.add(1, ordering: .relaxed)
                 _ = try connection.execute(#"DO $$ BEGIN RAISE EXCEPTION 'deadlock' USING ERRCODE = 'deadlock_detected'; END $$"#)
             }
-            let schemas = PostgreSQL.Schemas([.init("shelves", deadlocking)])
+            let schemas = PostgreSQL.Schemas([.init(try .init("shelves"), deadlocking)])
             let database = try Self.searching(schemas)
             let error = await #expect(throws: PostgreSQL.Schemas.Failure.self) {
                 try await schemas.install(on: database, attempts: Cardinal(UInt(attempts)), clock: Stopped())
@@ -165,7 +167,7 @@
                 _ = try connection.execute("SELECT pg_sleep(0.5)")
                 _ = try connection.execute(#"CREATE TABLE "books" ("id" INTEGER PRIMARY KEY)"#)
             }
-            let schemas = PostgreSQL.Schemas([.init("shelves", slow)])
+            let schemas = PostgreSQL.Schemas([.init(try .init("shelves"), slow)])
             let one = try Self.searching(schemas)
             let other = try Self.searching(schemas)
             async let first: Void = schemas.install(on: one)
@@ -178,7 +180,7 @@
         }
 
         @Test func `a table name that two members hold is refused`() async throws {
-            let schemas = PostgreSQL.Schemas([.init("shelves", Self.migrator(making: "books")), .init("desk", Self.migrator(making: "books"))])
+            let schemas = PostgreSQL.Schemas([.init(try .init("shelves"), Self.migrator(making: "books")), .init(try .init("desk"), Self.migrator(making: "books"))])
             let database = try Self.searching(schemas)
             await #expect(throws: PostgreSQL.Schemas.Failure.shared(tables: ["books"])) {
                 try await schemas.install(on: database)
@@ -186,6 +188,20 @@
             #expect("\(PostgreSQL.Schemas.Failure.shared(tables: ["books"]))" == "two schemas hold a table named books in the one database")
             #expect("\(PostgreSQL.Schemas.Failure.path(found: "", wanted: ["shelves", "public"]))" == "the database's connections search nothing, not shelves, public")
             #expect(try await Self.tables(of: database) == [])
+            await database.close()
+        }
+
+        @Test func `a member name over 63 bytes is refused, and one of 63 bytes is installed under its whole name`() async throws {
+            let longest = String(repeating: "m", count: 63)
+            let longer = longest + "n"
+            #expect(throws: PostgreSQL.Identifier.Error.long(longer)) {
+                PostgreSQL.Schemas.Member(try PostgreSQL.Identifier(longer), Self.migrator(making: "books"))
+            }
+            let schemas = PostgreSQL.Schemas([.init(try .init(longest), Self.migrator(making: "books"))])
+            #expect(schemas.path.map(\.name) == [longest, "public"])
+            let database = try Self.searching(schemas)
+            try await schemas.install(on: database)
+            #expect(try await Self.tables(of: database) == ["\(longest).books", "\(longest)._sql_migrations"])
             await database.close()
         }
 

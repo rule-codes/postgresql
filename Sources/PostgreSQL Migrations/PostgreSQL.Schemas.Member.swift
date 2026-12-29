@@ -6,10 +6,10 @@
 
     extension PostgreSQL.Schemas {
         public struct Member: Sendable {
-            public var name: String
+            public var name: PostgreSQL.Identifier
             public var migrator: SQL.Migrator<PostgreSQL.Database>
 
-            public init(_ name: String, _ migrator: SQL.Migrator<PostgreSQL.Database>) {
+            public init(_ name: PostgreSQL.Identifier, _ migrator: SQL.Migrator<PostgreSQL.Database>) {
                 self.name = name
                 self.migrator = migrator
             }

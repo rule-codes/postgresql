@@ -18,7 +18,7 @@
     }
 
     extension PostgreSQL.Schemas {
-        public var path: [ISO.`9075`.`2`.Identifier] { members.map { ISO.`9075`.`2`.Identifier($0.name) } + [ISO.`9075`.`2`.Identifier("public")] }
+        public var path: [ISO.`9075`.`2`.Identifier] { members.map { ISO.`9075`.`2`.Identifier($0.name.text) } + [ISO.`9075`.`2`.Identifier("public")] }
 
         public func install(
             on database: PostgreSQL.Database,
@@ -68,15 +68,15 @@
         func install(in connection: borrowing PostgreSQL.Connection) throws(ISO.`9075`.`3`.Error) -> [String] {
             _ = try connection.execute("SELECT pg_advisory_xact_lock(hashtextextended('PostgreSQL.Schemas.install', 0))")
             for member in members {
-                _ = try connection.execute("CREATE SCHEMA IF NOT EXISTS \(quote: member.name)")
-                _ = try connection.execute("SET LOCAL search_path TO \(quote: member.name)")
+                _ = try connection.execute("CREATE SCHEMA IF NOT EXISTS \(quote: member.name.text)")
+                _ = try connection.execute("SET LOCAL search_path TO \(quote: member.name.text)")
                 try member.migrator.migrate(in: connection)
             }
             var twice: [String] = []
             var seen: Set<String> = []
             for member in members {
                 let tables = try Self.texts(
-                    "SELECT table_name FROM information_schema.tables WHERE table_schema = \(.text(member.name)) ORDER BY table_name",
+                    "SELECT table_name FROM information_schema.tables WHERE table_schema = \(.text(member.name.text)) ORDER BY table_name",
                     on: connection
                 )
                 for table in tables where table != member.migrator.table.name && !seen.insert(table).inserted {
