@@ -205,6 +205,29 @@
             await database.close()
         }
 
+        @Test(arguments: ["two words", "one,two", #"a "quoted" name"#, "Shelves"])
+        func `a member whose name has to be quoted is installed under it`(name: String) async throws {
+            let schemas = PostgreSQL.Schemas([.init(try .init(name), Self.migrator(making: "books"))])
+            let database = try Self.searching(schemas)
+            try await schemas.install(on: database)
+            #expect(try await Self.tables(of: database) == ["\(name).books", "\(name)._sql_migrations"])
+            await database.close()
+        }
+
+        @Test(arguments: [
+            ("", [String]()),
+            (#""a b","c,d","e""f",public"#, ["a b", "c,d", #"e"f"#, "public"]),
+            (" Shelves ,\tÉtage,\"Desk\" ", ["shelves", "Étage", "Desk"]),
+        ])
+        func `a search path is read as the names PostgreSQL searches`(list: String, names: [String]) {
+            #expect(PostgreSQL.Schemas.names(in: list) == names)
+        }
+
+        @Test(arguments: [#""open"#, "a,", ",a", "a b", #""a"b"#])
+        func `a search path PostgreSQL cannot read names nothing`(list: String) {
+            #expect(PostgreSQL.Schemas.names(in: list) == nil)
+        }
+
         @Test func `two schemas opened over one pool each keep their own rows, at the same time`() async throws {
             let database = try PostgreSQL.Test.Database.database
             let one = try await database.opening(PostgreSQL.Identifier("one"), Self.migrator(making: "books"))

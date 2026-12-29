@@ -33,8 +33,7 @@
             } catch {
                 throw .database(error)
             }
-            let names = searched.flatMap { $0.split(separator: ",").map { String($0.filter { $0 != "\"" && $0 != " " }) } }
-            guard names == path.map(\.name) else { throw .path(found: searched.joined(), wanted: path.map(\.name)) }
+            guard Self.names(in: searched.joined()) == path.map(\.name) else { throw .path(found: searched.joined(), wanted: path.map(\.name)) }
             var attempt: Cardinal = 1
             while true {
                 do throws(ISO.`9075`.`3`.Failure<Failure>) {
@@ -84,6 +83,39 @@
                 }
             }
             return twice.sorted()
+        }
+
+        static func names(in list: String) -> [String]? {
+            let quote = UInt8(ascii: "\"")
+            let comma = UInt8(ascii: ",")
+            func separates(_ byte: UInt8) -> Bool { byte == UInt8(ascii: " ") || (9...13).contains(byte) }
+            var names: [String] = []
+            var rest = list.utf8[...].drop(while: separates)
+            guard !rest.isEmpty else { return names }
+            while true {
+                var name: [UInt8] = []
+                if rest.first == quote {
+                    rest = rest.dropFirst()
+                    while true {
+                        guard let byte = rest.popFirst() else { return nil }
+                        if byte == quote {
+                            guard rest.first == quote else { break }
+                            rest = rest.dropFirst()
+                        }
+                        name.append(byte)
+                    }
+                } else {
+                    let bare = rest.prefix { $0 != comma && !separates($0) }
+                    guard !bare.isEmpty else { return nil }
+                    rest = rest[bare.endIndex...]
+                    name = bare.map { (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains($0) ? $0 | 0x20 : $0 }
+                }
+                names.append(String(decoding: name, as: UTF8.self))
+                rest = rest.drop(while: separates)
+                guard let next = rest.popFirst() else { return names }
+                guard next == comma else { return nil }
+                rest = rest.drop(while: separates)
+            }
         }
 
         static func texts(_ statement: ISO.`9075`.`2`.Fragment, on connection: borrowing PostgreSQL.Connection) throws(ISO.`9075`.`3`.Error) -> [String] {
