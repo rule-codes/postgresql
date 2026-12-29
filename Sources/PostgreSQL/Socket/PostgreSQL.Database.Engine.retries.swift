@@ -4,6 +4,7 @@
 
     extension PostgreSQL.Database.Engine {
         nonisolated(nonsending) func run<Value, Thrown: Swift.Error>(
+            within path: ISO.`9075`.`2`.Fragment?,
             begin: ISO.`9075`.`2`.Fragment?,
             end: ISO.`9075`.`2`.Fragment?,
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
@@ -14,7 +15,7 @@
             } catch {
                 throw .database(error)
             }
-            return try await workers.lease().run(on: lease, begin: begin, end: end, body)
+            return try await workers.lease().run(on: lease, within: path, begin: begin, end: end, body)
         }
 
         static func retries(_ error: PostgreSQL.Error, idle: Bool, began: Bool, unanswered: Bool) -> Bool {

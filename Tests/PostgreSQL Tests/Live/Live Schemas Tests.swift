@@ -188,5 +188,41 @@
             #expect(try await Self.tables(of: database) == [])
             await database.close()
         }
+
+        @Test func `two schemas opened over one pool each keep their own rows, at the same time`() async throws {
+            let database = try PostgreSQL.Test.Database.database
+            let one = try await database.opening(.init("one"), Self.migrator(making: "books"))
+            let other = try await database.opening(.init("other"), Self.migrator(making: "books"))
+            try await withThrowingTaskGroup { group in
+                for number in 1...20 {
+                    let (confined, id) = number.isMultiple(of: 2) ? (one, number) : (other, number)
+                    group.addTask { _ = try await confined.execute(#"INSERT INTO "books" VALUES (\#(id))"#) }
+                }
+                try await group.waitForAll()
+            }
+            func ids(_ database: PostgreSQL.Database) async throws -> [ISO.`9075`.`2`.Value] {
+                try await database.read { connection in
+                    try connection.fetchAll(#"SELECT CAST("id" % 2 AS TEXT) FROM "books""#) { row throws(ISO.`9075`.`3`.Error) in try row.value(at: 0) }
+                }
+            }
+            #expect(try await ids(one) == .init(repeating: .text("0"), count: 10))
+            #expect(try await ids(other) == .init(repeating: .text("1"), count: 10))
+            await #expect(throws: (any Swift.Error).self) { _ = try await database.execute(#"SELECT * FROM "books""#) }
+        }
+
+        @Test func `opening a schema again keeps its rows, and a failed migration leaves no schema`() async throws {
+            let database = try PostgreSQL.Test.Database.database
+            let first = try await database.opening(.init("one"), Self.migrator(making: "books"))
+            _ = try await first.execute(#"INSERT INTO "books" VALUES (1)"#)
+            let again = try await database.opening(.init("one"), Self.migrator(making: "books"))
+            let rows: [ISO.`9075`.`2`.Value] = try await again.read { connection in
+                try connection.fetchAll(#"SELECT CAST(count(*) AS TEXT) FROM "books""#) { row throws(ISO.`9075`.`3`.Error) in try row.value(at: 0) }
+            }
+            #expect(rows == [.text("1")])
+            var failing = SQL.Migrator<PostgreSQL.Database>()
+            failing.register("fails") { connection throws(ISO.`9075`.`3`.Error) in _ = try connection.execute(#"SELECT * FROM "no such table""#) }
+            await #expect(throws: ISO.`9075`.`3`.Error.self) { _ = try await database.opening(.init("failed"), failing) }
+            #expect(try await Self.tables(of: database) == ["one.books", "one._sql_migrations"])
+        }
     }
 #endif

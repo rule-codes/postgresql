@@ -1,6 +1,7 @@
 #if Socket && !os(Windows)
     public import PostgreSQL_SQL
     public import SQL
+    public import ISO_9075_2
     internal import ISO_9075_3
     public import ISO_9075_11
     internal import Synchronization
@@ -8,6 +9,7 @@
     extension PostgreSQL {
         public struct Database: ISO.`9075`.`3`.Database, Sendable {
             package let engine: Engine
+            let path: ISO.`9075`.`2`.Fragment?
 
             public init<Timer: Clock<Duration>>(
                 configuration: PostgreSQL.Configuration,
@@ -21,7 +23,19 @@
                     }
                 }
                 self.engine = try Engine(configuration: configuration, clock: clock, observer: observer)
+                self.path = nil
             }
+        }
+    }
+
+    extension PostgreSQL.Database {
+        private init(engine: Engine, path: ISO.`9075`.`2`.Fragment) {
+            self.engine = engine
+            self.path = path
+        }
+
+        public func confined(to schema: ISO.`9075`.`2`.Identifier) -> Self {
+            Self(engine: engine, path: "SET LOCAL search_path TO \(quote: schema.name)")
         }
     }
 
@@ -56,7 +70,7 @@
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
             do throws(Fault<PostgreSQL.Error>) {
-                return try await engine.run(begin: "BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY", end: "COMMIT", body)
+                return try await engine.run(within: path, begin: "BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY", end: "COMMIT", body)
             } catch {
                 switch error {
                 case .database(let failure), .body(let failure): throw failure
@@ -68,7 +82,7 @@
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
             do throws(Fault<PostgreSQL.Error>) {
-                return try await engine.run(begin: "BEGIN", end: "COMMIT", body)
+                return try await engine.run(within: path, begin: "BEGIN", end: "COMMIT", body)
             } catch {
                 switch error {
                 case .database(let failure), .body(let failure): throw failure
@@ -81,7 +95,7 @@
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
             do throws(Fault<PostgreSQL.Error>) {
-                return try await engine.run(begin: isolation.begin, end: "COMMIT", body)
+                return try await engine.run(within: path, begin: isolation.begin, end: "COMMIT", body)
             } catch {
                 switch error {
                 case .database(let failure), .body(let failure): throw failure
@@ -94,7 +108,7 @@
             _ body: sending (borrowing PostgreSQL.Connection) throws(PostgreSQL.Error) -> sending T
         ) async throws(PostgreSQL.Error) -> sending T {
             do throws(Fault<PostgreSQL.Error>) {
-                return try await engine.run(begin: transaction.begin, end: transaction.end, body)
+                return try await engine.run(within: path, begin: transaction.begin, end: transaction.end, body)
             } catch {
                 switch error {
                 case .database(let failure), .body(let failure): throw failure
@@ -109,7 +123,7 @@
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
         ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
             do throws(Fault<Thrown>) {
-                return try await engine.run(begin: "BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY", end: "COMMIT", body)
+                return try await engine.run(within: path, begin: "BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY", end: "COMMIT", body)
             } catch {
                 switch error {
                 case .database(let failure): throw .database(ISO.`9075`.`3`.Error(failure))
@@ -123,7 +137,7 @@
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
         ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
             do throws(Fault<Thrown>) {
-                return try await engine.run(begin: "BEGIN", end: "COMMIT", body)
+                return try await engine.run(within: path, begin: "BEGIN", end: "COMMIT", body)
             } catch {
                 switch error {
                 case .database(let failure): throw .database(ISO.`9075`.`3`.Error(failure))
@@ -137,7 +151,7 @@
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
         ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
             do throws(Fault<Thrown>) {
-                return try await engine.run(begin: "BEGIN", end: "ROLLBACK", body)
+                return try await engine.run(within: path, begin: "BEGIN", end: "ROLLBACK", body)
             } catch {
                 switch error {
                 case .database(let failure): throw .database(ISO.`9075`.`3`.Error(failure))
@@ -152,7 +166,7 @@
             _ body: sending (borrowing PostgreSQL.Connection) throws(ISO.`9075`.`3`.Error) -> sending Value
         ) async throws(ISO.`9075`.`3`.Error) -> sending Value {
             do throws(Fault<ISO.`9075`.`3`.Error>) {
-                return try await engine.run(begin: isolation.begin, end: "COMMIT", body)
+                return try await engine.run(within: path, begin: isolation.begin, end: "COMMIT", body)
             } catch {
                 switch error {
                 case .database(let failure): throw ISO.`9075`.`3`.Error(failure)
@@ -167,7 +181,7 @@
             _ body: sending (borrowing PostgreSQL.Connection) throws(ISO.`9075`.`3`.Error) -> sending Value
         ) async throws(ISO.`9075`.`3`.Error) -> sending Value {
             do throws(Fault<ISO.`9075`.`3`.Error>) {
-                return try await engine.run(begin: transaction.begin, end: transaction.end, body)
+                return try await engine.run(within: path, begin: transaction.begin, end: transaction.end, body)
             } catch {
                 switch error {
                 case .database(let failure): throw ISO.`9075`.`3`.Error(failure)
@@ -184,7 +198,7 @@
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
         ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
             do throws(PostgreSQL.Database.Fault<Thrown>) {
-                return try await self.engine.run(begin: isolation.begin, end: "COMMIT", body)
+                return try await self.engine.run(within: self.path, begin: isolation.begin, end: "COMMIT", body)
             } catch {
                 switch error {
                 case .database(let failure): throw .database(ISO.`9075`.`3`.Error(failure))
@@ -199,7 +213,7 @@
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
         ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
             do throws(PostgreSQL.Database.Fault<Thrown>) {
-                return try await self.engine.run(begin: transaction.begin, end: transaction.end, body)
+                return try await self.engine.run(within: self.path, begin: transaction.begin, end: transaction.end, body)
             } catch {
                 switch error {
                 case .database(let failure): throw .database(ISO.`9075`.`3`.Error(failure))

@@ -22,6 +22,7 @@
 
         func run<Value, Thrown: Swift.Error>(
             on lent: consuming sending PostgreSQL.Database.Engine.Lease,
+            within path: ISO.`9075`.`2`.Fragment?,
             begin: ISO.`9075`.`2`.Fragment?,
             end: ISO.`9075`.`2`.Fragment?,
             _ body: sending (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
@@ -29,7 +30,7 @@
             var lease = lent
             let engine = lease.engine
             var core = lease.core()
-            var outcome = await Self.attempt(on: core, of: engine, begin: begin, end: end, body)
+            var outcome = await Self.attempt(on: core, of: engine, within: path, begin: begin, end: end, body)
             if case .failure(.database(let error)) = outcome,
                 PostgreSQL.Database.Engine.retries(error, idle: lease.idle, began: begin != nil, unanswered: !core.hasAnswered),
                 !Task.isCancelled
@@ -37,7 +38,7 @@
                 do throws(PostgreSQL.Error) {
                     try await lease.renew()
                     core = lease.core()
-                    outcome = await Self.attempt(on: core, of: engine, begin: begin, end: end, body)
+                    outcome = await Self.attempt(on: core, of: engine, within: path, begin: begin, end: end, body)
                 } catch {
                     outcome = .failure(.database(error))
                 }
@@ -53,6 +54,7 @@
         nonisolated(nonsending) private static func attempt<Value, Thrown: Swift.Error>(
             on core: PostgreSQL.Connection.Core,
             of engine: PostgreSQL.Database.Engine,
+            within path: ISO.`9075`.`2`.Fragment?,
             begin: ISO.`9075`.`2`.Fragment?,
             end: ISO.`9075`.`2`.Fragment?,
             _ body: (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
@@ -61,7 +63,7 @@
             let answer = Ownership.Slot<Result<Value, PostgreSQL.Database.Fault<Thrown>>>()
             await withTaskCancellationHandler {
                 do throws(PostgreSQL.Database.Fault<Thrown>) {
-                    _ = answer.store(.success(try transact(on: core, begin: begin, end: end, body)))
+                    _ = answer.store(.success(try transact(on: core, within: path, begin: begin, end: end, body)))
                 } catch {
                     _ = answer.store(.failure(error))
                 }
@@ -74,6 +76,7 @@
 
         private static func transact<Value, Thrown: Swift.Error>(
             on core: PostgreSQL.Connection.Core,
+            within path: ISO.`9075`.`2`.Fragment?,
             begin: ISO.`9075`.`2`.Fragment?,
             end: ISO.`9075`.`2`.Fragment?,
             _ body: (borrowing PostgreSQL.Connection) throws(Thrown) -> sending Value
@@ -82,6 +85,16 @@
                 if let begin { try core.run(begin) }
             } catch {
                 throw .database(error)
+            }
+            if let path {
+                guard begin != nil else {
+                    throw .database(PostgreSQL.Error(kind: .server, message: "a database confined to a schema runs every statement in a transaction"))
+                }
+                do throws(PostgreSQL.Error) {
+                    try core.run(path)
+                } catch {
+                    throw .database(rollback(core, after: "\(error)") ?? error)
+                }
             }
             let value: Value
             do throws(Thrown) {
