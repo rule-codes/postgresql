@@ -281,6 +281,35 @@
             #expect(text.hasSuffix(" and the connection was closed"), "\(text)")
         }
 
+        @Test func `a database confined to a schema refuses a write without a transaction, and its body never runs`() async throws {
+            let result = try await Self.result(
+                of: { database in
+                    try await database.confined(to: PostgreSQL.Identifier("one")).write(transaction: .omitted) { _ throws(PostgreSQL.Error) in
+                        Issue.record("the body ran outside its schema")
+                    }
+                },
+                answering: []
+            )
+            let error = #expect(throws: PostgreSQL.Error.self) { try result.get() }
+            #expect(error?.message == "a database confined to a schema runs every statement in a transaction")
+        }
+
+        @Test func `a schema that the server refuses to search rolls back before the body runs, and its error comes out`() async throws {
+            let result = try await Self.result(
+                of: { database in
+                    let refused = await #expect(throws: PostgreSQL.Error.self) {
+                        try await database.confined(to: PostgreSQL.Identifier("one")).write { _ throws(PostgreSQL.Error) in
+                            Issue.record("the body ran outside its schema")
+                        }
+                    }
+                    try await database.write { _ throws(PostgreSQL.Error) in }
+                    return refused
+                },
+                answering: [Self.began, Self.refused, Self.rolledBack, Self.began, Self.complete("COMMIT", status: "I")]
+            )
+            #expect(try result.get()?.code == .queryCanceled)
+        }
+
         @Test func `a verified server needs a name, not an address`() throws {
             let configuration = PostgreSQL.Configuration(host: try .init("127.0.0.1"), user: "u", database: "d", tls: .verified)
             #expect(throws: PostgreSQL.Error.self) { try PostgreSQL.Database(configuration: configuration) }
