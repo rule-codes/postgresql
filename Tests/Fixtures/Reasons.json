@@ -57,21 +57,21 @@
   },
   {
     "place": "Sources/PostgreSQL/PostgreSQL.Database.Worker.swift attempt call",
-    "digest": "b37f00a3f96581f7-b46860fe419584a5",
+    "digest": "39baf07ef946655b-31401938ac767bac",
     "claim": "safe",
     "reason": "The body handed to withTaskCancellationHandler above stores exactly once, in its do or in its catch, before it returns, and answer is a local that nothing else takes from.",
     "writer": 10087
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Connection.Core.swift exchange call",
-    "digest": "19c3267505d23fdb-a438862f524d4e0c",
+    "digest": "19c3267505d23fdb-95e7ba75f57ff141",
     "claim": "safe",
     "reason": "session.take() at the top took the link out of this slot, and only exchange stores into the slot of a session. A worker runs one statement of a session at a time: waiting waits for the gate that this call opens.",
     "writer": 10138
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Database.Engine.retries.swift pauses unseen",
-    "digest": "1ed24d387df4dfac-1048c96b62799d82",
+    "digest": "1ed24d387df4dfac-5972733a64bcaa59",
     "claim": "safe",
     "reason": "sleep(for:) takes every duration: min(duration, longest) is at most 4_294_967_296 seconds, one of zero or less ends at once, and a cancelled sleep throws, which the catch turns into false.",
     "writer": 10138
@@ -120,91 +120,91 @@
   },
   {
     "place": "Sources/PostgreSQL/PostgreSQL.Configuration.swift socket call",
-    "digest": "2ff1a6453039ff1b-bad6de012a74540e",
+    "digest": "95b298c34388654e-f8961bc5a9ca3d92",
     "claim": "safe",
     "reason": "The name is the literal .s.PGSQL. and the decimal digits of port.value, an unsigned integer. It has no slash and no NUL and is far shorter than 256 bytes, so it is a file name.",
     "writer": 10138
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Link.Scram.swift init unseen",
-    "digest": "87862a77d5860eef-6a6641678c35b38b",
+    "digest": "87862a77d5860eef-ffcf39387a248b54",
     "claim": "safe",
     "reason": "random(in:using:) asks for a range that is not empty, and a closed range such as the literal 0x2D...0x7E never is.",
     "writer": 10138
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Notification.Stream.swift makeAsyncIterator unseen",
-    "digest": "515b60e2f98b63e4-cbe852788ef8b5f2",
+    "digest": "515b60e2f98b63e4-7cbe778ccc560535",
     "claim": "safe",
     "reason": "makeAsyncIterator() of AsyncStream takes no argument and works on every stream: payloads is a let that listen makes with makeStream(), and each iterator reads from the same buffer.",
     "writer": 10138
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Notification.Stream.swift listen unseen",
-    "digest": "01b73abaa85fc461-d85f8be7dc0aeaf3",
+    "digest": "01b73abaa85fc461-366b1478ba835ea2",
     "claim": "safe",
     "reason": "makeStream() is called with its default arguments: the element type and a buffer without a bound. It takes no value of this package.",
     "writer": 10138
   },
   {
     "place": "Sources/PostgreSQL Proxy/PostgreSQL.Proxy.Signal.swift unseen",
-    "digest": "f301dc8db3cbda04-dd97d21a4a5baaa0",
+    "digest": "f301dc8db3cbda04-a0d9cd0d5fa0edd5",
     "claim": "safe",
     "reason": "makeStream() takes no value of this package: the element type and its own default buffer without a bound.",
     "writer": 10143
   },
   {
     "place": "Sources/PostgreSQL Proxy/PostgreSQL.Proxy.Signal.swift given unseen",
-    "digest": "ababdeb12460b5a0-89a1fe2687f36baa",
+    "digest": "ababdeb12460b5a0-e2211f0366fe41e3",
     "claim": "safe",
     "reason": "makeAsyncIterator() of AsyncStream takes no argument and works on every stream: stream is a let that this type makes with makeStream().",
     "writer": 10143
   },
   {
     "place": "Sources/PostgreSQL Scratch/PostgreSQL.Scratch.swift fresh unseen",
-    "digest": "02f9ee04802990e6-f0c308d91c3b44fd",
+    "digest": "02f9ee04802990e6-b96e2f6e2cf33ff8",
     "claim": "safe",
     "reason": "random(in:) asks for a range that is not empty, and a closed range such as .min ... .max never is.",
     "writer": 10143
   },
   {
     "place": "Sources/PostgreSQL Test Support/PostgreSQL.Fault.swift attempt unseen",
-    "digest": "74807ba9193b2f38-8bfc21cc5232d786",
+    "digest": "74807ba9193b2f38-96caf55746394365",
     "claim": "safe",
     "reason": "makeStream() takes no value of this package: the element type and its own default buffer without a bound.",
     "writer": 10143
   },
   {
     "place": "Sources/PostgreSQL Test Support/PostgreSQL.Fault.swift attempt unseen",
-    "digest": "7a8486caacb72f47-8bfc21cc5232d786",
+    "digest": "7a8486caacb72f47-96caf55746394365",
     "claim": "safe",
     "reason": "sleep(for:) takes every duration it can add to the present moment, and check(configuration:open:request:close:sourceLocation:), the one caller outside the tests, hands over 15 seconds.",
     "writer": 10143
   },
   {
     "place": "Sources/PostgreSQL Test Support/PostgreSQL.Test.Database.Scope.swift provideScope unseen",
-    "digest": "e08d7b715f28b339-d81253ebf921ddab",
+    "digest": "23b98d08a2089f31-752ed2fc94b59b51",
     "claim": "safe",
     "reason": "Test.cancel(_:) throws to end the test it runs in. It takes a comment and stops no process.",
     "writer": 10143
   },
   {
     "place": "Sources/PostgreSQL Test Support/PostgreSQL.Test.Database.Scope.swift provideScope unseen",
-    "digest": "a135e62c2d90aac8-d81253ebf921ddab",
+    "digest": "90ab9729c4c348ac-752ed2fc94b59b51",
     "claim": "safe",
     "reason": "Comment(rawValue:) keeps the text it is given, and every text is a comment.",
     "writer": 10143
   },
   {
     "place": "Sources/PostgreSQL Test Support/PostgreSQL.Test.record.swift record unseen",
-    "digest": "8f20c461156ea476-5262665fccb7e295",
+    "digest": "8f20c461156ea476-0ff6ec9f18df3010",
     "claim": "safe",
     "reason": "Issue.record(_:sourceLocation:) reports a failure of the running test, or prints it outside of one. It takes every comment and location.",
     "writer": 10143
   },
   {
     "place": "Sources/PostgreSQL Test Support/PostgreSQL.Test.record.swift record unseen",
-    "digest": "0c8233acad05af42-5262665fccb7e295",
+    "digest": "0c8233acad05af42-0ff6ec9f18df3010",
     "claim": "safe",
     "reason": "Comment(rawValue:) keeps the text it is given, and every text is a comment.",
     "writer": 10143
@@ -225,28 +225,28 @@
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Link.open.swift ask call",
-    "digest": "515d6f5723d25976-962adb9dfca706ab",
+    "digest": "515d6f5723d25976-b8596982ddbd3054",
     "claim": "safe",
     "reason": "serialize stops only for a message of 2 GB or more. The two callers of ask hand it a request for TLS and a cancel request, which hold a few numbers and the key the server gave.",
     "writer": 10143
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Link.swift send call",
-    "digest": "2be0f315d1ad2235-88a523c6486e7516",
+    "digest": "2be0f315d1ad2235-d411340e8fc41cab",
     "claim": "safe",
     "reason": "serialize stops only for a message of 2 GB or more, and the guard above refuses every message that does not fit in limit, 1 GiB.",
     "writer": 10143
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Link.swift close call",
-    "digest": "00858855827aca8e-c3030619a0671c79",
+    "digest": "00858855827aca8e-a7e479faf76ca912",
     "claim": "safe",
     "reason": "serialize stops only for a message of 2 GB or more, and .terminate has no body.",
     "writer": 10143
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Notification.Stream.swift listen call",
-    "digest": "5fdf50d7440af2af-d85f8be7dc0aeaf3",
+    "digest": "5fdf50d7440af2af-366b1478ba835ea2",
     "claim": "safe",
     "reason": "serialize stops only for a message of 2 GB or more, and this one is the literal SELECT 1.",
     "writer": 10143
