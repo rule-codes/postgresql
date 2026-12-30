@@ -229,6 +229,23 @@
             await proxy.close()
         }
 
+        @Test func `a link that says it has ended no longer works on its connection`() async throws {
+            let (slot, port, io) = try await Self.listening()
+            let client = try await Socket.connect(toFirstOf: [.ipv4(.loopback(port: .init(port)))], io: io)
+            let server = try await Socket.connect(toFirstOf: [.ipv4(.loopback(port: .init(port)))], io: io)
+            guard let listener = slot.take() else { return }
+            let accepted = try await listener.accept()
+            let link = PostgreSQL.Proxy.Link()
+            var board: PostgreSQL.Proxy.Board? = PostgreSQL.Proxy.Board()
+            weak let used = board
+            if let board { link.relay(accepted.connection, to: server, on: board) }
+            board = nil
+            #expect(used != nil)
+            await link.end()
+            #expect(used == nil)
+            await client.close()
+        }
+
         @Test func `a link that has ended relays nothing more`() async throws {
             let (slot, port, io) = try await Self.listening()
             let link = PostgreSQL.Proxy.Link()
