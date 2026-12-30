@@ -29,11 +29,12 @@
 
         @discardableResult
         private func cancel() -> [Task<Void, Never>] {
-            relaying.withLock { relaying in
+            let tasks = relaying.withLock { relaying in
                 relaying.isEnded = true
-                for task in relaying.tasks { task.cancel() }
                 return relaying.tasks
             }
+            for task in tasks { task.cancel() }
+            return tasks
         }
 
         func relay(_ client: consuming Socket.Connection, to server: consuming Socket.Connection?, on board: PostgreSQL.Proxy.Board) {
@@ -68,33 +69,39 @@
             into target: Ownership.Slot<Socket.Writer>,
             on board: PostgreSQL.Proxy.Board?
         ) async -> PostgreSQL.Proxy.Hold? {
+            let hold = await copy(source, into: target, on: board)
+            if hold == nil, board != nil || !isSilenced { cancel() }
+            return hold
+        }
+
+        private func copy(
+            _ source: Ownership.Slot<Socket.Reader>,
+            into target: Ownership.Slot<Socket.Writer>,
+            on board: PostgreSQL.Proxy.Board?
+        ) async -> PostgreSQL.Proxy.Hold? {
+            guard let reader = source.take() else { return nil }
             var hold: PostgreSQL.Proxy.Hold?
-            if let reader = source.take() {
-                var messages = Stream.Messages(reader, PostgreSQL.Proxy.Chunk(), limit: 1_048_576)
-                var writer = target.take()
-                while true {
-                    let chunk: [Byte]?
-                    do {
-                        chunk = try await messages.next()
-                    } catch {
-                        break
-                    }
-                    guard let chunk else { break }
-                    if isSilenced { continue }
-                    if let held = board?.taking(chunk) {
-                        hold = held
-                        await held.pass()
-                    }
-                    if var open = writer.take() {
-                        do {
-                            try await open.write(chunk.span)
-                            writer = .some(open)
-                        } catch {
-                            break
-                        }
-                    }
+            var messages = Stream.Messages(reader, PostgreSQL.Proxy.Chunk(), limit: 1_048_576)
+            var writer = target.take()
+            while !Task.isCancelled {
+                let chunk: [Byte]?
+                do {
+                    chunk = try await messages.next()
+                } catch {
+                    break
                 }
-                if hold == nil, board != nil || !isSilenced { cancel() }
+                guard let chunk else { break }
+                if isSilenced { continue }
+                if let held = board?.taking(chunk) {
+                    hold = held
+                    await held.pass()
+                }
+                if var open = writer.take() {
+                    do {
+                        try await open.write(chunk.span)
+                        writer = .some(open)
+                    } catch {}
+                }
             }
             return hold
         }
