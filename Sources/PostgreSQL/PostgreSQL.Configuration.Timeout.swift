@@ -1,29 +1,17 @@
 public import PostgreSQL_SQL
+import Product_Macro
 
 extension PostgreSQL.Configuration {
+    @Memberwise
     public struct Timeout: Sendable, Hashable {
-        public var connect: Duration
+        public var connect: Duration = .seconds(10)
 
-        public var acquire: Duration
+        public var acquire: Duration = .seconds(30)
 
-        public var statement: Duration
+        public var statement: Duration = .seconds(30)
 
-        public var cancel: Duration
+        public var cancel: Duration = .seconds(1)
 
         public var idle: Duration?
-
-        public init(
-            connect: Duration = .seconds(10),
-            acquire: Duration = .seconds(30),
-            statement: Duration = .seconds(30),
-            cancel: Duration = .seconds(1),
-            idle: Duration? = nil
-        ) {
-            self.connect = connect
-            self.acquire = acquire
-            self.statement = statement
-            self.cancel = cancel
-            self.idle = idle
-        }
     }
 }
