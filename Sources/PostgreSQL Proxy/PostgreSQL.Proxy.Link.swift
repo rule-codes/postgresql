@@ -16,10 +16,6 @@
     }
 
     extension PostgreSQL.Proxy.Link {
-        struct Relaying {
-            var tasks: [Task<Void, Never>] = []
-            var isEnded = false
-        }
 
         var isSilenced: Bool { silenced.load(ordering: .acquiring) }
 
