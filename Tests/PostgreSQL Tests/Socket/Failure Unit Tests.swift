@@ -254,6 +254,8 @@
                 let two = PostgreSQL.Configuration.TLS.verified(rootCertificates: [.pem(Self.root), .pem(Self.root)])
                 #expect(try Self.anchors(two.verification()) == 2)
                 #expect(try Self.anchors(PostgreSQL.Configuration.TLS.required.verification()) == nil)
+                let platform = try #require(Self.anchors(PostgreSQL.Configuration.TLS.verified.verification()))
+                #expect(platform > 0)
                 let path = FileManager.default.temporaryDirectory.appendingPathComponent("postgresql-\(UUID()).pem").path
                 try Self.root.write(toFile: path, atomically: true, encoding: .utf8)
                 defer { try? FileManager.default.removeItem(atPath: path) }
