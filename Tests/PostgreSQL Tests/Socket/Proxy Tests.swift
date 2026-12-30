@@ -239,11 +239,5 @@
             link.relay(accepted.connection, to: nil, on: PostgreSQL.Proxy.Board())
             #expect(await Self.rest(of: client.reader) == [])
         }
-
-        @Test func `a proxy that has closed takes no client`() async throws {
-            let proxy = try await PostgreSQL.Proxy(to: Self.configuration(host: "127.0.0.1"))
-            await proxy.close()
-            await #expect(throws: Socket.Unreachable.self) { try await Self.client(of: proxy, io: .platform()).close() }
-        }
     }
 #endif

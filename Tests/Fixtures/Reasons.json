@@ -211,7 +211,7 @@
   },
   {
     "place": "Sources/PostgreSQL Proxy/PostgreSQL.Proxy.swift PostgreSQL.Proxy.init unrun",
-    "digest": "56a280cf5d39491d",
+    "digest": "81c739feef6bd763",
     "claim": "unreachable",
     "reason": "Reading the address of a socket that the listener bound a line above, and still holds, does not fail; the compiler asks for the catch because the getter can throw.",
     "writer": 10143
