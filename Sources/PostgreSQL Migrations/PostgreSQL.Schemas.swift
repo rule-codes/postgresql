@@ -107,8 +107,8 @@
                 } else {
                     let bare = rest.prefix { $0 != comma && !separates($0) }
                     guard !bare.isEmpty else { return nil }
-                    rest = rest[bare.endIndex...]
-                    name = bare.map { (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains($0) ? $0 | 0x20 : $0 }
+                    rest = rest.dropFirst(bare.count)
+                    name = bare.map { (0x41...0x5A).contains($0) ? $0 | 0x20 : $0 }
                 }
                 names.append(String(decoding: name, as: UTF8.self))
                 rest = rest.drop(while: separates)
