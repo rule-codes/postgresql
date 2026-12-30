@@ -1,3 +1,4 @@
+import File_System
 import Foundation
 import IETF_RFC_3986
 import PostgreSQL
@@ -237,16 +238,16 @@ extension `Configuration Tests` {
         @Test func `reads a host that starts with a slash as the directory of a Unix-domain socket`() throws {
             let encoded = try PostgreSQL.Configuration(url: "postgres://maker@%2Fvar%2Frun%2Fpostgresql:6543/directory")
             #expect(try encoded.host == PostgreSQL.Configuration.Host("/var/run/postgresql"))
-            #expect(encoded.socket.map { "\($0)" } == "/var/run/postgresql/.s.PGSQL.6543")
+            #expect(encoded.socket == File.Directory("/var/run/postgresql").path / ".s.PGSQL.6543")
             let parameter = try PostgreSQL.Configuration(url: "postgres://maker@ignored/directory?host=%2Ftmp")
             #expect(try parameter.host == PostgreSQL.Configuration.Host("/tmp"))
-            #expect(parameter.socket.map { "\($0)" } == "/tmp/.s.PGSQL.5432")
+            #expect(parameter.socket == File.Directory("/tmp").path / ".s.PGSQL.5432")
         }
 
         @Test func `reads a URL with no host as the default socket, as the account the process runs as`() throws {
             let configuration = try PostgreSQL.Configuration(url: "postgres:///directory")
             #expect(configuration.host == .socket(PostgreSQL.Configuration.defaultSocketDirectory))
-            #expect(configuration.socket.map { "\($0)" } == "\(PostgreSQL.Configuration.defaultSocketDirectory)/.s.PGSQL.5432")
+            #expect(configuration.socket == PostgreSQL.Configuration.defaultSocketDirectory.path / ".s.PGSQL.5432")
             #expect(configuration.user == ProcessInfo.processInfo.userName)
             #expect(configuration.password == nil)
             #expect(configuration.database == "directory")
@@ -256,7 +257,7 @@ extension `Configuration Tests` {
 
         @Test func `names no socket for a host reached over TCP`() throws {
             #expect(try PostgreSQL.Configuration(host: PostgreSQL.Configuration.Host("localhost"), user: "u", database: "d").socket == nil)
-            #expect(try PostgreSQL.Configuration(host: PostgreSQL.Configuration.Host("/tmp/"), port: 5433, user: "u", database: "d").socket.map { "\($0)" } == "/tmp/.s.PGSQL.5433")
+            #expect(try PostgreSQL.Configuration(host: PostgreSQL.Configuration.Host("/tmp/"), port: 5433, user: "u", database: "d").socket == File.Directory("/tmp").path / ".s.PGSQL.5433")
         }
 
         @Test func `reads a number sign as data, since a connection URL has no fragment`() throws {

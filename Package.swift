@@ -318,6 +318,7 @@ let package = Package(
                 .product(name: "ISO 9075-11", package: "iso-9075-11", condition: socket),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Time", package: "time"),
+                .product(name: "File System", package: "file-system"),
                 .product(name: "IETF RFC 9562", package: "ietf-rfc-9562"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "Cardinal", package: "cardinal"),
