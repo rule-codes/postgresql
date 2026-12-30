@@ -97,6 +97,14 @@ struct `PostgreSQL.Wire.Value Tests` {
     }
 
     @Test
+    func `an array says in its header whether it holds a NULL`() throws {
+        let with = try #require(try PostgreSQL.Wire.Value(.array([.bool(true), .null], of: .bool)).bytes)
+        let without = try #require(try PostgreSQL.Wire.Value(.array([.bool(true)], of: .bool)).bytes)
+        #expect(with[4..<8].map(\.bitPattern) == [0, 0, 0, 1])
+        #expect(without[4..<8].map(\.bitPattern) == [0, 0, 0, 0])
+    }
+
+    @Test
     func `an array keeps its NULL elements both ways`() throws {
         let array = ISO.`9075`.`2`.Value.array([.int(1), .null, .int(3)], of: .int)
         #expect(try PostgreSQL.Wire.Value(array).value == array)

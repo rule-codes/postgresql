@@ -11,11 +11,12 @@
         public func lines(
             on database: PostgreSQL.Database,
             unmeasured: [Unmeasured] = [],
-            requests: () -> [Request]
+            requests: () -> [Request],
+            note: (String) -> Void = { print($0) }
         ) async throws(ISO.`9075`.`3`.Error) -> String {
-            let small = try await measure(on: database, size: size, requests: requests)
+            let small = try await measure(on: database, size: size, requests: requests, note: note)
             try await empty(database)
-            let large = try await measure(on: database, size: size.add.saturating(size), requests: requests)
+            let large = try await measure(on: database, size: size.add.saturating(size), requests: requests, note: note)
 
             var lines: [String] = []
             lines.reserveCapacity(small.count + unmeasured.count)
@@ -52,7 +53,8 @@
         private func measure(
             on database: PostgreSQL.Database,
             size: Cardinal,
-            requests: () -> [Request]
+            requests: () -> [Request],
+            note: (String) -> Void
         ) async throws(ISO.`9075`.`3`.Error) -> [String: Outcome] {
             let tables = try await Self.tables(of: database)
             let values = Dictionary(columns.map { ($0.name, $0.value) }) { _, last in last }
@@ -62,21 +64,21 @@
                 }
             }
             let report = try await PostgreSQL.Fill(size: size, pins: shared + pins).run(on: database)
-            for gap in report.gaps { print("fill \(size): \(gap)") }
+            for gap in report.gaps { note("fill \(size): \(gap)") }
 
             var outcomes: [String: Outcome] = [:]
             for request in requests() {
-                outcomes[request.name] = await counted(request, size: size)
+                outcomes[request.name] = await counted(request, size: size, note: note)
             }
             return outcomes
         }
 
-        private func counted(_ request: Request, size: Cardinal) async -> Outcome {
+        private func counted(_ request: Request, size: Cardinal, note: (String) -> Void) async -> Outcome {
             _ = await request.make()
             let before = Linux.Memory.Allocation.Count.capture()
             let answer = await request.make()
             let after = Linux.Memory.Allocation.Count.capture()
-            print("request \(size): \(request.name): answer of \(answer.bytes) bytes")
+            note("request \(size): \(request.name): answer of \(answer.bytes) bytes")
             if let refusal = answer.refusal { return .refused(refusal) }
             return .counted(
                 .init(calls: after.calls.subtract.saturating(before.calls), bytes: after.bytes.subtract.saturating(before.bytes))

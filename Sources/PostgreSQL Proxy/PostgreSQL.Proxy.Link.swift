@@ -9,63 +9,73 @@
 
     extension PostgreSQL.Proxy {
         final class Link: Sendable {
-            // SAFETY: the relay's tasks are added once and cancelled from close(), which is synchronous; no await inside.
-            private let tasks = Mutex<[Task<Void, Never>]>([])
+            // SAFETY: each use holds the lock for a few synchronous lines; no await inside.
+            let relaying = Mutex(Relaying())
             private let silenced = Atomic<Bool>(false)
         }
     }
 
     extension PostgreSQL.Proxy.Link {
+        struct Relaying {
+            var tasks: [Task<Void, Never>] = []
+            var isEnded = false
+        }
+
         var isSilenced: Bool { silenced.load(ordering: .acquiring) }
 
         func silence() {
             silenced.store(true, ordering: .releasing)
         }
 
-        func close() {
-            for task in tasks.withLock({ $0 }) { task.cancel() }
+        func end() async {
+            for task in cancel() { await task.value }
         }
 
-        func ended() async {
-            for task in tasks.withLock({ $0 }) { await task.value }
+        @discardableResult
+        private func cancel() -> [Task<Void, Never>] {
+            relaying.withLock { relaying in
+                relaying.isEnded = true
+                for task in relaying.tasks { task.cancel() }
+                return relaying.tasks
+            }
         }
 
         func relay(_ client: consuming Socket.Connection, to server: consuming Socket.Connection?, on board: PostgreSQL.Proxy.Board) {
             let fromClient = Ownership.Slot(client.reader)
             let toClient = Ownership.Slot(client.writer)
-            var started: [Task<Void, Never>] = []
             if let server {
                 let fromServer = Ownership.Slot(server.reader)
                 let toServer = Ownership.Slot(server.writer)
-                let answering = Task { _ = await self.pump(fromServer, into: toClient, on: nil) }
-                started.append(answering)
-                started.append(
-                    Task {
+                start {
+                    let answering = Task { _ = await self.pump(fromServer, into: toClient, on: nil) }
+                    let asking = Task {
                         guard let hold = await self.pump(fromClient, into: toServer, on: board) else { return }
                         await answering.value
                         hold.processed()
                     }
-                )
+                    return [answering, asking]
+                }
             } else {
-                started.append(
-                    Task {
-                        _ = await self.pump(fromClient, into: nil, on: board)
-                        if let writer = toClient.take() { await writer.close() }
-                    }
-                )
+                start { [Task { _ = await self.pump(fromClient, into: toClient, on: nil) }] }
             }
-            tasks.withLock { $0 += started }
+        }
+
+        private func start(_ tasks: () -> [Task<Void, Never>]) {
+            relaying.withLock { relaying in
+                guard !relaying.isEnded else { return }
+                relaying.tasks = tasks()
+            }
         }
 
         private func pump(
             _ source: Ownership.Slot<Socket.Reader>,
-            into target: Ownership.Slot<Socket.Writer>?,
+            into target: Ownership.Slot<Socket.Writer>,
             on board: PostgreSQL.Proxy.Board?
         ) async -> PostgreSQL.Proxy.Hold? {
             var hold: PostgreSQL.Proxy.Hold?
             if let reader = source.take() {
                 var messages = Stream.Messages(reader, PostgreSQL.Proxy.Chunk(), limit: 1_048_576)
-                var writer = target?.take()
+                var writer = target.take()
                 while true {
                     let chunk: [Byte]?
                     do {
@@ -84,14 +94,11 @@
                             try await open.write(chunk.span)
                             writer = .some(open)
                         } catch {
-                            await open.close()
                             break
                         }
                     }
                 }
-                if let open = writer.take() { await open.close() }
-                await messages.surrender().close()
-                if hold == nil, board != nil || !isSilenced { close() }
+                if hold == nil, board != nil || !isSilenced { cancel() }
             }
             return hold
         }

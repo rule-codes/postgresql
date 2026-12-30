@@ -275,9 +275,8 @@ extension PostgreSQL.Configuration {
 
         private static func milliseconds(idle: Duration) -> Int32 {
             let unlimited: Int32 = 0
-            guard idle > .milliseconds(1) else { return 1 }
             guard idle < .milliseconds(Int32.max) else { return unlimited }
-            return Int32(truncatingIfNeeded: idle.attoseconds / 1_000_000_000_000_000)
+            return Int32(truncatingIfNeeded: max(idle, .milliseconds(1)).attoseconds / 1_000_000_000_000_000)
         }
 
         func requireNamedHostForVerifiedTLS() throws(PostgreSQL.Error) {

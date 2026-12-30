@@ -63,9 +63,8 @@
                     continue
                 }
                 let target: ISO.`9075`.`2`.Fragment = "\(quote: table.schema).\(quote: table.name)"
-                let overriding: ISO.`9075`.`2`.Fragment = table.columns.contains { $0.identity == "a" } ? "OVERRIDING SYSTEM VALUE " : ""
                 let insert: ISO.`9075`.`2`.Fragment = """
-                    INSERT INTO \(target) (\(names.joined(separator: ", "))) \(overriding)\
+                    INSERT INTO \(target) (\(names.joined(separator: ", "))) OVERRIDING SYSTEM VALUE \
                     SELECT \(values.joined(separator: ", ")) FROM generate_series(0, \(raw: last)) AS g(i) ON CONFLICT DO NOTHING
                     """
                 do throws(ISO.`9075`.`3`.Error) {

@@ -217,13 +217,6 @@
     "writer": 10143
   },
   {
-    "place": "Sources/PostgreSQL Test Support/PostgreSQL.Test.Database.Scope.swift PostgreSQL.Test.Database.Scope.provideScope unrun",
-    "digest": "7bf43c90e3f9e05a",
-    "claim": "unreachable",
-    "reason": "Test.cancel(_:) never returns: it throws to end the test, so nothing after it in this branch is reached. A test runs the call itself.",
-    "writer": 10143
-  },
-  {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Link.open.swift ask call",
     "digest": "515d6f5723d25976-b8596982ddbd3054",
     "claim": "safe",

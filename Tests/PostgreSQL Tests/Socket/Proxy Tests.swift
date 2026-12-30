@@ -10,6 +10,8 @@
     import PostgreSQL_Test_Support
     import Socket
     import Socket_Event
+    import Stream
+    import Synchronization
     import Testing
 
     @Suite(.timeLimit(.minutes(1))) struct `Proxy Tests` {
@@ -85,6 +87,163 @@
             try await sending.value
             #expect(proxy.forwarded == 1)
             await proxy.close()
+        }
+    }
+
+    extension `Proxy Tests` {
+        static func pause() async {
+            for _ in 0..<10_000 { await Task.yield() }
+        }
+
+        static func client(of proxy: PostgreSQL.Proxy, io: IO<Socket.Capabilities>) async throws -> Socket.Connection {
+            try await Socket.connect(toFirstOf: [.ipv4(.loopback(port: .init(proxy.configuration.port.value)))], io: io)
+        }
+
+        static func link(of proxy: PostgreSQL.Proxy) async -> PostgreSQL.Proxy.Link {
+            while true {
+                if let link = proxy.state.lock.withLock({ $0.links.first }) { return link }
+                await Task.yield()
+            }
+        }
+
+        static func rest(of reader: consuming Socket.Reader) async -> [UInt8] {
+            var messages = Stream.Messages(reader, PostgreSQL.Proxy.Chunk(), limit: 1_024)
+            var received: [UInt8] = []
+            do {
+                while let chunk = try await messages.next() { received += chunk.map(\.bitPattern) }
+            } catch {}
+            return received
+        }
+
+        static let request = [0, 0, 0, 16, 0x04, 0xD2, 0x16, 0x2E, 0, 0, 0, 1, 0, 0, 0, 2].map(Byte.init(bitPattern:))
+
+        @Test func `a held cancel request arrives, waits for its release, and is processed once its server has closed`() async throws {
+            let (slot, port, io) = try await Self.listening()
+            let proxy = try await PostgreSQL.Proxy(to: Self.configuration(host: "127.0.0.1", port: port))
+            let hold = proxy.hold()
+            let steps = Mutex<[String]>([])
+            func step(_ name: String) { steps.withLock { $0.append(name) } }
+            async let served: Void = {
+                guard let listener = slot.take() else { return }
+                let accepted = try await listener.accept()
+                let connection = accepted.connection
+                let writer = connection.writer
+                #expect(await Self.rest(of: connection.reader) == Self.request.map(\.bitPattern))
+                step("received")
+                await Self.pause()
+                step("closed")
+                await writer.close()
+            }()
+            async let asked: Void = {
+                let client = try await Self.client(of: proxy, io: io)
+                var writer = client.writer
+                await Self.pause()
+                step("sent")
+                try await writer.write(Self.request.span)
+            }()
+            await hold.arrived()
+            step("arrived")
+            await Self.pause()
+            step("released")
+            await hold.release()
+            step("processed")
+            _ = try await (served, asked)
+            #expect(steps.withLock { $0 } == ["sent", "arrived", "released", "received", "closed", "processed"])
+            await proxy.close()
+        }
+
+        @Test func `a request for TLS is not held`() async throws {
+            let board = PostgreSQL.Proxy.Board()
+            board.lock.withLock { $0.hold = PostgreSQL.Proxy.Hold() }
+            #expect(board.taking([0, 0, 0, 8, 0x04, 0xD2, 0x16, 0x2F].map(Byte.init(bitPattern:))) == nil)
+            #expect(board.taking([0, 0, 0].map(Byte.init(bitPattern:))) == nil)
+            #expect(board.taking(Self.request) != nil)
+            #expect(board.taking(Self.request) == nil)
+        }
+
+        @Test func `a cut ends both sides of a connection on which nobody speaks`() async throws {
+            let (slot, port, io) = try await Self.listening()
+            let proxy = try await PostgreSQL.Proxy(to: Self.configuration(host: "127.0.0.1", port: port))
+            async let served = {
+                guard let listener = slot.take() else { return [UInt8]() }
+                let accepted = try await listener.accept()
+                let connection = accepted.connection
+                let writer = connection.writer
+                let received = await Self.rest(of: connection.reader)
+                await writer.close()
+                return received
+            }()
+            let client = try await Self.client(of: proxy, io: io)
+            let writer = client.writer
+            _ = await Self.link(of: proxy)
+            await proxy.cut()
+            #expect(await Self.rest(of: client.reader) == [])
+            #expect(try await served == [])
+            await writer.close()
+            await proxy.close()
+        }
+
+        @Test func `a client that leaves ends its link, though its server stays and says nothing`() async throws {
+            let (slot, port, io) = try await Self.listening()
+            let proxy = try await PostgreSQL.Proxy(to: Self.configuration(host: "127.0.0.1", port: port))
+            let client = try await Self.client(of: proxy, io: io)
+            guard let listener = slot.take() else { return }
+            let accepted = try await listener.accept()
+            let server = accepted.connection
+            let link = await Self.link(of: proxy)
+            await client.close()
+            while !link.relaying.withLock(\.isEnded) { await Task.yield() }
+            for task in link.relaying.withLock(\.tasks) { await task.value }
+            await server.close()
+            await proxy.close()
+        }
+
+        @Test func `an unanswered client hears nothing, and stays connected until the cut`() async throws {
+            let proxy = try await PostgreSQL.Proxy(to: Self.configuration(host: "127.0.0.1"))
+            proxy.silence(then: .unanswered)
+            let steps = Mutex<[String]>([])
+            let client = try await Self.client(of: proxy, io: .platform())
+            var writer = client.writer
+            let reader = Ownership.Slot(client.reader)
+            async let heard: Void = {
+                guard let reader = reader.take() else { return }
+                let received = await Self.rest(of: reader)
+                steps.withLock { $0.append("ended after \(received.count) bytes") }
+            }()
+            try await writer.write(Self.request.span)
+            _ = await Self.link(of: proxy)
+            await Self.pause()
+            steps.withLock { $0.append("cut") }
+            await proxy.cut()
+            await heard
+            #expect(steps.withLock { $0 } == ["cut", "ended after 0 bytes"])
+            await writer.close()
+            await proxy.close()
+        }
+
+        @Test func `a refused client is closed`() async throws {
+            let proxy = try await PostgreSQL.Proxy(to: Self.configuration(host: "127.0.0.1"))
+            proxy.silence(then: .refused)
+            let client = try await Self.client(of: proxy, io: .platform())
+            #expect(await Self.rest(of: client.reader) == [])
+            await proxy.close()
+        }
+
+        @Test func `a link that has ended relays nothing more`() async throws {
+            let (slot, port, io) = try await Self.listening()
+            let link = PostgreSQL.Proxy.Link()
+            await link.end()
+            let client = try await Socket.connect(toFirstOf: [.ipv4(.loopback(port: .init(port)))], io: io)
+            guard let listener = slot.take() else { return }
+            let accepted = try await listener.accept()
+            link.relay(accepted.connection, to: nil, on: PostgreSQL.Proxy.Board())
+            #expect(await Self.rest(of: client.reader) == [])
+        }
+
+        @Test func `a proxy that has closed takes no client`() async throws {
+            let proxy = try await PostgreSQL.Proxy(to: Self.configuration(host: "127.0.0.1"))
+            await proxy.close()
+            await #expect(throws: Socket.Unreachable.self) { try await Self.client(of: proxy, io: .platform()).close() }
         }
     }
 #endif

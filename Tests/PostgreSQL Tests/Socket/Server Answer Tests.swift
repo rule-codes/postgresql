@@ -439,6 +439,17 @@
             await server.close()
         }
 
+        @Test func `a database that is dropped without a close says so to its server`() async throws {
+            let server = try await Server()
+            let configuration = server.configuration
+            let client = Task { try await PostgreSQL.Database(configuration: configuration).write { _ throws(Refusal) in } }
+            let accepted = try await server.listener.accept()
+            let received = await Self.answer(with: [Self.opened, Self.began, Self.complete("COMMIT", status: "I")], on: accepted.connection) { [] }
+            try await client.value
+            #expect(received.suffix(5) == [UInt8(ascii: "X"), 0, 0, 0, 4])
+            await server.close()
+        }
+
         @Test func `a refusal at the start comes out with the server's code`() async throws {
             let refusal = Self.message("E", Array("SFATAL\0C28P01\0Mno\0\0".utf8))
             for error in try await [connecting([refusal]), connecting([refusal], tls: .required)] {

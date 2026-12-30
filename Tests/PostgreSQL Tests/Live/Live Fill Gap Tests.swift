@@ -179,9 +179,20 @@
 
             @Test func `a gap of the store does not stop the measurement`() async throws {
                 _ = try await PostgreSQL.Test.Database.database.execute(#"CREATE TABLE "two" ("flag" BOOLEAN PRIMARY KEY)"#)
-                let lines = try await PostgreSQL.Fill.Growth(target: "Server", size: 4).lines(on: PostgreSQL.Test.Database.database) {
-                    [.init(name: "GET /") { .init(bytes: 0) }]
-                }
+                var notes: [String] = []
+                let lines = try await PostgreSQL.Fill.Growth(target: "Server", size: 4).lines(
+                    on: PostgreSQL.Test.Database.database,
+                    requests: { [.init(name: "GET /") { .init(bytes: 7) }] },
+                    note: { notes.append($0) }
+                )
+                #expect(
+                    notes == [
+                        "fill 4: public.two: holds 2 of 4 rows: its unique constraints refuse the others",
+                        "request 4: GET /: answer of 7 bytes",
+                        "fill 8: public.two: holds 2 of 8 rows: its unique constraints refuse the others",
+                        "request 8: GET /: answer of 7 bytes",
+                    ]
+                )
                 #expect(lines.hasPrefix(#"{"target":"Server","growth":"GET /","size":4,"#))
             }
         #endif

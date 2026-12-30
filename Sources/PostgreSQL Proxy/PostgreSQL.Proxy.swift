@@ -16,7 +16,7 @@
         package final class Proxy: Sendable {
             package let configuration: PostgreSQL.Configuration
             private let accepting: Task<Void, Never>
-            private let state: Board
+            let state: Board
 
             package convenience init(to target: PostgreSQL.Configuration) async throws(PostgreSQL.Error) {
                 try await self.init(to: target, on: .ipv4(.loopback(port: 0)))
@@ -34,7 +34,6 @@
                 let address: Socket.Address?
                 do throws(Socket.Failure) { address = try listener.address } catch { address = nil }
                 guard case .ipv4(let bound)? = address else {
-                    await listener.close()
                     throw PostgreSQL.Error(kind: .connect, message: "the proxy's listener has no IPv4 address")
                 }
                 let port = bound.port
@@ -65,8 +64,7 @@
                 defer { state.links = [] }
                 return state.links
             }
-            for link in links { link.close() }
-            for link in links { await link.ended() }
+            for link in links { await link.end() }
         }
 
         package func hold() -> Hold {
@@ -80,14 +78,9 @@
         }
 
         package func close() async {
-            let links = state.lock.withLock { state in
-                defer { state.links = [] }
-                return state.links
-            }
-            for link in links { link.close() }
             accepting.cancel()
             await accepting.value
-            for link in links { await link.ended() }
+            await cut()
         }
 
         private static func accept(
@@ -107,8 +100,7 @@
                         }
                         let reception = state.lock.withLock { $0.reception }
                         switch reception {
-                        case .refused:
-                            await accepted.connection.close()
+                        case .refused: continue
 
                         case .unanswered:
                             let link = Link()
@@ -117,10 +109,7 @@
                             link.relay(accepted.connection, to: nil, on: state)
 
                         case .forwarded:
-                            guard let server = await Self.connect(upstream, io: io) else {
-                                await accepted.connection.close()
-                                continue
-                            }
+                            guard let server = await Self.connect(upstream, io: io) else { continue }
                             let link = Link()
                             state.lock.withLock { state in
                                 state.links.append(link)
@@ -129,7 +118,6 @@
                             link.relay(accepted.connection, to: server, on: state)
                         }
                     }
-                    await listener.close()
                 }
             }
         }
