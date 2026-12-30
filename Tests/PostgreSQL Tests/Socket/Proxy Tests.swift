@@ -152,6 +152,27 @@
             await proxy.close()
         }
 
+        @Test func `a server that still sends to a client that has left is read to its end, not left waiting`() async throws {
+            let (slot, port, io) = try await Self.listening()
+            let proxy = try await PostgreSQL.Proxy(to: Self.configuration(host: "127.0.0.1", port: port))
+            let hold = proxy.hold()
+            let client = try await Self.client(of: proxy, io: io)
+            var asking = client.writer
+            try await asking.write(Self.request.span)
+            await asking.close()
+            await client.reader.close()
+            guard let listener = slot.take() else { return }
+            let accepted = try await listener.accept()
+            await hold.arrived()
+            var writer = accepted.connection.writer
+            let bytes = [Byte](repeating: Byte(bitPattern: 0x20), count: 65_536)
+            for _ in 0..<200 { try await writer.write(bytes.span) }
+            await writer.close()
+            await hold.release()
+            await accepted.connection.reader.close()
+            await proxy.close()
+        }
+
         @Test func `a request for TLS is not held`() async throws {
             let board = PostgreSQL.Proxy.Board()
             board.lock.withLock { $0.hold = PostgreSQL.Proxy.Hold() }
