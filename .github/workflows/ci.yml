@@ -65,6 +65,15 @@ jobs:
             sh -c 'swift package resolve; status=$?; chmod -R a+rwX .build Package.resolved; exit $status'
           jq -r '.pins[] | "\(.identity) \(.state.branch // .state.version) \(.state.revision)"' Package.resolved
 
+      # Each test database a suite drops makes the server write every change of every database out, and with
+      # fsync the server then waits for the disk: one such wait took 26 s and ran a test past its time limit.
+      # Nothing on this server outlives the job.
+      - name: The server does not wait for the disk
+        run: |
+          set -eu
+          psql() { docker exec -u postgres "${{ job.services.postgres.id }}" psql -U swift -d swift_postgresql_test -v ON_ERROR_STOP=1 "$@"; }
+          psql -c "ALTER SYSTEM SET fsync = off" -c "SELECT pg_reload_conf()"
+
       - name: Require TLS on the server, with a certificate for localhost alone
         if: matrix.tls == 'verified'
         run: |
@@ -103,7 +112,7 @@ jobs:
         run: |
           docker run --rm --network host -v "$PWD:/package" -w /package \
             -e POSTGRES_HOST=localhost -e POSTGRES_PORT=5432 \
-            -e POSTGRES_USER=swift -e POSTGRES_PASSWORD=swift -e POSTGRES_DB=swift_postgresql_test \
+            -e POSTGRES_USER=swift -e POSTGRES_PASSWORD=swift -e POSTGRES_DB=swift_postgresql_test -e POSTGRES_FSYNC=off \
             -e POSTGRES_SSLMODE -e POSTGRES_SSLROOTCERT -e POSTGRES_TLS_MISMATCHED_HOST \
             mirror.gcr.io/library/swift:6.4-noble \
             sh -c 'echo "127.0.0.1 mismatched.test" >> /etc/hosts; swift test --traits Socket,Tagged; status=$?; chmod -R a+rwX .build; exit $status'
