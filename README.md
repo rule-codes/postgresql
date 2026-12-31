@@ -4,7 +4,7 @@ Use this package when your queries are written with sql and run against PostgreS
 
 Class: composition.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
@@ -13,7 +13,32 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "PostgreSQL SQL", package: "postgresql")`
 - `.product(name: "PostgreSQL", package: "postgresql")`
 - `.product(name: "PostgreSQL Migrations", package: "postgresql")`
+- `.product(name: "PostgreSQL Fill", package: "postgresql")`
 - `.product(name: "PostgreSQL Test Support", package: "postgresql")`
+
+Module `Async` here has the same name as the one of vapor/core; to use both, write:
+
+`.product(name: "Async", package: "core", moduleAliases: ["Async": "VaporAsync"])`
+
+Module `Either` here has the same name as the one of pointfreeco/swift-prelude; to use both, write:
+
+`.product(name: "Either", package: "swift-prelude", moduleAliases: ["Either": "PointFreeEither"])`
+
+Module `Path` here has the same name as the one of mxcl/path.swift; to use both, write:
+
+`.product(name: "Path", package: "path.swift", moduleAliases: ["Path": "MXPath"])`
+
+Module `Path` here has the same name as the one of mxcl/swift-sh, and no alias is known to build both into one app.
+
+Module `Storage` here has the same name as the one of supabase/supabase-swift; to use both, write:
+
+`.product(name: "Storage", package: "supabase-swift", moduleAliases: ["Storage": "SupabaseStorage"])`
+
+Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; to use both, write:
+
+`.product(name: "Tagged", package: "swift-tagged", moduleAliases: ["Tagged": "PointFreeTagged"])`
+
+Module `XML` here has the same name as the one of apple/swift-mmio, and no alias is known to build both into one app.
 
 ## Products
 
@@ -21,6 +46,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `PostgreSQL SQL` (library)
 - `PostgreSQL` (library)
 - `PostgreSQL Migrations` (library)
+- `PostgreSQL Fill` (library)
 - `PostgreSQL Test Support` (library)
 
 ## Traits
@@ -43,9 +69,9 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `PostgreSQL.Configuration` (struct)
 - `PostgreSQL.Configuration.Error` (enum)
 - `PostgreSQL.Configuration.Error.Part` (enum)
+- `PostgreSQL.Configuration.Host` (enum)
 - `PostgreSQL.Configuration.Source` (enum)
 - `PostgreSQL.Configuration.Source.Error` (struct)
-- `PostgreSQL.Configuration.Host` (enum)
 - `PostgreSQL.Configuration.TLS` (struct)
 - `PostgreSQL.Configuration.TLS.Certificate` (enum)
 - `PostgreSQL.Configuration.TLS.Mode` (enum)
@@ -64,6 +90,18 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `PostgreSQL.Notification.Stream` (struct)
 - `PostgreSQL.Notification.Stream.Iterator` (struct)
 - `PostgreSQL.Row` (struct)
+
+### PostgreSQL_Fill
+
+- `PostgreSQL.Fill` (struct)
+- `PostgreSQL.Fill.Gap` (struct)
+- `PostgreSQL.Fill.Growth` (struct)
+- `PostgreSQL.Fill.Growth.Answer` (struct)
+- `PostgreSQL.Fill.Growth.Column` (struct)
+- `PostgreSQL.Fill.Growth.Request` (struct)
+- `PostgreSQL.Fill.Growth.Unmeasured` (struct)
+- `PostgreSQL.Fill.Pin` (struct)
+- `PostgreSQL.Fill.Report` (struct)
 
 ### PostgreSQL_Migrations
 
@@ -87,6 +125,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `PostgreSQL.Dependence` (enum)
 - `PostgreSQL.Function` (struct)
 - `PostgreSQL.Handling` (enum)
+- `PostgreSQL.Identifier` (struct)
+- `PostgreSQL.Identifier.Error` (enum)
 - `PostgreSQL.Index` (enum)
 - `PostgreSQL.Isolation` (enum)
 - `PostgreSQL.JSON` (enum)
@@ -143,6 +183,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `PostgreSQL.Test` (enum)
 - `PostgreSQL.Test.Cancellation` (enum)
 - `PostgreSQL.Test.Database` (enum)
+- `PostgreSQL.Test.Database.Alone` (struct)
 - `PostgreSQL.Test.Database.Scope` (struct)
 
 ### PostgreSQL_Wire
