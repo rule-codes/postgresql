@@ -107,6 +107,7 @@
                             link.silence()
                             state.lock.withLock { $0.links.append(link) }
                             link.relay(accepted.connection, to: nil, on: state)
+                            state.linked.continuation.yield(link)
 
                         case .forwarded:
                             guard let server = await Self.connect(upstream, io: io) else { continue }
@@ -116,6 +117,7 @@
                                 state.forwarded += 1
                             }
                             link.relay(accepted.connection, to: server, on: state)
+                            state.linked.continuation.yield(link)
                         }
                     }
                 }

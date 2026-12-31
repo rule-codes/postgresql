@@ -91,19 +91,17 @@
     }
 
     extension `Proxy Tests` {
-        static func pause() async {
-            for _ in 0..<10_000 { await Task.yield() }
+        static func pause() async throws {
+            try await Task.sleep(for: .milliseconds(100))
         }
 
         static func client(of proxy: PostgreSQL.Proxy, io: IO<Socket.Capabilities>) async throws -> Socket.Connection {
             try await Socket.connect(toFirstOf: [.ipv4(.loopback(port: .init(proxy.configuration.port.value)))], io: io)
         }
 
-        static func link(of proxy: PostgreSQL.Proxy) async -> PostgreSQL.Proxy.Link {
-            while true {
-                if let link = proxy.state.lock.withLock({ $0.links.first }) { return link }
-                await Task.yield()
-            }
+        static func link(of proxy: PostgreSQL.Proxy) async throws -> PostgreSQL.Proxy.Link {
+            var links = proxy.state.linked.stream.makeAsyncIterator()
+            return try #require(await links.next())
         }
 
         static func rest(of reader: consuming Socket.Reader) async -> [UInt8] {
@@ -130,20 +128,20 @@
                 let writer = connection.writer
                 #expect(await Self.rest(of: connection.reader) == Self.request.map(\.bitPattern))
                 step("received")
-                await Self.pause()
+                try await Self.pause()
                 step("closed")
                 await writer.close()
             }()
             async let asked: Void = {
                 let client = try await Self.client(of: proxy, io: io)
                 var writer = client.writer
-                await Self.pause()
+                try await Self.pause()
                 step("sent")
                 try await writer.write(Self.request.span)
             }()
             await hold.arrived()
             step("arrived")
-            await Self.pause()
+            try await Self.pause()
             step("released")
             await hold.release()
             step("processed")
@@ -196,7 +194,7 @@
             }()
             let client = try await Self.client(of: proxy, io: io)
             let writer = client.writer
-            _ = await Self.link(of: proxy)
+            _ = try await Self.link(of: proxy)
             await proxy.cut()
             #expect(await Self.rest(of: client.reader) == [])
             #expect(try await served == [])
@@ -211,10 +209,11 @@
             guard let listener = slot.take() else { return }
             let accepted = try await listener.accept()
             let server = accepted.connection
-            let link = await Self.link(of: proxy)
+            let link = try await Self.link(of: proxy)
             await client.close()
-            while !link.relaying.withLock(\.isEnded) { await Task.yield() }
             for task in link.relaying.withLock(\.tasks) { await task.value }
+            let isEnded = link.relaying.withLock(\.isEnded)
+            #expect(isEnded)
             await server.close()
             await proxy.close()
         }
@@ -232,8 +231,8 @@
                 steps.withLock { $0.append("ended after \(received.count) bytes") }
             }()
             try await writer.write(Self.request.span)
-            _ = await Self.link(of: proxy)
-            await Self.pause()
+            _ = try await Self.link(of: proxy)
+            try await Self.pause()
             steps.withLock { $0.append("cut") }
             await proxy.cut()
             await heard

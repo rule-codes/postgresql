@@ -8,6 +8,7 @@
         final class Board: Sendable {
             // SAFETY: each use holds the lock for a few synchronous lines; no await inside.
             let lock = Mutex(State())
+            let linked = AsyncStream.makeStream(of: PostgreSQL.Proxy.Link.self, bufferingPolicy: .bufferingOldest(1))
         }
     }
 

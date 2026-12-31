@@ -19,12 +19,12 @@
                 try await slots.take(2)
                 try await withThrowingTaskGroup { group in
                     for _ in 0..<2 {
-                        group.addTask {
+                        group.addImmediateTask {
                             try await slots.take(2)
                             slots.give(2)
                         }
                     }
-                    for _ in 0..<1_000 { await Task.yield() }
+                    #expect(slots.permits.metrics.waiters == 1)
                     slots.give(2)
                     try await group.waitForAll()
                 }
