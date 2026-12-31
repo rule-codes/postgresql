@@ -150,6 +150,8 @@ extension `Configuration Tests` {
                     "POSTGRES_DB": "ci_db", "POSTGRES_SSLMODE": "verify-full", "POSTGRES_SSLROOTCERT": "/ca.pem",
                 ]
             )
+            var timeout = PostgreSQL.Configuration.Timeout()
+            timeout.connect = .seconds(60)
             #expect(
                 try configuration
                     == PostgreSQL.Configuration(
@@ -158,7 +160,8 @@ extension `Configuration Tests` {
                         user: "ci",
                         password: "pw",
                         database: "ci_db",
-                        tls: .verified(rootCertificates: [.file("/ca.pem")])
+                        tls: .verified(rootCertificates: [.file("/ca.pem")]),
+                        timeout: timeout
                     )
             )
         }

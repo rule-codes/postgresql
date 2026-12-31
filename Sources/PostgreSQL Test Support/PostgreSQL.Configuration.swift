@@ -14,6 +14,8 @@ extension PostgreSQL.Configuration {
             "POSTGRES_USER": environment["USER"] ?? "postgres",
             "POSTGRES_DB": "swift_postgresql_test",
         ]
-        return try Self(environment: assumed.merging(given) { _, given in given })
+        var configuration = try Self(environment: assumed.merging(given) { _, given in given })
+        configuration.timeout.connect = .seconds(60)
+        return configuration
     }
 }
