@@ -1,5 +1,5 @@
 extension PostgreSQL.Wire {
-    public enum Error: Swift.Error, Sendable, Hashable {
+    public enum Error: Swift.Error, Hashable {
         case length(Int)
         case type(UInt8)
         case malformed(String)

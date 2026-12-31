@@ -8,7 +8,7 @@ internal import Product_Macro
 
 extension PostgreSQL {
     @Memberwise
-    public struct Error: Swift.Error, Hashable, Sendable, CustomStringConvertible {
+    public struct Error: Swift.Error, Hashable, CustomStringConvertible {
         public var kind: Kind
 
         public var code: Code?

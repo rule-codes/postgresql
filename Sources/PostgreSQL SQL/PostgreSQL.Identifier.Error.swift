@@ -1,5 +1,5 @@
 extension PostgreSQL.Identifier {
-    public enum Error: Swift.Error, Hashable, Sendable, CustomStringConvertible {
+    public enum Error: Swift.Error, Hashable, CustomStringConvertible {
         case empty
 
         case long(String)

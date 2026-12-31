@@ -4,7 +4,7 @@
     public import PostgreSQL_SQL
 
     extension PostgreSQL.Schemas {
-        public enum Failure: Swift.Error, Equatable, Sendable {
+        public enum Failure: Swift.Error, Equatable {
             case path(found: String, wanted: [String])
             case shared(tables: [String])
             case database(ISO.`9075`.`3`.Error)

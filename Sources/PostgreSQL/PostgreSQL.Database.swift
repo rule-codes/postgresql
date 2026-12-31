@@ -7,7 +7,7 @@
     internal import Synchronization
 
     extension PostgreSQL {
-        public struct Database: ISO.`9075`.`3`.Database, Sendable {
+        public struct Database: ISO.`9075`.`3`.Database {
             package let engine: Engine
             let path: ISO.`9075`.`2`.Fragment?
 

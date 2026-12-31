@@ -1,7 +1,7 @@
 public import PostgreSQL_SQL
 
 extension PostgreSQL.Configuration.Source {
-    public struct Error: Swift.Error, Hashable, Sendable, CustomStringConvertible {
+    public struct Error: Swift.Error, Hashable, CustomStringConvertible {
         public let source: PostgreSQL.Configuration.Source
 
         public let reason: PostgreSQL.Configuration.Error

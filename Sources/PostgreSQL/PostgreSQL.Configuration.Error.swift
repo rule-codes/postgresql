@@ -2,7 +2,7 @@ public import IETF_RFC_3986
 public import PostgreSQL_SQL
 
 extension PostgreSQL.Configuration {
-    public enum Error: Swift.Error, Hashable, Sendable, CustomStringConvertible {
+    public enum Error: Swift.Error, Hashable, CustomStringConvertible {
         case missing(variable: String)
 
         case invalidPort(String)
