@@ -7,17 +7,18 @@
     import PostgreSQL_Proxy
     import PostgreSQL_Test_Support
     import SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: []))
+        @Suite(.serialized, .hang, .bug("https://github.com/rule-codes/Issues/issues/431"), .postgreSQL(setUp: []))
         struct `Live faults` {
             @Test(arguments: PostgreSQL.Fault.allCases)
             func `the database gets through the fault`(_ fault: PostgreSQL.Fault) async throws {
                 try await fault.check(configuration: PostgreSQL.Test.Database.database.configuration)
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test
             func `a cancelled task's statement ends at the server, and its connection serves the next request`() async throws {
                 try await PostgreSQL.Test.Cancellation.check(configuration: PostgreSQL.Test.Database.database.configuration)
             }
@@ -37,7 +38,7 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test
             func `a cancel request that arrives after its statement ended does not stop the next statement`() async throws {
                 let proxy = try await PostgreSQL.Proxy(to: PostgreSQL.Test.Database.database.configuration)
                 var configuration = proxy.configuration
@@ -76,15 +77,13 @@
                 configuration.poolSize = 1
                 configuration.timeout.statement = .milliseconds(500)
                 let database = try PostgreSQL.Database(configuration: configuration)
-                let start = ContinuousClock.now
                 let error = await #expect(throws: PostgreSQL.Error.self) {
                     try await database.read { connection throws(PostgreSQL.Error) in
-                        _ = try connection.failing { connection throws(ISO.`9075`.`3`.Error) in try connection.execute("SELECT pg_sleep(5)") }
+                        _ = try connection.failing { connection throws(ISO.`9075`.`3`.Error) in try connection.execute("SELECT pg_sleep(3600)") }
                     }
                 }
-                #expect(ContinuousClock.now - start < .seconds(3), "the timeout came, and the connection closed, well before the statement ended")
                 #expect(error?.kind == .timeout)
-                #expect(error?.statement == "SELECT pg_sleep(5)")
+                #expect(error?.statement == "SELECT pg_sleep(3600)")
                 let answer = try await database.read { connection in
                     try connection.fetchAll("SELECT 1") { row throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value in try row.value(at: 0) }
                 }
@@ -112,7 +111,7 @@
                 await database.close()
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test
             func `a read after the idle connections were closed gets a new connection and succeeds`() async throws {
                 let proxy = try await PostgreSQL.Proxy(to: PostgreSQL.Test.Database.database.configuration)
                 var configuration = proxy.configuration
@@ -137,7 +136,7 @@
                 await database.close()
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test
             func `a listener whose connection goes silent ends with an error`() async throws {
                 let proxy = try await PostgreSQL.Proxy(to: PostgreSQL.Test.Database.database.configuration)
                 var configuration = proxy.configuration
@@ -145,7 +144,6 @@
                 let listening = try PostgreSQL.Database(configuration: configuration)
                 let direct = try PostgreSQL.Test.Database.database
                 let channel = PostgreSQL.Notification.Channel(try PostgreSQL.Identifier("faults"))
-                let start = ContinuousClock.now
                 let error = await #expect(throws: ISO.`9075`.`3`.Error.self) {
                     try await listening.listen(on: channel) { stream throws(ISO.`9075`.`3`.Error) in
                         try await direct.write { connection throws(ISO.`9075`.`3`.Error) in
@@ -157,7 +155,6 @@
                         return try await iterator.next()
                     }
                 }
-                #expect(ContinuousClock.now - start < .seconds(10))
                 #expect("\(String(describing: error))".contains("did not answer"))
                 await proxy.close()
                 await listening.close()

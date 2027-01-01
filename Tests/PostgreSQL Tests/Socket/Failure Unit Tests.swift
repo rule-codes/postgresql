@@ -10,6 +10,7 @@
     import Socket
     import Socket_Event
     import SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import TLS
 
@@ -83,7 +84,7 @@
         }
 
         @Suite struct `A cancel request` {
-            @Test(.timeLimit(.minutes(1))) func `is sent once the server has closed its connection`() async throws {
+            @Test(.hang, .bug("https://github.com/rule-codes/Issues/issues/431")) func `is sent once the server has closed its connection`() async throws {
                 let io: IO<Socket.Capabilities> = try IO.platform()
                 let server = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
                 guard case .ipv4(let bound)? = try server.address else {
@@ -112,7 +113,7 @@
         }
 
         @Suite struct `A connection that a cancelled task asks for` {
-            @Test(.timeLimit(.minutes(1))) func `is a cancelled error, not a connect error`() async throws {
+            @Test(.hang) func `is a cancelled error, not a connect error`() async throws {
                 let io: IO<Socket.Capabilities> = try IO.platform()
                 let connecting = Task {
                     unsafe withUnsafeCurrentTask { unsafe $0?.cancel() }
@@ -124,7 +125,7 @@
         }
 
         @Suite struct `A cancel request that its server stops reading` {
-            @Test(.timeLimit(.minutes(1))) func `is an error`() async throws {
+            @Test(.hang) func `is an error`() async throws {
                 let io: IO<Socket.Capabilities> = try IO.platform()
                 let server = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
                 guard case .ipv4(let bound)? = try server.address else {
@@ -176,14 +177,14 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1))) func `is the address connected to, when the host's name is no domain name`() async throws {
+            @Test(.hang) func `is the address connected to, when the host's name is no domain name`() async throws {
                 let addresses = try await PostgreSQL.Link.addresses(configuration("127.0.0.1", mode: .required))
                 let reference = try PostgreSQL.Link.reference(configuration("my_host", mode: .required), addresses: addresses)
                 #expect("\(reference)".contains("127"), "\(reference)")
             }
 
             @Test(
-                .timeLimit(.minutes(1)),
+                .hang,
                 arguments: [
                     (String(repeating: "a", count: 64) + ".example", "the host \(String(repeating: "a", count: 64)).example: "),
                     ("no.such.host.invalid", "the host no.such.host.invalid was not found: "),
@@ -197,7 +198,7 @@
                 #expect(error?.message.hasPrefix(start) == true, "\(String(describing: error))")
             }
 
-            @Test(.timeLimit(.minutes(1))) func `of an unknown address version is an unsupported mechanism`() async throws {
+            @Test(.hang) func `of an unknown address version is an unsupported mechanism`() async throws {
                 let configuration = try configuration("[v1.fe80::a+en1]", mode: .required)
                 #expect(configuration.host.description == "[v1.fe80::a+en1]")
                 let dialled = await #expect(throws: PostgreSQL.Error.self) {
@@ -250,7 +251,7 @@
                 return trust.anchors.count
             }
 
-            @Test(.timeLimit(.minutes(1))) func `roots are the given ones, all of them, or else the platform's`() throws {
+            @Test(.hang) func `roots are the given ones, all of them, or else the platform's`() throws {
                 let two = PostgreSQL.Configuration.TLS.verified(rootCertificates: [.pem(Self.root), .pem(Self.root)])
                 #expect(try Self.anchors(two.verification()) == 2)
                 #expect(try Self.anchors(PostgreSQL.Configuration.TLS.required.verification()) == nil)
@@ -268,7 +269,7 @@
                 #expect(unread?.message.hasPrefix("the platform's trusted roots are unreadable: ") == true)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `is reached at an address of either version without a lookup`() async throws {
+            @Test(.hang) func `is reached at an address of either version without a lookup`() async throws {
                 let addresses = try await [
                     PostgreSQL.Link.addresses(configuration("127.0.0.1", mode: .disabled)),
                     PostgreSQL.Link.addresses(configuration("::1", mode: .disabled)),

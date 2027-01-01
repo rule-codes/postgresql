@@ -4,6 +4,7 @@
     import PostgreSQL
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private final class Tally {
@@ -26,7 +27,7 @@
     }
 
     extension `Live Tests` {
-        @Suite(.timeLimit(.minutes(1)), .postgreSQL(setUp: [#"CREATE TABLE "lent_items" ("id" INTEGER PRIMARY KEY)"#]))
+        @Suite(.hang, .postgreSQL(setUp: [#"CREATE TABLE "lent_items" ("id" INTEGER PRIMARY KEY)"#]))
         struct `Live Lent Connection Tests` {
             var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 

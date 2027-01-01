@@ -6,11 +6,12 @@
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
     import SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Live Tests` {
         @Suite(
-            .timeLimit(.minutes(1)),
+            .hang,
             .enabled(
                 if: ProcessInfo.processInfo.environment["POSTGRES_FSYNC"] != nil,
                 "POSTGRES_FSYNC states no setting of the server to check"

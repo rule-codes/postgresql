@@ -3,10 +3,11 @@
     import PostgreSQL_SQL
     @testable import PostgreSQL_Test_Support
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Live Tests` {
-        @Suite(.timeLimit(.minutes(1)), .postgreSQL())
+        @Suite(.hang, .postgreSQL())
         struct `Live fault reports` {
             struct Refused: Swift.Error, CustomStringConvertible { var description: String { "refused" } }
 

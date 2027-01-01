@@ -1,5 +1,7 @@
 #if Socket && !os(Windows)
     import Cardinal
+    import Clock
+    import Clock_Concurrency
     import ISO_9075_3
     import ISO_9075_2
     import PostgreSQL
@@ -8,11 +10,12 @@
     import SQL
     import SQL_Migrations
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Live Tests` {
         @Suite(
-            .timeLimit(.minutes(1)),
+            .hang,
             .serialized,
             .postgreSQL(setUp: [#"CREATE TABLE "writes" ("writer" BIGINT PRIMARY KEY)"#])
         )
@@ -32,14 +35,6 @@
                 }
                 guard case .int(let value)? = values.first else { return nil }
                 return value
-            }
-
-            static func waitUntil(_ condition: () -> Bool) async throws {
-                let deadline = ContinuousClock.now + .seconds(20)
-                while !condition() {
-                    guard ContinuousClock.now < deadline else { throw PostgreSQL.Error(kind: .timeout, message: "waited") }
-                    try await Task.sleep(for: .milliseconds(10))
-                }
             }
 
             @Test func `200 concurrent reads and writes over 10 connections all finish, every write stored once`() async throws {
@@ -85,39 +80,45 @@
             }
 
             @Test func `more work than connections waits, and gives up after the acquire timeout with an owned error`() async throws {
-                let pool = try pool(1, acquireTimeout: .milliseconds(500))
-                let holding = Atomic<Bool>(false)
+                let clock = Clock.Test()
+                var configuration = try database.configuration
+                configuration.poolSize = 1
+                configuration.timeout.acquire = .milliseconds(500)
+                let pool = try PostgreSQL.Database(configuration: configuration, clock: clock)
+                let (holding, held) = AsyncStream<Void>.makeStream()
                 let done = Atomic<Bool>(false)
+                defer { done.store(true, ordering: .releasing) }
                 let holder = Task {
+                    defer { held.finish() }
                     try await pool.read { connection in
-                        holding.store(true, ordering: .releasing)
-                        let deadline = ContinuousClock.now + .seconds(30)
-                        while !done.load(ordering: .acquiring), ContinuousClock.now < deadline {
+                        held.yield()
+                        while !done.load(ordering: .acquiring) {
                             _ = try connection.execute("SELECT pg_sleep(0.05)")
                         }
                     }
                 }
-                try await Self.waitUntil { holding.load(ordering: .acquiring) }
-                let start = ContinuousClock.now
-                let error = await #expect(throws: PostgreSQL.Error.self) {
+                for await _ in holding { break }
+                let waiting = Task {
                     try await pool.read { connection throws(PostgreSQL.Error) in _ = try connection.failing { connection throws(ISO.`9075`.`3`.Error) in try connection.execute("SELECT 1") } }
                 }
-                let waited = ContinuousClock.now - start
+                try await clock.asleep()
+                await clock.advance(by: .milliseconds(500))
+                let error = await #expect(throws: PostgreSQL.Error.self) { try await waiting.value }
                 done.store(true, ordering: .releasing)
                 #expect(error?.kind == .timeout)
-                #expect(waited >= .milliseconds(450))
                 try await holder.value
                 await pool.close()
 
                 let patient = try self.pool(1)
-                let queued = Atomic<Bool>(false)
+                let (queued, queue) = AsyncStream<Void>.makeStream()
                 let second = Task {
+                    defer { queue.finish() }
                     try await patient.read { connection in
-                        queued.store(true, ordering: .releasing)
+                        queue.yield()
                         _ = try connection.execute("SELECT pg_sleep(0.2)")
                     }
                 }
-                try await Self.waitUntil { queued.load(ordering: .acquiring) }
+                for await _ in queued { break }
                 try await patient.read { connection in _ = try connection.execute("SELECT 1") }
                 try await second.value
                 await patient.close()
@@ -125,17 +126,19 @@
 
             @Test func `a task cancelled while it holds a connection gives it back clean`() async throws {
                 let pool = try pool(1)
-                let backend = Atomic<Int64>(0)
+                let (backends, backend) = AsyncStream<Int64>.makeStream()
                 let task = Task {
+                    defer { backend.finish() }
                     try await pool.write { connection throws(PostgreSQL.Error) in
                         try connection.failing { connection throws(ISO.`9075`.`3`.Error) in
                             _ = try connection.execute(#"INSERT INTO "writes" ("writer") VALUES (-1)"#)
-                            backend.store(try Self.int(connection, "SELECT pg_backend_pid()") ?? -1, ordering: .releasing)
+                            backend.yield(try Self.int(connection, "SELECT pg_backend_pid()") ?? -1)
                             _ = try connection.execute("SELECT pg_sleep(0.5)")
                         }
                     }
                 }
-                try await Self.waitUntil { backend.load(ordering: .acquiring) != 0 }
+                var started = backends.makeAsyncIterator()
+                let first = try #require(await started.next())
                 task.cancel()
                 let error = await #expect(throws: PostgreSQL.Error.self) { try await task.value }
                 #expect(error?.kind == .cancelled)
@@ -147,7 +150,7 @@
                         try Self.int(connection, #"SELECT count(*) FROM "writes" WHERE "writer" = -1"#)
                     )
                 }
-                #expect(pid == backend.load(ordering: .acquiring), "the next caller has the same connection")
+                #expect(pid == first, "the next caller has the same connection")
                 #expect(transaction == 0, "no transaction is open on it")
                 #expect(kept == 0, "the cancelled write was rolled back")
                 await pool.close()
@@ -155,22 +158,21 @@
 
             @Test func `a connection killed mid-call fails that call with an owned error, and the next call succeeds`() async throws {
                 let pool = try pool(2)
-                let backend = Atomic<Int64>(0)
+                let (backends, backend) = AsyncStream<Int64>.makeStream()
                 let victim = Task {
+                    defer { backend.finish() }
                     try await pool.write { connection throws(PostgreSQL.Error) in
                         try connection.failing { connection throws(ISO.`9075`.`3`.Error) in
-                            backend.store(try Self.int(connection, "SELECT pg_backend_pid()") ?? -1, ordering: .releasing)
-                            _ = try connection.execute("SELECT pg_sleep(10)")
+                            backend.yield(try Self.int(connection, "SELECT pg_backend_pid()") ?? -1)
+                            _ = try connection.execute("SELECT pg_sleep(3600)")
                         }
                     }
                 }
-                try await Self.waitUntil { backend.load(ordering: .acquiring) != 0 }
-                let killed = backend.load(ordering: .acquiring)
+                var started = backends.makeAsyncIterator()
+                let killed = try #require(await started.next())
                 _ = try await database.execute("SELECT pg_terminate_backend(CAST(\(ISO.`9075`.`2`.Value.int(killed)) AS INTEGER))")
-                let start = ContinuousClock.now
                 let error = await #expect(throws: PostgreSQL.Error.self) { try await victim.value }
                 #expect(error?.kind == .closed)
-                #expect(ContinuousClock.now - start < .seconds(5), "the call failed when its connection died, not after its sleep")
 
                 let next = try await pool.read { connection in try Self.int(connection, "SELECT pg_backend_pid()") }
                 #expect(next != nil && next != killed, "the next call runs on a new connection")

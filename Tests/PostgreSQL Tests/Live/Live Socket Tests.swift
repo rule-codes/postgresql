@@ -4,11 +4,12 @@
     import ISO_9075_3
     import PostgreSQL
     import PostgreSQL_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Live Tests` {
         @Suite(
-            .timeLimit(.minutes(1)),
+            .hang,
             .enabled(
                 if: FileManager.default.fileExists(
                     atPath: "\(PostgreSQL.Configuration.defaultSocketDirectory)/.s.PGSQL.5432"

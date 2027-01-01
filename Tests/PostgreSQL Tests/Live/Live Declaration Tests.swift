@@ -6,6 +6,7 @@
     import PostgreSQL_Test_Support
     import SQL
     import SQL_Macros
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     #if Tagged
@@ -17,7 +18,7 @@
     }
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
+        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema))
         struct `Live declarations` {
             var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 

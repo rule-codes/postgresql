@@ -6,11 +6,12 @@
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
     import SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Time
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: []))
+        @Suite(.serialized, .hang, .postgreSQL(setUp: []))
         struct `Live array decoding` {
             func read<Element: SQL.Query.Bindable & SQL.Query.Decodable>(
                 _ sql: ISO.`9075`.`2`.Fragment,

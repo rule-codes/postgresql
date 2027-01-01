@@ -6,6 +6,7 @@
     import PostgreSQL_SQL
     import PostgreSQL_Wire
     import Stream
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Engine Tests` {
@@ -90,7 +91,7 @@
                 #expect(configuration.parameters.first { $0.name == "idle_in_transaction_session_timeout" }?.value == written)
             }
 
-            @Test(.timeLimit(.minutes(1)), arguments: [Duration.seconds(Int64.max), .seconds(1 << 32), .seconds((1 << 32) + 1)])
+            @Test(.hang, arguments: [Duration.seconds(Int64.max), .seconds(1 << 32), .seconds((1 << 32) + 1)])
             func `waits for a time of any length, and ends with its task`(time: Duration) async {
                 let waiting = Task { await PostgreSQL.Database.Engine.pauses(for: time) }
                 waiting.cancel()
@@ -132,25 +133,25 @@
                 return String(text[try #require(text.firstRange(of: ",r=")).upperBound...])
             }
 
-            @Test(.timeLimit(.minutes(1))) func `is prepared with SASLprep`() throws {
+            @Test(.hang) func `is prepared with SASLprep`() throws {
                 #expect(try PostgreSQL.Link.Scram(user: "app", password: "I\u{AD}X").password.value == "IX")
                 #expect(try PostgreSQL.Link.Scram(user: "app", password: "pass 🔑").password.value == "pass 🔑")
             }
 
-            @Test(.timeLimit(.minutes(1))) func `goes with a nonce that no other exchange has`() throws {
+            @Test(.hang) func `goes with a nonce that no other exchange has`() throws {
                 let nonces = try (0..<8).map { _ in try Self.nonce(of: PostgreSQL.Link.Scram(user: "app", password: "p")) }
                 #expect(Set(nonces).count == 8)
                 #expect(nonces.allSatisfy { $0.utf8.count == 24 })
             }
 
-            @Test(.timeLimit(.minutes(1))) func `is not sent for a challenge that leaves out the client's nonce`() throws {
+            @Test(.hang) func `is not sent for a challenge that leaves out the client's nonce`() throws {
                 var scram = try PostgreSQL.Link.Scram(user: "app", password: "p")
                 let error = #expect(throws: PostgreSQL.Error.self) { try scram.answer([Byte](utf8: "r=another,s=QSXCR+Q6sek8bf92,i=4096")) }
                 #expect(error?.kind == .authentication)
                 #expect(error?.message.hasPrefix("the server's SCRAM challenge: ") == true)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `has to be proven by the server, after its challenge`() throws {
+            @Test(.hang) func `has to be proven by the server, after its challenge`() throws {
                 var scram = try PostgreSQL.Link.Scram(user: "", password: "p")
                 #expect(String(decoding: scram.initial.map(\.bitPattern), as: UTF8.self).contains("n=*,"))
                 let signature = [Byte](utf8: "v=" + String(repeating: "A", count: 43) + "=")
@@ -164,7 +165,7 @@
                 #expect(unread?.message.hasPrefix("the server's SCRAM outcome: ") == true)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `that SASLprep prohibits is an authentication error`() {
+            @Test(.hang) func `that SASLprep prohibits is an authentication error`() {
                 #expect(throws: PostgreSQL.Error.self) { try PostgreSQL.Link.Scram(user: "app", password: "a\u{7}b") }
             }
         }

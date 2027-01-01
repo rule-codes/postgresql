@@ -7,9 +7,10 @@
     import PostgreSQL_Test_Support
     import SQL
     import SQL_Migrations
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.postgreSQL(), .timeLimit(.minutes(1)))
+    @Suite(.postgreSQL(), .hang)
     struct `Live Fill Gap Tests` {
         static func fill(
             size: Cardinal = 4,

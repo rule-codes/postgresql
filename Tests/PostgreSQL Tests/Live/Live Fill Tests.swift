@@ -5,6 +5,7 @@
     import PostgreSQL_Fill
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension PostgreSQL.Fill {
@@ -27,7 +28,7 @@
                     #"CREATE TABLE "below" ("id" INTEGER PRIMARY KEY, "of" INTEGER NOT NULL REFERENCES "refused")"#,
                 ]
             ),
-            .timeLimit(.minutes(1))
+            .hang
         )
         struct Test {
             static let owner = "11111111-2222-4333-8444-555555555555"

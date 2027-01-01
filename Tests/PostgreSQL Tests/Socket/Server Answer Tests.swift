@@ -11,10 +11,11 @@
     import Socket
     import Socket_Event
     import Stream
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Failure Tests` {
-        @Suite(.timeLimit(.minutes(1))) struct `A server that answers as a script says` {
+        @Suite(.hang) struct `A server that answers as a script says` {
             func connecting(
                 _ replies: [[UInt8]],
                 tls: PostgreSQL.Configuration.TLS = .disabled
@@ -702,7 +703,7 @@
             return isIdle
         }
 
-        @Test(arguments: [Duration.seconds(30), Duration(attoseconds: .max)])
+        @Test(.bug("https://github.com/rule-codes/Issues/issues/431"), arguments: [Duration.seconds(30), Duration(attoseconds: .max)])
         func `a cancelled statement that the server ends keeps its connection`(patience: Duration) async throws {
             var server = try await Server()
             server.configuration.timeout.cancel = patience

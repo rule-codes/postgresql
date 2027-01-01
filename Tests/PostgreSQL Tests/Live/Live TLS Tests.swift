@@ -5,11 +5,12 @@
     import PostgreSQL
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Live Tests` {
         @Suite(
-            .timeLimit(.minutes(1)),
+            .hang,
             .serialized,
             .enabled(
                 if: ProcessInfo.processInfo.environment["POSTGRES_TLS_MISMATCHED_HOST"] != nil,

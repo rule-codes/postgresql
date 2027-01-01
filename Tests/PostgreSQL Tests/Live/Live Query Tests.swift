@@ -6,11 +6,12 @@
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
     import SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Time
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema + Fixtures.seed))
+        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema + Fixtures.seed))
         struct `Live queries` {
             typealias Score = Fixtures.Score
             typealias Article = Fixtures.Article

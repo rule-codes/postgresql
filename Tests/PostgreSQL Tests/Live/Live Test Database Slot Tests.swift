@@ -1,10 +1,11 @@
 #if Socket && !os(Windows)
     import PostgreSQL_SQL
     import PostgreSQL_Scratch
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Live Tests` {
-        @Suite(.timeLimit(.minutes(1))) struct `Test database slots` {
+        @Suite(.hang) struct `Test database slots` {
             @Test func `a taker of more slots than there are that is cancelled gives back the ones it had, and its turn`() async throws {
                 let slots = PostgreSQL.Scratch.Slots(limit: 1)
                 let taking = Task { try await slots.take(2) }

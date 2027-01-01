@@ -12,7 +12,7 @@
 
             static let products = ["PostgreSQL_SQL", "PostgreSQL", "PostgreSQL_Test_Support"]
 
-            @Test(.timeLimit(.minutes(30)))
+            @Test(.timeLimit(.minutes(30)), .bug("https://github.com/rule-codes/Issues/issues/431"))
             func `names no module of the engine, with every trait on`() throws {
                 let graphs = try Self.dumpSymbolGraphs()
                 let files = try FileManager.default.contentsOfDirectory(atPath: graphs.path)

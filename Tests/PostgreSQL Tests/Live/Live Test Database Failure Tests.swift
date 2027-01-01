@@ -8,6 +8,7 @@
     @testable import PostgreSQL_Test_Support
     import SQL
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Live Tests` {
@@ -27,7 +28,7 @@
 
     extension `Live Tests` {
         @Suite(
-            .timeLimit(.minutes(1)),
+            .hang,
             .enabled("POSTGRES_HOST is unset and no PostgreSQL server answers at the default address") {
                 try await `Live Tests`.isServed()
             }

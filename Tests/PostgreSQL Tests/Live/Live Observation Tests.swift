@@ -7,6 +7,7 @@
     import PostgreSQL_Test_Support
     import SQL
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Live Tests` {
@@ -14,7 +15,7 @@
         struct `Live observations` {
             typealias Account = Fixtures.Account
 
-            @Test(.timeLimit(.minutes(1))) func `an observer is told each statement with its text and rows`() async throws {
+            @Test(.hang) func `an observer is told each statement with its text and rows`() async throws {
                 // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let observed = Mutex<[SQL.Observation]>([])
                 let database = try PostgreSQL.Database(
@@ -41,7 +42,7 @@
                 #expect(observations.allSatisfy { $0.failure == nil })
             }
 
-            @Test(.timeLimit(.minutes(1))) func `an observer is told a failed statement with its failure`() async throws {
+            @Test(.hang) func `an observer is told a failed statement with its failure`() async throws {
                 // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let observed = Mutex<[SQL.Observation]>([])
                 let database = try PostgreSQL.Database(
@@ -59,7 +60,7 @@
                 #expect(failed?.failure?.contains("no such table") == true)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `an observer is told a statement that ran out of time`() async throws {
+            @Test(.hang) func `an observer is told a statement that ran out of time`() async throws {
                 // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let observed = Mutex<[SQL.Observation]>([])
                 var configuration = try PostgreSQL.Test.Database.database.configuration
@@ -79,7 +80,7 @@
                 #expect((slept?.duration ?? .zero) >= .milliseconds(900))
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a statement over its bound is logged, one within it is not`() async throws {
+            @Test(.hang) func `a statement over its bound is logged, one within it is not`() async throws {
                 // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let logged = Mutex<[String]>([])
                 let database = try PostgreSQL.Database(configuration: try PostgreSQL.Test.Database.database.configuration)
@@ -102,7 +103,7 @@
                 #expect(selects.first?.contains("gave 2 rows") == true)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a failed statement and one that ran out of time are each logged once, within the bound or not`() async throws {
+            @Test(.hang) func `a failed statement and one that ran out of time are each logged once, within the bound or not`() async throws {
                 // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let logged = Mutex<[String]>([])
                 var configuration = try PostgreSQL.Test.Database.database.configuration
@@ -124,7 +125,7 @@
                 #expect(lines.allSatisfy { $0.hasPrefix("postgresql: a statement failed with 0 rows in ") })
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a tally adds up each statement by its text, without its values, and starts again once taken`() async throws {
+            @Test(.hang) func `a tally adds up each statement by its text, without its values, and starts again once taken`() async throws {
                 let tally = SQL.Tally()
                 let database = try PostgreSQL.Database(configuration: try PostgreSQL.Test.Database.database.configuration, observer: { tally.add($0) })
                 for owner in ["ada of the tally", "bob of the tally"] {
@@ -143,7 +144,7 @@
                 #expect(tally.take(10).isEmpty)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `an observer is told how long a read waited for the one connection`() async throws {
+            @Test(.hang) func `an observer is told how long a read waited for the one connection`() async throws {
                 // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let waited = Mutex<[Duration]>([])
                 var configuration = try PostgreSQL.Test.Database.database.configuration

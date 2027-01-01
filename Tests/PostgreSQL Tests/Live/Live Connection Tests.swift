@@ -10,10 +10,11 @@
     import PostgreSQL_Wire
     import SQL
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
+        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema))
         struct `Live connections` {
             typealias Score = Fixtures.Score
 
@@ -87,7 +88,7 @@
                 await impatient.close()
             }
 
-            @Test func `the server ends a transaction that sits idle past its limit`() async throws {
+            @Test(.bug("https://github.com/rule-codes/Issues/issues/431")) func `the server ends a transaction that sits idle past its limit`() async throws {
                 var configuration = try database.configuration
                 configuration.timeout.idle = .seconds(1)
                 configuration.poolSize = 1

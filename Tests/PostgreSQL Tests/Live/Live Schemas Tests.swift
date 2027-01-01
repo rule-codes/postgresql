@@ -1,5 +1,7 @@
 #if Socket && !os(Windows)
     import Cardinal
+    import Clock
+    import Clock_Concurrency
     import ISO_9075_2
     import ISO_9075_3
     import PostgreSQL
@@ -9,10 +11,11 @@
     import SQL
     import SQL_Migrations
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension PostgreSQL.Schemas {
-        @Suite(.postgreSQL(setUp: []), .timeLimit(.minutes(1)))
+        @Suite(.postgreSQL(setUp: []), .hang)
         struct Test {
             static func searching(_ schemas: PostgreSQL.Schemas) throws -> PostgreSQL.Database {
                 var configuration = try PostgreSQL.Test.Database.database.configuration
@@ -119,13 +122,6 @@
             await database.close()
         }
 
-        struct Stopped: Clock {
-            var now: ContinuousClock.Instant { ContinuousClock.now }
-            var minimumResolution: Duration { .zero }
-
-            func sleep(until deadline: ContinuousClock.Instant, tolerance: Duration?) async throws { throw CancellationError() }
-        }
-
         @Test(arguments: [1, 3])
         func `an install gives up after its attempts, and when its wait is cancelled, with the server's error`(attempts: Int) async throws {
             let tried = Atomic<Int>(0)
@@ -136,8 +132,16 @@
             }
             let schemas = PostgreSQL.Schemas([.init(try .init("shelves"), deadlocking)])
             let database = try Self.searching(schemas)
+            let clock = Clock.Test()
+            let installing = Task {
+                try await schemas.install(on: database, attempts: Cardinal(UInt(attempts)), clock: clock)
+            }
+            if attempts > 1 {
+                try await clock.asleep()
+                installing.cancel()
+            }
             let error = await #expect(throws: PostgreSQL.Schemas.Failure.self) {
-                try await schemas.install(on: database, attempts: Cardinal(UInt(attempts)), clock: Stopped())
+                try await installing.value
             }
             guard case .database(let reason)? = error else {
                 Issue.record("\(String(describing: error))")

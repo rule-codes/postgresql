@@ -8,12 +8,13 @@
     import PostgreSQL_Test_Support
     import SQL
     import SQL_Migrations
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private struct Refusal: Swift.Error, Equatable {}
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
+        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema))
         struct `Live failures` {
             typealias Score = Fixtures.Score
 

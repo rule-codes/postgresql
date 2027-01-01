@@ -74,6 +74,8 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
         .package(url: "https://github.com/rule-codes/linux-kernel", branch: "main"),
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
+        .package(url: "https://github.com/rule-codes/clock", branch: "main"),
     ],
     targets: [
         // PostgreSQL's frontend/backend protocol: its messages, the framing of a byte stream, the start-up and query
@@ -325,6 +327,9 @@ let package = Package(
                 .product(name: "Difference", package: "difference"),
                 .product(name: "IETF RFC 4013", package: "ietf-rfc-4013", condition: socket),
                 .product(name: "TLS", package: "tls", condition: socket),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
+                .product(name: "Clock", package: "clock", condition: socket),
+                .product(name: "Clock Concurrency", package: "clock", condition: socket),
             ]
         ),
     ],

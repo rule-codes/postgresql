@@ -4,10 +4,11 @@
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
     import SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: []))
+        @Suite(.serialized, .hang, .postgreSQL(setUp: []))
         struct `Live math` {
             func near(_ expression: some SQL.Query.Expression<Double>, _ expected: Double) async throws {
                 let value = try await Fixtures.value(of: expression)

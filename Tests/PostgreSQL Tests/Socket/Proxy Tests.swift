@@ -12,9 +12,14 @@
     import Socket_Event
     import Stream
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(1))) struct `Proxy Tests` {
+    @Suite(.hang, .bug("https://github.com/rule-codes/Issues/issues/431")) struct `Proxy Tests` {
+        static func pause() async throws {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+
         static func configuration(host: String, port: UInt16 = 1) throws -> PostgreSQL.Configuration {
             PostgreSQL.Configuration(host: try .init(host), port: .init(port), user: "u", database: "d", poolSize: 1)
         }
@@ -46,11 +51,9 @@
         func `a client of a server out of reach is closed, not left waiting`(host: String) async throws {
             let proxy = try await PostgreSQL.Proxy(to: Self.configuration(host: host))
             var configuration = proxy.configuration
-            configuration.timeout.connect = .seconds(50)
+            configuration.timeout.connect = .seconds(3600)
             let database = try PostgreSQL.Database(configuration: configuration)
-            let start = ContinuousClock.now
             await #expect(throws: ISO.`9075`.`3`.Error.self) { try await database.execute("SELECT 1") }
-            #expect(ContinuousClock.now - start < .seconds(40), "the client waited for its limit of time")
             #expect(proxy.forwarded == 0)
             await database.close()
             await proxy.close()
@@ -91,10 +94,6 @@
     }
 
     extension `Proxy Tests` {
-        static func pause() async throws {
-            try await Task.sleep(for: .milliseconds(100))
-        }
-
         static func client(of proxy: PostgreSQL.Proxy, io: IO<Socket.Capabilities>) async throws -> Socket.Connection {
             try await Socket.connect(toFirstOf: [.ipv4(.loopback(port: .init(proxy.configuration.port.value)))], io: io)
         }

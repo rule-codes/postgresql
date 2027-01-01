@@ -8,6 +8,7 @@
     import ISO_9945_Kernel_Process
     import SQL
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     let seeds = Atomic<Int>(0)
@@ -46,7 +47,7 @@
     }
 
     extension `Live Tests`.`Live test databases` {
-        @Test(.alone, .timeLimit(.minutes(1)))
+        @Test(.alone, .hang)
         func `a test that runs alone leaves no test database slot for another`() async {
             await #expect(throws: Async.Semaphore.Error.timeout) {
                 try await PostgreSQL.Scratch.slots.permits.wait(timeout: .milliseconds(10))
@@ -54,7 +55,7 @@
             }
         }
 
-        @Suite(.timeLimit(.minutes(1))) struct `Each test` {
+        @Suite(.hang) struct `Each test` {
             @Test(arguments: 0..<4)
             func `gets the seeded rows in a database of its own`(_ index: Int) async throws {
                 let database = try PostgreSQL.Test.Database.database
@@ -67,7 +68,7 @@
                 #expect(database.configuration.database != PostgreSQL.Test.Database.template?.name)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `reads at one moment for all statements of a read`() async throws {
+            @Test func `reads at one moment for all statements of a read`() async throws {
                 let levels = try await PostgreSQL.Test.Database.database.read { connection in
                     try connection.fetchAll("SHOW transaction_isolation") { row throws(ISO.`9075`.`3`.Error) in try row.value(at: 0) }
                 }
@@ -75,21 +76,21 @@
             }
         }
 
-        @Suite(.timeLimit(.minutes(1))) struct `The seed` {
+        @Suite(.hang) struct `The seed` {
             @Test func `ran once for every suite under the one that carries the trait`() async throws {
                 #expect(try await `Live Tests`.`Live test databases`.count(on: try PostgreSQL.Test.Database.database) == 2)
                 #expect(seeds.load(ordering: .sequentiallyConsistent) == 1)
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a test may drop its database, and its scope then finds nothing to drop`() async throws {
+        @Test(.hang) func `a test may drop its database, and its scope then finds nothing to drop`() async throws {
             let name = try PostgreSQL.Test.Database.database.configuration.database
             #expect(try await Self.names().contains(name))
             try await PostgreSQL.Test.Database.drop()
             #expect(!(try await Self.names().contains(name)))
         }
 
-        @Test(.timeLimit(.minutes(1))) func `the sweep drops the test databases of this host's processes that are gone, and no other`() async throws {
+        @Test(.hang) func `the sweep drops the test databases of this host's processes that are gone, and no other`() async throws {
             let random = UInt32.random(in: .min ... .max)
             let orphan = ISO.`9075`.`2`.Identifier("scratch_h\(PostgreSQL.Scratch.machine)_p\(Int32.max)_\(random)")
             let foreign = ISO.`9075`.`2`.Identifier("scratch_h\(Self.otherHost)_p\(Int32.max)_\(random)")
@@ -113,7 +114,7 @@
     }
 
     extension `Live Tests` {
-        @Suite(.timeLimit(.minutes(1))) struct `Outside a test database` {
+        @Suite(.hang) struct `Outside a test database` {
             @Test func `there is no database to use and none to drop`() async {
                 #expect(throws: PostgreSQL.Error.self) { try PostgreSQL.Test.Database.database }
                 let error = await #expect(throws: PostgreSQL.Error.self) { try await PostgreSQL.Test.Database.drop() }
@@ -121,7 +122,7 @@
             }
         }
 
-        @Suite(.timeLimit(.minutes(1))) struct `Test database names` {
+        @Suite(.hang) struct `Test database names` {
             @Test func `an owner is read only from a whole name`() {
                 #expect(PostgreSQL.Scratch.owner(of: "scratch_h0123abcd_p12_0")?.machine == "0123abcd")
                 #expect(PostgreSQL.Scratch.owner(of: "scratch_h0123abcd_p12_0")?.process.rawValue == 12)
@@ -149,7 +150,7 @@
 
 #if Socket && !os(Windows)
     extension `Live Tests`.`Live test databases` {
-        @Suite(.timeLimit(.minutes(1))) struct `Schemas` {
+        @Suite(.hang) struct `Schemas` {
             @Test
             func `a connection looks names up in the configuration's schemas, in order`() async throws {
                 var configuration = try PostgreSQL.Test.Database.database.configuration

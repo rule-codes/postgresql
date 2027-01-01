@@ -5,11 +5,12 @@
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
     import SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Time
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
+        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema))
         struct `Live functions` {
             typealias Sample = Fixtures.Sample
             typealias Account = Fixtures.Account

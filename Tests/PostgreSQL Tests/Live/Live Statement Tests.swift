@@ -6,10 +6,11 @@
     import PostgreSQL_SQL
     import PostgreSQL_Test_Support
     import SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
+        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema))
         struct `Live statements` {
             typealias Account = Fixtures.Account
 
@@ -54,7 +55,7 @@
     }
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
+        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema))
         struct `Live transactions` {
             typealias Account = Fixtures.Account
 
@@ -111,7 +112,7 @@
     }
 
     extension `Live Tests` {
-        @Suite(.serialized, .timeLimit(.minutes(1)), .postgreSQL(setUp: Fixtures.schema))
+        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema))
         struct `Live cursors` {
             typealias Score = Fixtures.Score
 

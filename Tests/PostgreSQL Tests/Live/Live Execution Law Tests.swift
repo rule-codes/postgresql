@@ -8,11 +8,12 @@
     import SQL_Macros
     import SQL_Migrations
     import SQL_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension PostgreSQL.Database {
         @Suite struct Test {
-            @Suite(.timeLimit(.minutes(1)), .postgreSQL(setUp: []))
+            @Suite(.hang, .postgreSQL(setUp: []))
             struct Integration {}
         }
     }
