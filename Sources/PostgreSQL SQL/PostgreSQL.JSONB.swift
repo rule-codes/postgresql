@@ -31,7 +31,7 @@ extension PostgreSQL.JSONB: SQL.Query.Representable {
 extension PostgreSQL.JSONB: SQL.Query.Bindable {
     public var parameter: ISO.`9075`.`2`.Value {
         do throws(EncodingError) {
-            return .json(try JSON(encoding: document).serialize(keys: .sorted, as: [UInt8].self).map(Byte.init(bitPattern:)))
+            return .json(try JSON(encoding: document).serialize(keys: .sorted, as: [Byte].self))
         } catch {
             return .invalid(ISO.`9075`.`2`.Value.Failure(error))
         }
