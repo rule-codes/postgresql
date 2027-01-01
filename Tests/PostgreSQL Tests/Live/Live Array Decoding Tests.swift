@@ -11,7 +11,7 @@
     import Time
 
     extension `Live Tests` {
-        @Suite(.serialized, .hang, .postgreSQL(setUp: []))
+        @Suite(.hang, .postgreSQL(setUp: []))
         struct `Live array decoding` {
             func read<Element: SQL.Query.Bindable & SQL.Query.Decodable>(
                 _ sql: ISO.`9075`.`2`.Fragment,

@@ -19,7 +19,7 @@
     }
 
     extension `Live Tests` {
-        @Suite(.serialized, .hang, .postgreSQL(setUp: []))
+        @Suite(.hang, .postgreSQL(setUp: []))
         struct `Live pool` {
             static func database(
                 connections: Cardinal = 1,

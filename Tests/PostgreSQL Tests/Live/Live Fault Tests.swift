@@ -11,7 +11,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .hang, .bug("https://github.com/rule-codes/Issues/issues/431"), .postgreSQL(setUp: []))
+        @Suite(.hang, .bug("https://github.com/rule-codes/Issues/issues/431"), .postgreSQL(setUp: []))
         struct `Live faults` {
             @Test(arguments: PostgreSQL.Fault.allCases)
             func `the database gets through the fault`(_ fault: PostgreSQL.Fault) async throws {

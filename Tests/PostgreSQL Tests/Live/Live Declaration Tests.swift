@@ -18,7 +18,7 @@
     }
 
     extension `Live Tests` {
-        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema))
+        @Suite(.hang, .postgreSQL(setUp: Fixtures.schema))
         struct `Live declarations` {
             var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 

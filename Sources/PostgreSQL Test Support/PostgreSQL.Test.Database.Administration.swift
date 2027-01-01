@@ -55,13 +55,17 @@
             return try PostgreSQL.Database(configuration: named)
         }
 
-        func sweep() async throws(PostgreSQL.Error) {
-            let names = try await connection.read { connection throws(PostgreSQL.Error) in
+        func names() async throws(PostgreSQL.Error) -> [Swift.String] {
+            let values = try await connection.read { connection throws(PostgreSQL.Error) in
                 try Self.converted { () throws(ISO.`9075`.`3`.Error) in
                     try connection.fetchAll("SELECT datname FROM pg_database") { row throws(ISO.`9075`.`3`.Error) in try row.value(at: 0) }
                 }
             }
-            for case .text(let name) in names where PostgreSQL.Scratch.isOrphaned(name) {
+            return values.compactMap { value in if case .text(let name) = value { name } else { nil } }
+        }
+
+        func sweep() async throws(PostgreSQL.Error) {
+            for name in try await names() where PostgreSQL.Scratch.isOrphaned(name) {
                 await remove(ISO.`9075`.`2`.Identifier(name))
             }
         }

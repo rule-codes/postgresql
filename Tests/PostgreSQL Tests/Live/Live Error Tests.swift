@@ -9,7 +9,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .hang, .postgreSQL(setUp: [#"CREATE TABLE "keys" ("key" TEXT PRIMARY KEY)"#]))
+        @Suite(.hang, .postgreSQL(setUp: [#"CREATE TABLE "keys" ("key" TEXT PRIMARY KEY)"#]))
         struct `Live errors` {
             var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 

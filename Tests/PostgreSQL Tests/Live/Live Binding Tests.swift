@@ -12,7 +12,7 @@
     import Time
 
     extension `Live Tests` {
-        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema))
+        @Suite(.hang, .postgreSQL(setUp: Fixtures.schema))
         struct `Live bindings` {
             typealias Sample = Fixtures.Sample
 

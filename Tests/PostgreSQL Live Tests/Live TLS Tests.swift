@@ -1,6 +1,7 @@
 #if Socket && !os(Windows)
     import Foundation
     import Cardinal
+    import ISO_9075_2
     import ISO_9075_3
     import PostgreSQL
     import PostgreSQL_SQL
@@ -11,7 +12,6 @@
     extension `Live Tests` {
         @Suite(
             .hang,
-            .serialized,
             .enabled(
                 if: ProcessInfo.processInfo.environment["POSTGRES_TLS_MISMATCHED_HOST"] != nil,
                 "POSTGRES_TLS_MISMATCHED_HOST names no TLS server to check against"

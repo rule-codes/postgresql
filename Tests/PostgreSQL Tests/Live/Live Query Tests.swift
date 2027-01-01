@@ -11,7 +11,7 @@
     import Time
 
     extension `Live Tests` {
-        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema + Fixtures.seed))
+        @Suite(.hang, .postgreSQL(setUp: Fixtures.schema + Fixtures.seed))
         struct `Live queries` {
             typealias Score = Fixtures.Score
             typealias Article = Fixtures.Article

@@ -8,7 +8,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .hang, .postgreSQL())
+        @Suite(.hang, .postgreSQL())
         struct `Live decoding` {
             var database: PostgreSQL.Database { get throws(PostgreSQL.Error) { try PostgreSQL.Test.Database.database } }
 

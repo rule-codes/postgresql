@@ -59,7 +59,7 @@
             }
 
             static func exists(_ name: ISO.`9075`.`2`.Identifier) async throws -> Bool {
-                try await `Live test databases`.names().contains(name.name)
+                try await administering { try await $0.names().contains(name.name) }
             }
 
             static func keep(_ name: ISO.`9075`.`2`.Identifier, _ isKept: Bool) async throws {

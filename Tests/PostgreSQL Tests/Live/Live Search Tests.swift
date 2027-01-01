@@ -7,7 +7,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .hang, .postgreSQL(setUp: []))
+        @Suite(.hang, .postgreSQL(setUp: []))
         struct `Live search` {
             @Test func `each language's configuration reduces a plural to its stem`() async throws {
                 for (configuration, plural, singular) in [

@@ -10,7 +10,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema))
+        @Suite(.hang, .postgreSQL(setUp: Fixtures.schema))
         struct `Live statements` {
             typealias Account = Fixtures.Account
 
@@ -55,7 +55,7 @@
     }
 
     extension `Live Tests` {
-        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema))
+        @Suite(.hang, .postgreSQL(setUp: Fixtures.schema))
         struct `Live transactions` {
             typealias Account = Fixtures.Account
 
@@ -112,7 +112,7 @@
     }
 
     extension `Live Tests` {
-        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema))
+        @Suite(.hang, .postgreSQL(setUp: Fixtures.schema))
         struct `Live cursors` {
             typealias Score = Fixtures.Score
 

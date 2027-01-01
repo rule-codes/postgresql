@@ -11,7 +11,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .postgreSQL(setUp: Fixtures.schema))
+        @Suite(.postgreSQL(setUp: Fixtures.schema))
         struct `Live observations` {
             typealias Account = Fixtures.Account
 

@@ -332,6 +332,20 @@ let package = Package(
                 .product(name: "Clock Concurrency", package: "clock", condition: socket),
             ]
         ),
+        .testTarget(
+            name: "PostgreSQL Live Tests",
+            dependencies: [
+                .target(name: "PostgreSQL"),
+                .target(name: "PostgreSQL SQL"),
+                .target(name: "PostgreSQL Scratch"),
+                .target(name: "PostgreSQL Test Support"),
+                .product(name: "SQL", package: "sql"),
+                .product(name: "ISO 9075-2", package: "iso-9075-2"),
+                .product(name: "ISO 9075-3", package: "iso-9075-3"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
+            ]
+        ),
     ],
     swiftLanguageModes: [.v6]
 )

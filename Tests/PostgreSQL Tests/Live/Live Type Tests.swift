@@ -10,7 +10,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema))
+        @Suite(.hang, .postgreSQL(setUp: Fixtures.schema))
         struct `Live types` {
             typealias Sample = Fixtures.Sample
             typealias Article = Fixtures.Article

@@ -9,7 +9,7 @@
     import Testing
 
     extension `Live Tests` {
-        @Suite(.serialized, .hang, .postgreSQL(setUp: Fixtures.schema))
+        @Suite(.hang, .postgreSQL(setUp: Fixtures.schema))
         struct `Live notifications` {
             typealias Account = Fixtures.Account
 

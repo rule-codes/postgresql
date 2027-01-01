@@ -16,7 +16,6 @@
     extension `Live Tests` {
         @Suite(
             .hang,
-            .serialized,
             .postgreSQL(setUp: [#"CREATE TABLE "writes" ("writer" BIGINT PRIMARY KEY)"#])
         )
         struct `Live load` {
