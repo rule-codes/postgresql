@@ -1,52 +1,52 @@
 [
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Body.swift unread index",
-    "digest": "9afcc9de6094d484-4530e4d96b695496",
+    "digest": "9afcc9de6094d484-effb23f3fbfa073c",
     "claim": "safe",
     "reason": "position is private and starts at 0. Only next(_:), rest() and string() write it: next moves it by a count its guard holds between 0 and remaining, rest sets it to bytes.count, and string sets it one past an index its guard holds below bytes.count. So it stays between 0 and bytes.count.",
-    "writer": 10087
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Body.swift next arithmetic",
-    "digest": "f2a2d7619a805fb0-548abf14a5d09a34",
+    "digest": "f2a2d7619a805fb0-d4db927f5cfbdc3e",
     "claim": "safe",
     "reason": "The guard above holds count at or below remaining, which is bytes.count - position, so the sum is at most bytes.count.",
-    "writer": 10087
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Body.swift next range",
-    "digest": "bed8e8cea6b26a92-548abf14a5d09a34",
+    "digest": "bed8e8cea6b26a92-d4db927f5cfbdc3e",
     "claim": "safe",
     "reason": "position is start plus count, and the guard above holds count at 0 or more.",
-    "writer": 10087
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Body.swift byte index",
-    "digest": "49e5dc298da23658-31b0dd4bd9f85b49",
+    "digest": "739cd31364d20af3-93dff70318a2f479",
     "claim": "safe",
     "reason": "next(1) gives a range of one index, and its guard that count <= remaining holds that index below bytes.count.",
-    "writer": 10087
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Body.swift integer index",
-    "digest": "cb4feef85ca1845c-31b0dd4bd9f85b49",
+    "digest": "5cacd82a7be513e9-93dff70318a2f479",
     "claim": "safe",
     "reason": "index comes from the range next(width) gives, whose end is position after it moved, which the guard in next holds at or below bytes.count.",
-    "writer": 10087
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Body.swift bytes index",
-    "digest": "e4a65c4114b4620f-31b0dd4bd9f85b49",
+    "digest": "17ddc76e18557f76-93dff70318a2f479",
     "claim": "safe",
     "reason": "The range comes from next(count), whose guard holds its end at or below bytes.count and its start at 0 or more.",
-    "writer": 10087
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL Wire/PostgreSQL.Wire.Value.swift instant call",
-    "digest": "124fa1f0cde859fb-ca9289ee7d439b4a",
+    "digest": "124fa1f0cde859fb-9294a23123de7f00",
     "claim": "safe",
     "reason": "remainder is what is left after % 1_000_000, and a negative one gets 1_000_000 added, so the fraction is a whole number of microseconds from 0 to 999_999, times 1_000: at least 0 and below 1_000_000_000, as the initializer asks.",
-    "writer": 10087
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL Wire/RangeReplaceableCollection where Element is Byte.swift appendWire conversion",
@@ -57,24 +57,24 @@
   },
   {
     "place": "Sources/PostgreSQL/PostgreSQL.Database.Worker.swift attempt call",
-    "digest": "39baf07ef946655b-36be2a22ecc4cee2",
+    "digest": "2c6f3ad9ae79a2ac-3c2ce4dc284eb2c2",
     "claim": "safe",
     "reason": "The body handed to withTaskCancellationHandler above stores exactly once, in its do or in its catch, before it returns, and answer is a local that nothing else takes from.",
-    "writer": 10087
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Connection.Core.swift exchange call",
-    "digest": "19c3267505d23fdb-be9a40297b485abd",
+    "digest": "ebfd9498e8edb83c-c6576ad76f00ecb3",
     "claim": "safe",
     "reason": "session.take() at the top took the link out of this slot, and only exchange stores into the slot of a session. A worker runs one statement of a session at a time: waiting waits for the gate that this call opens.",
-    "writer": 10138
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Database.Engine.retries.swift pauses unseen",
-    "digest": "1ed24d387df4dfac-75ac01643ccb18d5",
+    "digest": "77dc2f2e40244041-327f49363ce08eed",
     "claim": "safe",
     "reason": "sleep(for:) takes every duration: min(duration, longest) is at most 4_294_967_296 seconds, one of zero or less ends at once, and a cancelled sleep throws, which the catch turns into false.",
-    "writer": 10138
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Connection.Core.swift PostgreSQL.Connection.Core.waiting call",
@@ -119,95 +119,67 @@
     "writer": 10137
   },
   {
-    "place": "Sources/PostgreSQL/PostgreSQL.Configuration.swift socket call",
-    "digest": "95b298c34388654e-3f337b0b7193236f",
-    "claim": "safe",
-    "reason": "The name is the literal .s.PGSQL. and the decimal digits of port.value, an unsigned integer. It has no slash and no NUL and is far shorter than 256 bytes, so it is a file name.",
-    "writer": 10138
-  },
-  {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Link.Scram.swift init unseen",
-    "digest": "87862a77d5860eef-aac30e0136498de8",
+    "digest": "6fe4dfd9341a812b-ff180d789a120c3e",
     "claim": "safe",
     "reason": "random(in:using:) asks for a range that is not empty, and a closed range such as the literal 0x2D...0x7E never is.",
-    "writer": 10138
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Notification.Stream.swift makeAsyncIterator unseen",
-    "digest": "515b60e2f98b63e4-3b71937e4a07f89f",
+    "digest": "ee5b404741c1211f-4a3f1700741d799f",
     "claim": "safe",
     "reason": "makeAsyncIterator() of AsyncStream takes no argument and works on every stream: payloads is a let that listen makes with makeStream(), and each iterator reads from the same buffer.",
-    "writer": 10138
-  },
-  {
-    "place": "Sources/PostgreSQL/Socket/PostgreSQL.Notification.Stream.swift listen unseen",
-    "digest": "abcfd54ad8a6b7f6-366b1478ba835ea2",
-    "claim": "safe",
-    "reason": "makeStream() is called with its default arguments: the element type and a buffer without a bound. It takes no value of this package.",
-    "writer": 10138
-  },
-  {
-    "place": "Sources/PostgreSQL Proxy/PostgreSQL.Proxy.Signal.swift unseen",
-    "digest": "f301dc8db3cbda04-2a9d39a3ed44d02e",
-    "claim": "safe",
-    "reason": "makeStream() takes no value of this package: the element type and its own default buffer without a bound.",
-    "writer": 10143
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL Proxy/PostgreSQL.Proxy.Signal.swift given unseen",
-    "digest": "ababdeb12460b5a0-8bb47524e8e7d874",
+    "digest": "ababdeb12460b5a0-1b0d46e380388e8c",
     "claim": "safe",
     "reason": "makeAsyncIterator() of AsyncStream takes no argument and works on every stream: stream is a let that this type makes with makeStream().",
-    "writer": 10143
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL Scratch/PostgreSQL.Scratch.swift fresh unseen",
-    "digest": "02f9ee04802990e6-8dbe01a5b819cafb",
+    "digest": "02f9ee04802990e6-14c3732a09eeddf3",
     "claim": "safe",
     "reason": "random(in:) asks for a range that is not empty, and a closed range such as .min ... .max never is.",
-    "writer": 10143
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL Test Support/PostgreSQL.Fault.swift attempt unseen",
-    "digest": "74807ba9193b2f38-86af1a7df573b5f6",
-    "claim": "safe",
-    "reason": "makeStream() takes no value of this package: the element type and its own default buffer without a bound.",
-    "writer": 10143
-  },
-  {
-    "place": "Sources/PostgreSQL Test Support/PostgreSQL.Fault.swift attempt unseen",
-    "digest": "7a8486caacb72f47-86af1a7df573b5f6",
+    "digest": "0704d4903d1af048-865ae4e42cb47538",
     "claim": "safe",
     "reason": "sleep(for:) takes every duration it can add to the present moment, and check(configuration:open:request:close:sourceLocation:), the one caller outside the tests, hands over 15 seconds.",
-    "writer": 10143
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL Test Support/PostgreSQL.Test.Database.Scope.swift provideScope unseen",
-    "digest": "f15118a8ac046237-16832549604ea3cc",
+    "digest": "fd7de2a9f9f587ed-f3eb28ff051d77a5",
     "claim": "safe",
     "reason": "Test.cancel(_:) throws to end the test it runs in. It takes a comment and stops no process.",
-    "writer": 10143
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL Test Support/PostgreSQL.Test.Database.Scope.swift provideScope unseen",
-    "digest": "13eddbd82425198a-16832549604ea3cc",
+    "digest": "2b44e65dbf8e8735-f3eb28ff051d77a5",
     "claim": "safe",
     "reason": "Comment(rawValue:) keeps the text it is given, and every text is a comment.",
-    "writer": 10143
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL Test Support/PostgreSQL.Test.record.swift record unseen",
-    "digest": "8f20c461156ea476-e89ccd1c10d41367",
+    "digest": "8f20c461156ea476-18f1cb2284d6ceb3",
     "claim": "safe",
     "reason": "Issue.record(_:sourceLocation:) reports a failure of the running test, or prints it outside of one. It takes every comment and location.",
-    "writer": 10143
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL Test Support/PostgreSQL.Test.record.swift record unseen",
-    "digest": "0c8233acad05af42-e89ccd1c10d41367",
+    "digest": "0c8233acad05af42-18f1cb2284d6ceb3",
     "claim": "safe",
     "reason": "Comment(rawValue:) keeps the text it is given, and every text is a comment.",
-    "writer": 10143
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL Proxy/PostgreSQL.Proxy.swift PostgreSQL.Proxy.init unrun",
@@ -218,30 +190,30 @@
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Link.open.swift ask call",
-    "digest": "515d6f5723d25976-86f4b532c4950878",
+    "digest": "4fbc0fd977da6d30-ca243a10fec7a508",
     "claim": "safe",
     "reason": "serialize stops only for a message of 2 GB or more. The two callers of ask hand it a request for TLS and a cancel request, which hold a few numbers and the key the server gave.",
-    "writer": 10143
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Link.swift send call",
-    "digest": "2be0f315d1ad2235-b2d35aa431f52d09",
+    "digest": "1885f090e322e4d6-ab0196830822fb39",
     "claim": "safe",
     "reason": "serialize stops only for a message of 2 GB or more, and the guard above refuses every message that does not fit in limit, 1 GiB.",
-    "writer": 10143
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Link.swift close call",
-    "digest": "00858855827aca8e-3c60eb5a894a1a46",
+    "digest": "00858855827aca8e-399f6714591093e4",
     "claim": "safe",
     "reason": "serialize stops only for a message of 2 GB or more, and .terminate has no body.",
-    "writer": 10143
+    "writer": 11728
   },
   {
     "place": "Sources/PostgreSQL/Socket/PostgreSQL.Notification.Stream.swift listen call",
-    "digest": "e1ec5b2eea87cd35-366b1478ba835ea2",
+    "digest": "53aad7bab40aa3b1-e86b18afc2f027c8",
     "claim": "safe",
     "reason": "serialize stops only for a message of 2 GB or more, and this one is the literal SELECT 1.",
-    "writer": 10143
+    "writer": 11728
   }
 ]
