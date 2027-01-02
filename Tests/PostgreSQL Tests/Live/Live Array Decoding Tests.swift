@@ -21,7 +21,7 @@
             }
 
             @Test func `bytea elements are read from the binary form and from the text form`() async throws {
-                let bytes = [0x00, 0xFF].map(Byte.init(bitPattern:))
+                let bytes = [Byte](bitPatterns: [0x00, 0xFF])
                 #expect(try await read(#"ARRAY['\x00ff']::bytea[]"#, as: [Byte].self) == [bytes])
                 #expect(try await read(#"CAST('{"\\x00ff"}' AS text)"#, as: [Byte].self) == [bytes])
                 await #expect(throws: (any Swift.Error).self) { try await read(#"CAST('{"\\x0"}' AS text)"#, as: [Byte].self) }

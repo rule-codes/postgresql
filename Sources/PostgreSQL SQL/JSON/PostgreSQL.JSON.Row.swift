@@ -89,7 +89,7 @@ extension PostgreSQL.JSON.Row: SQL.Query.Decoder {
         case .bool(let bool): return .bool(bool)
         case .number(let number): return .decimal(number.description)
         case .string(let string): return .text(string)
-        case .object: return .json(JSON(value).serialize(keys: .sorted).utf8.map(Byte.init(bitPattern:)))
+        case .object: return .json([Byte](bitPatterns: JSON(value).serialize(keys: .sorted).utf8))
 
         case .array(let elements):
             let values = elements.map(Self.value)

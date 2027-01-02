@@ -36,7 +36,7 @@ extension PostgreSQL.Search.Headline {
             fragments.maximum.map { "MaxFragments=\($0)" },
             fragments.delimiter.map { "FragmentDelimiter=\(Self.quoted($0))" },
         ]
-        .compactMap(\.self)
+        .compactMap({ $0 })
         return options.isEmpty ? nil : options.joined(separator: ", ")
     }
 

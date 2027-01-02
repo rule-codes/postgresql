@@ -255,7 +255,7 @@ extension PostgreSQL.Configuration {
                 PostgreSQL.Wire.Parameter(name: "TimeZone", value: "UTC"),
             ]
             if !schemas.isEmpty {
-                let searched = schemas.map(\.delimited).joined(separator: ",")
+                let searched = schemas.map({ $0.delimited }).joined(separator: ",")
                 parameters.append(PostgreSQL.Wire.Parameter(name: "search_path", value: searched))
             }
             if let idle = timeout.idle {

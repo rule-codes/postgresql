@@ -76,7 +76,7 @@ struct `PostgreSQL.Wire.Value Tests` {
         let instant = try Time.Instant(secondsSinceUnixEpoch: 946_684_801, nanosecondFraction: 2_000)
         let value = try PostgreSQL.Wire.Value(.timestamp(instant))
         #expect(value.kind == .timestamptz)
-        #expect(value.bytes == [0, 0, 0, 0, 0, 0x0F, 0x42, 0x42].map(Byte.init(bitPattern:)))
+        #expect(value.bytes == [Byte](bitPatterns: [0, 0, 0, 0, 0, 0x0F, 0x42, 0x42]))
         #expect(try value.value == .timestamp(instant))
     }
 

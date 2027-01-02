@@ -26,7 +26,7 @@ extension `Dialect Tests` {
         struct Text: SQL.Query.Decoder {
             var text: String?
 
-            mutating func decode(_ columnType: [Byte].Type) throws(SQL.Query.Decoding.Error) -> [Byte]? { text.map { $0.utf8.map(Byte.init(bitPattern:)) } }
+            mutating func decode(_ columnType: [Byte].Type) throws(SQL.Query.Decoding.Error) -> [Byte]? { text.map { [Byte](bitPatterns: $0.utf8) } }
             mutating func decode(_ columnType: Double.Type) throws(SQL.Query.Decoding.Error) -> Double? { text.flatMap(Double.init) }
             mutating func decode(_ columnType: Int64.Type) throws(SQL.Query.Decoding.Error) -> Int64? { text.flatMap { Int64($0) } }
             mutating func decode(_ columnType: UInt64.Type) throws(SQL.Query.Decoding.Error) -> UInt64? { text.flatMap { UInt64($0) } }
@@ -51,7 +51,7 @@ extension `Dialect Tests` {
         }
 
         @Test func `inlines bytes as BYTEA`() throws {
-            #expect(try PostgreSQL().inline("\(ISO.`9075`.`2`.Value.blob([0x01, 0xAB].map(Byte.init(bitPattern:))))") == #"'\x01ab'::BYTEA"#)
+            #expect(try PostgreSQL().inline("\(ISO.`9075`.`2`.Value.blob([Byte](bitPatterns: [0x01, 0xAB])))") == #"'\x01ab'::BYTEA"#)
         }
 
         @Test func `inlines array elements in the dialect`() throws {
@@ -183,7 +183,7 @@ extension `Dialect Tests` {
     @Suite struct `JSONB` {
         @Test func `binds its value as JSON with sorted keys`() {
             let value = PostgreSQL.JSONB(output: Fixtures.Settings(theme: "dark", isCompact: true))
-            #expect(value.parameter == .json(Array(#"{"isCompact":true,"theme":"dark"}"#.utf8).map(Byte.init(bitPattern:))))
+            #expect(value.parameter == .json([Byte](utf8: #"{"isCompact":true,"theme":"dark"}"#)))
         }
 
         @Test func `decodes its value from JSON text`() throws {

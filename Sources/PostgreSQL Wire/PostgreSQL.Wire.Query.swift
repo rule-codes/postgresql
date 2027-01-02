@@ -42,9 +42,9 @@ extension PostgreSQL.Wire.Query {
     ) throws(Failure) -> [PostgreSQL.Wire.Frontend] {
         try extended(
             query,
-            kinds: values.map(\.kind),
-            formats: values.map(\.format),
-            values: values.map(\.bytes),
+            kinds: values.map({ $0.kind }),
+            formats: values.map({ $0.format }),
+            values: values.map({ $0.bytes }),
             results: [results]
         )
     }

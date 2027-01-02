@@ -11,13 +11,13 @@ extension PostgreSQL.JSON {
         }
 
         public init(_ text: String) {
-            self.bytes = text.utf8.map(Byte.init(bitPattern:))
+            self.bytes = [Byte](utf8: text)
         }
     }
 }
 
 extension PostgreSQL.JSON.Text: CustomStringConvertible {
-    public var description: String { String(decoding: bytes.map(\.underlying), as: UTF8.self) }
+    public var description: String { String(decoding: bytes, as: UTF8.self) }
 }
 
 extension PostgreSQL.JSON.Text: SQL.Query.Representable {}

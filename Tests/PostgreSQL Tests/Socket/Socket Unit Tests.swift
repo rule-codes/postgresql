@@ -21,7 +21,7 @@
 
             @Test func `bind nulls and blobs`() throws {
                 let rendering = try PostgreSQL().render(
-                    "UPDATE files SET content = \(ISO.`9075`.`2`.Value.blob([1, 2, 3].map(Byte.init(bitPattern:)))), owner = \(ISO.`9075`.`2`.Value.null)"
+                    "UPDATE files SET content = \(ISO.`9075`.`2`.Value.blob([Byte](bitPatterns: [1, 2, 3]))), owner = \(ISO.`9075`.`2`.Value.null)"
                 )
                 #expect(try PostgreSQL.Wire.Value.bound(rendering).count == 2)
             }
@@ -99,7 +99,7 @@
             }
 
             @Test func `a message fits up to its limit and not one byte over it`() {
-                let three = [1, 2, 3].map(Byte.init(bitPattern:))
+                let three = [Byte](bitPatterns: [1, 2, 3])
                 let messages: [(PostgreSQL.Wire.Frontend, Int)] = [
                     (.startup(user: "ab", database: "cd"), 16),
                     (.password("abc"), 3),
@@ -121,7 +121,7 @@
             }
 
             @Test func `refuses MD5 authentication with an error that names it`() {
-                let error = PostgreSQL.Link.failure(.unsupported(.md5(salt: [0, 0, 0, 0].map(Byte.init(bitPattern:)))))
+                let error = PostgreSQL.Link.failure(.unsupported(.md5(salt: [Byte](bitPatterns: [0, 0, 0, 0]))))
                 #expect(error.kind == .authentication)
                 #expect(error.message.contains("MD5"))
             }
@@ -129,7 +129,7 @@
 
         @Suite struct `The SCRAM password` {
             static func nonce(of scram: PostgreSQL.Link.Scram) throws -> String {
-                let text = String(decoding: scram.initial.map(\.bitPattern), as: UTF8.self)
+                let text = String(decoding: scram.initial, as: UTF8.self)
                 return String(text[try #require(text.firstRange(of: ",r=")).upperBound...])
             }
 
@@ -153,7 +153,7 @@
 
             @Test(.hang) func `has to be proven by the server, after its challenge`() throws {
                 var scram = try PostgreSQL.Link.Scram(user: "", password: "p")
-                #expect(String(decoding: scram.initial.map(\.bitPattern), as: UTF8.self).contains("n=*,"))
+                #expect(String(decoding: scram.initial, as: UTF8.self).contains("n=*,"))
                 let signature = [Byte](utf8: "v=" + String(repeating: "A", count: 43) + "=")
                 let early = #expect(throws: PostgreSQL.Error.self) { try scram.verify(signature) }
                 #expect(early?.message == "a SCRAM outcome came before the challenge")
@@ -173,7 +173,7 @@
         @Suite struct `The wire decoder` {
             @Test func `waits for a whole message, then gives it`() throws {
                 var decoder = PostgreSQL.Link.Decoder(phase: .messages)
-                let bytes: [Byte] = [0x5A, 0, 0, 0, 5, 0x49].map(Byte.init(bitPattern:))
+                let bytes: [Byte] = [Byte](bitPatterns: [0x5A, 0, 0, 0, 5, 0x49])
                 let cut: Stream.Decoded<PostgreSQL.Wire.Backend> = try decoder.decode(Array(bytes.prefix(5)).span)
                 guard case .more(consumed: let none) = cut else {
                     Issue.record("a cut message gave more than a request for bytes")
@@ -195,7 +195,7 @@
 
             @Test func `reads the one byte that answers an SSLRequest`() throws {
                 var decoder = PostgreSQL.Link.Decoder(phase: .encryption(.ssl))
-                let bytes: [Byte] = [0x53, 0x16].map(Byte.init(bitPattern:))
+                let bytes: [Byte] = [Byte](bitPatterns: [0x53, 0x16])
                 let whole: Stream.Decoded<PostgreSQL.Wire.Backend> = try decoder.decode(bytes.span)
                 guard case .message(let message, consumed: let consumed) = whole else {
                     Issue.record("the answer gave no message")

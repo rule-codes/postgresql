@@ -67,7 +67,7 @@ extension PostgreSQL.Array.Field.Decoder: SQL.Query.Decoder {
         try value { value in
             switch value {
             case .text(let text), .decimal(let text): text
-            case .json(let bytes): String(decoding: bytes.map(\.underlying), as: UTF8.self)
+            case .json(let bytes): String(decoding: bytes.map({ $0.underlying }), as: UTF8.self)
             case .uuid(let uuid): String(uuid).lowercased()
             default: nil
             }

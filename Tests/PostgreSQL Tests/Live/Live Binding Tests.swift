@@ -60,7 +60,7 @@
 
             @Test func `an inlined instant and bytes keep their meaning`() async throws {
                 let instant = Time.Instant(secondsSinceUnixEpoch: 1_767_225_600)
-                let bytes = [0x01, 0xAB].map(Byte.init(bitPattern:))
+                let bytes = [Byte](bitPatterns: [0x01, 0xAB])
                 let sql = try PostgreSQL().inline(
                     "SELECT CAST(extract(epoch FROM \(ISO.`9075`.`2`.Value.timestamp(instant))) AS BIGINT), \(ISO.`9075`.`2`.Value.blob(bytes))"
                 )

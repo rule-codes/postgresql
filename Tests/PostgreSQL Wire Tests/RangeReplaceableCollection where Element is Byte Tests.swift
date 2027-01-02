@@ -9,7 +9,7 @@ struct `RangeReplaceableCollection where Element is Byte Tests` {
     func `the greatest length of the protocol is written in four bytes`() {
         var bytes: [Byte] = []
         bytes.appendWire(length: 2_147_483_647)
-        #expect(bytes == [0x7F, 0xFF, 0xFF, 0xFF].map(Byte.init(bitPattern:)))
+        #expect(bytes == [Byte](bitPatterns: [0x7F, 0xFF, 0xFF, 0xFF]))
     }
 
     #if !os(iOS) && !os(tvOS) && !os(watchOS) && !os(visionOS) && !os(Android)

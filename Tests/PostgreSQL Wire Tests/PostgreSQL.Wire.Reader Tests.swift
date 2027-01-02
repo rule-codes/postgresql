@@ -152,8 +152,8 @@ struct `PostgreSQL.Wire.Reader Tests` {
         let reader = PostgreSQL.Wire.Reader(limit: 64, phase: .messages)
         let bytes = [Byte](PostgreSQL.Wire.Backend.commandComplete("SELECT 1"))
         #expect(try reader.size(of: Array(bytes.prefix(4)).span) == nil)
-        #expect(try reader.size(of: Array(bytes.prefix(5)).span) == Cardinal(UInt(bytes.count)))
-        let negative: [Byte] = [0x5A, 0xFF, 0xFF, 0xFF, 0xFF].map(Byte.init(bitPattern:))
+        #expect(try reader.size(of: Array(bytes.prefix(5)).span) == Cardinal(counting: bytes))
+        let negative: [Byte] = [Byte](bitPatterns: [0x5A, 0xFF, 0xFF, 0xFF, 0xFF])
         #expect(throws: PostgreSQL.Wire.Error.length(-1)) { try reader.size(of: negative.span) }
     }
 
@@ -284,7 +284,7 @@ struct `PostgreSQL.Wire.Reader Tests` {
 
     @Test
     func `a limit no length reaches lets every message through`() throws {
-        var reader = PostgreSQL.Wire.Reader(limit: Cardinal(UInt.max), phase: .messages)
+        var reader = PostgreSQL.Wire.Reader(limit: Cardinal.max, phase: .messages)
         reader.append([Byte](PostgreSQL.Wire.Backend.commandComplete("SELECT 1")))
         #expect(try reader.backend() == .commandComplete("SELECT 1"))
     }

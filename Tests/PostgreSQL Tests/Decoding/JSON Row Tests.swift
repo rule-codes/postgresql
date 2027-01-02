@@ -48,7 +48,7 @@ extension `JSON Row Tests` {
     @Suite struct `A row read from a JSON object` {
         @Test func `reads each column in the order the table declares them`() throws {
             var row = try PostgreSQL.JSON.Row(#"{"third": true, "first": "\\x00ff", "second": 18446744073709551615}"#, as: Reading.self)
-            #expect(try row.decode([Byte].self) == [0x00, 0xFF].map(Byte.init(bitPattern:)))
+            #expect(try row.decode([Byte].self) == [Byte](bitPatterns: [0x00, 0xFF]))
             #expect(try row.decode(UInt64.self) == .max)
             #expect(try row.decode(Bool.self) == true)
             #expect(throws: SQL.Query.Decoding.Error.self) { try row.decode(Bool.self) }
@@ -78,7 +78,7 @@ extension `JSON Row Tests` {
 
         @Test func `reads bytea of either case, and refuses half a byte and what is no digit`() throws {
             var row = try PostgreSQL.JSON.Row(#"{"first": "\\x09afAF90", "second": "\\x012", "third": "\\x+f"}"#, as: Reading.self)
-            #expect(try row.decode([Byte].self) == [0x09, 0xAF, 0xAF, 0x90].map(Byte.init(bitPattern:)))
+            #expect(try row.decode([Byte].self) == [Byte](bitPatterns: [0x09, 0xAF, 0xAF, 0x90]))
             #expect(throws: SQL.Query.Decoding.Error.self) { try row.decode([Byte].self) }
             #expect(throws: SQL.Query.Decoding.Error.self) { try row.decode([Byte].self) }
         }

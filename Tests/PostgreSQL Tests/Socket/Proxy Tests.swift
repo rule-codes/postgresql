@@ -112,7 +112,7 @@
             return received
         }
 
-        static let request = [0, 0, 0, 16, 0x04, 0xD2, 0x16, 0x2E, 0, 0, 0, 1, 0, 0, 0, 2].map(Byte.init(bitPattern:))
+        static let request = [Byte](bitPatterns: [0, 0, 0, 16, 0x04, 0xD2, 0x16, 0x2E, 0, 0, 0, 1, 0, 0, 0, 2])
 
         @Test func `a held cancel request arrives, waits for its release, and is processed once its server has closed`() async throws {
             let (slot, port, io) = try await Self.listening()
@@ -173,8 +173,8 @@
         @Test func `a request for TLS is not held`() async throws {
             let board = PostgreSQL.Proxy.Board()
             board.lock.withLock { $0.hold = PostgreSQL.Proxy.Hold() }
-            #expect(board.taking([0, 0, 0, 8, 0x04, 0xD2, 0x16, 0x2F].map(Byte.init(bitPattern:))) == nil)
-            #expect(board.taking([0, 0, 0].map(Byte.init(bitPattern:))) == nil)
+            #expect(board.taking([Byte](bitPatterns: [0, 0, 0, 8, 0x04, 0xD2, 0x16, 0x2F])) == nil)
+            #expect(board.taking([Byte](bitPatterns: [0, 0, 0])) == nil)
             #expect(board.taking(Self.request) != nil)
             #expect(board.taking(Self.request) == nil)
         }

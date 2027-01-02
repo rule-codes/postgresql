@@ -47,7 +47,7 @@ extension PostgreSQL.Array: SQL.Query.Decodable {
         let fields: [Field]
         switch value {
         case .array(let values, _):
-            guard !values.contains(where: \.isArray) else { throw .dataCorrupted("\(value) as a one-dimensional array") }
+            guard !values.contains(where: { $0.isArray }) else { throw .dataCorrupted("\(value) as a one-dimensional array") }
             fields = values.map(Field.init(value:))
 
         case .text(let text):
@@ -70,7 +70,7 @@ extension PostgreSQL.Array {
 
     public static func of<Elements: Swift.Sequence>(_ elements: Elements) -> some SQL.Query.Expression<Self>
     where Elements.Element: SQL.Query.Expression, Elements.Element.QueryValue == Element {
-        SQL.Expression("ARRAY[\(elements.map(\.fragment).joined(separator: ", "))]", as: Self.self)
+        SQL.Expression("ARRAY[\(elements.map({ $0.fragment }).joined(separator: ", "))]", as: Self.self)
     }
 }
 

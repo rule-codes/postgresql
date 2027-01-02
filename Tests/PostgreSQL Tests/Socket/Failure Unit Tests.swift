@@ -100,7 +100,7 @@
                     tls: .init(mode: .disabled)
                 )
                 let asked = Task {
-                    try await PostgreSQL.Link.cancel(configuration, process: 1, key: [1, 2, 3, 4].map(Byte.init(bitPattern:)), io: io)
+                    try await PostgreSQL.Link.cancel(configuration, process: 1, key: [Byte](bitPatterns: [1, 2, 3, 4]), io: io)
                     return ContinuousClock.now
                 }
                 let accepted = try await server.accept()

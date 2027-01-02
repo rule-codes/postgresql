@@ -77,7 +77,7 @@
                     ratio: 0.5,
                     isActive: true,
                     name: name,
-                    bytes: [0x00, 0x7F, 0xFF].map(Byte.init(bitPattern:)),
+                    bytes: [Byte](bitPatterns: [0x00, 0x7F, 0xFF]),
                     createdAt: try Time.Instant(secondsSinceUnixEpoch: 1_767_225_600, nanosecondFraction: 123_456_000),
                     reference: IETF.RFC.`9562`.UUID(
                         bytes: (0x01, 0x90, 0xB8, 0xA4, 0x8A, 0x4E, 0x7D, 0x2E, 0x9F, 0x1C, 0x3B, 0x2A, 0x1D, 0x0E, 0x4F, 0x5A)

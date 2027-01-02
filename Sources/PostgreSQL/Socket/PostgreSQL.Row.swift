@@ -12,7 +12,7 @@
     }
 
     extension PostgreSQL.Row {
-        public var columns: [Swift.String] { fields.map(\.name) }
+        public var columns: [Swift.String] { fields.map({ $0.name }) }
 
         public func value(at position: Ordinal) throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value {
             let index: Int

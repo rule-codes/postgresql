@@ -76,7 +76,7 @@
                         .array([.decimal("1.50"), .null], of: .decimal),
                         .array([.json([Byte](utf8: #"{"a": 1}"#))], of: .json),
                         .array([.json([Byte](utf8: "[2]"))], of: .json),
-                        .array([.blob([0x00, 0xFF].map(Byte.init(bitPattern:)))], of: .blob),
+                        .array([.blob([Byte](bitPatterns: [0x00, 0xFF]))], of: .blob),
                         .array([.int(7)], of: .int),
                     ]
                 )

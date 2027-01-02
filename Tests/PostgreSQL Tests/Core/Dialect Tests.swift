@@ -13,7 +13,7 @@ import Time
             (.array([.int(1), .null], of: .int), "ARRAY[1, NULL]::BIGINT[]"),
             (.array([.double(1.5)], of: .double), "ARRAY[1.5]::DOUBLE PRECISION[]"),
             (.array([.text("it's")], of: .text), "ARRAY['it''s']::TEXT[]"),
-            (.array([.blob([0x00, 0xAF].map(Byte.init(bitPattern:)))], of: .blob), #"ARRAY['\x00af'::BYTEA]::BYTEA[]"#),
+            (.array([.blob([Byte](bitPatterns: [0x00, 0xAF]))], of: .blob), #"ARRAY['\x00af'::BYTEA]::BYTEA[]"#),
             (.array([], of: .timestamp), "ARRAY[]::TIMESTAMPTZ[]"),
             (.array([.uuid(uuid)], of: .uuid), "ARRAY['00000000-0000-0000-0000-000000000000']::UUID[]"),
             (.array([.decimal("1.50")], of: .decimal), "ARRAY[1.50]::NUMERIC[]"),
