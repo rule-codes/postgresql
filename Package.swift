@@ -19,6 +19,7 @@ let package = Package(
     products: [
         .library(name: "PostgreSQL Wire", targets: ["PostgreSQL Wire"]),
         .library(name: "PostgreSQL SQL", targets: ["PostgreSQL SQL"]),
+        .library(name: "PostgreSQL SQL Test Support", targets: ["PostgreSQL SQL Test Support"]),
         .library(name: "PostgreSQL", targets: ["PostgreSQL"]),
         .library(name: "PostgreSQL Migrations", targets: ["PostgreSQL Migrations"]),
         .library(name: "PostgreSQL Fill", targets: ["PostgreSQL Fill"]),
@@ -273,6 +274,17 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal", condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android, .openbsd], traits: ["Socket"])),
             ]
         ),
+        // The laws of the protocols that PostgreSQL SQL declares, which a user's types are checked against. They need
+        // no server and no Socket.
+        .target(
+            name: "PostgreSQL SQL Test Support",
+            dependencies: [
+                .target(name: "PostgreSQL Wire"),
+                .target(name: "PostgreSQL SQL"),
+                .product(name: "SQL", package: "sql"),
+                .product(name: "ISO 9075-2 Test Support", package: "iso-9075-2"),
+            ]
+        ),
         .target(
             name: "PostgreSQL Test Support",
             dependencies: [
@@ -305,6 +317,7 @@ let package = Package(
                 .target(name: "PostgreSQL Proxy"),
                 .target(name: "PostgreSQL Scratch"),
                 .target(name: "PostgreSQL Test Support"),
+                .target(name: "PostgreSQL SQL Test Support"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "SQL Test Support", package: "sql"),
                 .product(name: "SQL Macros", package: "sql"),

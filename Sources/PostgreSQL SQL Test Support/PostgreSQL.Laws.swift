@@ -1,6 +1,6 @@
-internal import ISO_9075_2
-internal import PostgreSQL
+internal import ISO_9075_2_Test_Support
 public import PostgreSQL_SQL
+internal import PostgreSQL_Wire
 public import SQL
 
 extension PostgreSQL {

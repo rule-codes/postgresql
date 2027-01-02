@@ -1,6 +1,6 @@
 import PostgreSQL
 import PostgreSQL_SQL
-import PostgreSQL_Test_Support
+import PostgreSQL_SQL_Test_Support
 import SQL
 import SQL_Macros
 import Testing
