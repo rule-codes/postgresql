@@ -72,7 +72,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-7677", branch: "main"),
         .package(url: "https://github.com/rule-codes/ip-address", branch: "main"),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
-        .package(url: "https://github.com/rule-codes/linux-kernel", branch: "main"),
+        .package(url: "https://github.com/rule-codes/kernel", branch: "main"),
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
         .package(url: "https://github.com/rule-codes/clock", branch: "main"),
@@ -189,7 +189,7 @@ let package = Package(
                 .product(name: "ISO 9075-3", package: "iso-9075-3", condition: .when(traits: ["Socket"])),
                 .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Socket"])),
                 .product(name: "JSON", package: "json", condition: .when(traits: ["Socket"])),
-                .product(name: "Linux Kernel Memory Standard", package: "linux-kernel", condition: .when(platforms: [.linux], traits: ["Socket"])),
+                .product(name: "Kernel Memory Allocation", package: "kernel", condition: .when(platforms: [.linux], traits: ["Socket"])),
             ]
         ),
         // A proxy between a database and its server that makes the connection go silent each way it can, for the

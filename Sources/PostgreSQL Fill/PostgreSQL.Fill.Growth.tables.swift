@@ -3,7 +3,7 @@
     public import ISO_9075_2
     import ISO_9075_3
     import JSON
-    import Linux_Kernel_Memory_Standard
+    import Kernel_Memory_Allocation
     public import PostgreSQL
     public import PostgreSQL_SQL
 
@@ -38,7 +38,7 @@
             return lines.joined(separator: "\n") + "\n"
         }
 
-        private func line(growth name: String, small: Linux.Memory.Allocation.Count, large: Linux.Memory.Allocation.Count) -> String {
+        private func line(growth name: String, small: Memory.Allocation.Count, large: Memory.Allocation.Count) -> String {
             JSON.object([
                 ("target", .string(target)), ("growth", .string(name)), ("size", .number(Int(clamping: size))),
                 ("small", .number(Int(clamping: small.calls))), ("large", .number(Int(clamping: large.calls))),
@@ -75,14 +75,16 @@
 
         private func counted(_ request: Request, size: Cardinal, note: (String) -> Void) async -> Outcome {
             _ = await request.make()
-            let before = Linux.Memory.Allocation.Count.capture()
-            let answer = await request.make()
-            let after = Linux.Memory.Allocation.Count.capture()
-            note("request \(size): \(request.name): answer of \(answer.bytes) bytes")
-            if let refusal = answer.refusal { return .refused(refusal) }
-            return .counted(
-                .init(calls: after.calls.subtract.saturating(before.calls), bytes: after.bytes.subtract.saturating(before.bytes))
-            )
+            do throws(Memory.Allocation.Count.Error) {
+                let before = try Memory.Allocation.Count.capture()
+                let answer = await request.make()
+                let after = try Memory.Allocation.Count.capture()
+                note("request \(size): \(request.name): answer of \(answer.bytes) bytes")
+                if let refusal = answer.refusal { return .refused(refusal) }
+                return .counted(after.since(before))
+            } catch {
+                return .refused("allocations are not counted: \(error)")
+            }
         }
 
         private func empty(_ database: PostgreSQL.Database) async throws(ISO.`9075`.`3`.Error) {
